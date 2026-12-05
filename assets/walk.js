@@ -271,8 +271,8 @@ function arrow(fromId, toId, cls, label) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* present mode and the laser: present.js, next to this file */
+/* the laser pointer: laser.js, next to this file */
 (function () {
   const me = document.currentScript; if (!me) return;
-  const s = document.createElement('script'); s.src = me.src.replace(/[^/]*$/, 'present.js'); document.body.append(s);
+  const s = document.createElement('script'); s.src = me.src.replace(/[^/]*$/, 'laser.js'); document.body.append(s);
 })();

@@ -22,9 +22,8 @@ Core total: 3 h 40 min, not counting breaks and questions.
 
 ## Presenting
 
-Open the worksheet and press P. ← → or a clicker move between slides, Esc goes back to the page.
-K is the laser, on the slides and in the walkthrough. Members follow on their own laptops by
-scrolling the worksheet.
+Show the worksheet itself on the projector and scroll it; members follow on their own laptops.
+K toggles a laser pointer, on the worksheet and in the walkthrough.
 
 ## Before the session
 

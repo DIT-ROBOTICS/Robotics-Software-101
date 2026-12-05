@@ -95,7 +95,7 @@ courses/
 │   ├── lang.js                         English / 中文 switch, loaded by every page
 │   ├── worksheet.css  worksheet.js     the worksheet page
 │   ├── walk.css       walk.js          the walkthrough engine
-│   └── present.css    present.js       slides and the laser (loaded by the two above)
+│   └── laser.css      laser.js         the laser pointer, K (loaded by the two above)
 ├── docker/            the dit-course image every course runs its examples in
 ├── _template/         a complete example course: copy it to start one
 │   ├── index.html     the worksheet
@@ -155,13 +155,9 @@ the figure shows. Render the page in a browser and look at it before publishing.
 
 ## Presenting
 
-Every worksheet is also its own slide deck (`assets/present.js`, loaded by `worksheet.js` and
-`walk.js`; no page includes it by hand). Press **P** or the **Present** button: each `h2` and `h3`
-starts a slide, and the blocks after it are packed onto slides that fit the screen. ← → or a
-clicker move, Esc leaves. Add `data-slide` to a block that should always start a new slide, and
-`data-present="no"` to one that should not be on the slides. **K**
-toggles a laser pointer. There is no second copy of the content, so there is nothing extra to check
-except how the slides are cut: step through them once.
+Show the worksheet itself on the projector and scroll it; there are no slides. **K** toggles a
+laser pointer on every worksheet and walkthrough (`assets/laser.js`, loaded by `worksheet.js` and
+`walk.js`; no page includes it by hand).
 
 ## Walkthroughs
 

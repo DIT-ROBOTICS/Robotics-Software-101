@@ -26,6 +26,36 @@
 
 <nav class="map" aria-label="Session map" data-home="../index.html"></nav>
 
+<div class="outline" id="outline">
+  <div class="outline-h"><span lang="en">In this session</span><span lang="zh-Hant">這堂課的大綱</span></div>
+  <ol>
+    <li><span class="no">01</span><div><a href="#puzzle"><span lang="en">You stopped it. It's still running.</span><span lang="zh-Hant">你停掉它了，它還在跑</span></a>
+      <p lang="en">What a process is. Then the puzzle: we stop a robot launch from another terminal, and its nodes keep running.</p>
+      <p lang="zh-Hant">process 是什麼。接著是謎題：從另一個終端機停掉機器人的 launch，它的 node 卻還在跑。</p></div></li>
+    <li><span class="no">02</span><div><a href="#computer"><span lang="en">Inside the computer</span><span lang="zh-Hant">電腦裡面</span></a>
+      <p lang="en">The hardware a program runs on: the CPU, and the places data lives, from fast and small to big and slow. And the kernel, which shares them out.</p>
+      <p lang="zh-Hant">程式跑在什麼硬體上：CPU，以及存放資料的地方，從快而小到大而慢；還有負責分配這些的核心。</p></div></li>
+    <li><span class="no">03</span><div><a href="#process"><span lang="en">A node is a process</span><span lang="zh-Hant">node 就是一個 process</span></a>
+      <p lang="en">What the kernel keeps for each process, how one process starts another, and where a program's output goes: pipes and redirection.</p>
+      <p lang="zh-Hant">核心為每個 process 記錄什麼、一個 process 怎麼啟動另一個，以及程式的輸出去哪裡：pipe 和重新導向。</p></div></li>
+    <li><span class="no">04</span><div><a href="#signals"><span lang="en">Stopping a process: signals</span><span lang="zh-Hant">停止 process：signal</span></a>
+      <p lang="en">How a process is asked to stop, and why a node may refuse. This answers the puzzle from Part 1.</p>
+      <p lang="zh-Hant">怎麼請一個 process 停下來，以及 node 為什麼可能不肯停。第 1 部分的謎題在這裡解開。</p></div></li>
+    <li><span class="no">05</span><div><a href="#daemons"><span lang="en">Daemons: processes with no terminal</span><span lang="zh-Hant">daemon：沒有終端機的 process</span></a>
+      <p lang="en">Why a launch dies when SSH drops, and how tmux and daemons keep programs running without you.</p>
+      <p lang="zh-Hant">為什麼 SSH 一斷 launch 就死掉，以及 tmux 和 daemon 怎麼讓程式在你不在時繼續跑。</p></div></li>
+    <li><span class="no">06</span><div><a href="#perms"><span lang="en">Who may touch this file</span><span lang="zh-Hant">誰可以碰這個檔案</span></a>
+      <p lang="en">Reading <code>ls -l</code>, fixing “permission denied” on a serial port, and the <code>build/</code> folder you can't delete.</p>
+      <p lang="zh-Hant">讀懂 <code>ls -l</code>、解決序列埠的「permission denied」，以及刪不掉的 <code>build/</code> 資料夾。</p></div></li>
+    <li><span class="no">07</span><div><a href="#libs"><span lang="en">Code you didn't compile</span><span lang="zh-Hant">不是你編譯的程式碼</span></a>
+      <p lang="en">Shared libraries: what <code>source setup.bash</code> really does, which workspace wins, and when to source again.</p>
+      <p lang="zh-Hant">共享函式庫：<code>source setup.bash</code> 到底做了什麼、哪個 workspace 會贏，以及什麼時候要重新 source。</p></div></li>
+    <li class="deeper"><span class="no">08</span><div><a href="#deeper"><span lang="en">Go deeper: tools and details for later</span><span lang="zh-Hant">延伸：之後再看的工具和細節</span></a>
+      <p lang="en">For after the session: zombies, <code>strace</code>, udev rules, systemd, <code>top</code> and <code>/proc</code>.</p>
+      <p lang="zh-Hant">課後再看：zombie、<code>strace</code>、udev 規則、systemd、<code>top</code> 和 <code>/proc</code>。</p></div></li>
+  </ol>
+</div>
+
 <div class="try" id="setup">
   <div class="try-h"><span lang="en">Before the session</span><span lang="zh-Hant">上課前</span></div>
   <div class="try-t"><span lang="en">Open the course container</span><span lang="zh-Hant">開啟課程容器</span></div>
@@ -41,6 +71,44 @@ docker exec -it os1 bash</pre>
 <!-- ============================================================ -->
 <h2 id="puzzle"><small><span lang="en">Part 1</span><span lang="zh-Hant">第 1 部分</span></small><span lang="en">You stopped it. It's still running.</span><span lang="zh-Hant">你停掉它了，它還在跑</span></h2>
 
+<h3><span lang="en">First: what is a process?</span><span lang="zh-Hant">先問：process 是什麼？</span></h3>
+<p lang="en">A <b>program</b> is a file: a list of instructions, saved on the disk. While it sits there, nothing happens. When you run it, the computer loads those instructions and starts following them. <mark>A program that is running is a <b>process</b>.</mark> Think of a recipe and the cooking: one recipe can be cooked by two people at the same time, and each of them is a separate job.</p>
+<p lang="zh-Hant"><b>程式</b>（program）是一個檔案：存在硬碟上的一串指令。它放在那裡的時候，什麼事都不會發生。你執行它，電腦才會把這些指令載入，開始照著做。<mark>正在跑的程式，就叫 <b>process</b>。</mark>可以想成食譜和煮菜：同一份食譜可以有兩個人同時在煮，各自是一份獨立的工作。</p>
+<p lang="en">Let's see it. <code>sleep 1000</code> is a tiny program that waits 1000 seconds and then ends. We run it in two terminals, so the same program runs twice. Neither prompt comes back, because each one is still waiting:</p>
+<p lang="zh-Hant">實際看看。<code>sleep 1000</code> 是一個很小的程式：等 1000 秒，然後結束。我們在兩個終端機各跑一次，同一個程式跑了兩份。兩邊的提示字元都沒有回來，因為它們都還在等：</p>
+<pre class="term"><span class="m"># T1</span>
+<span class="ok">$ sleep 1000</span>
+
+<span class="m"># T2</span>
+<span class="ok">$ sleep 1000</span></pre>
+<p lang="en">In a third terminal, <code>ps</code> lists the processes. <code>-e</code> means every process, and <code>-o pid,cmd</code> picks two columns: the number and the command:</p>
+<p lang="zh-Hant">在第三個終端機用 <code>ps</code> 列出 process。<code>-e</code> 表示全部的 process，<code>-o pid,cmd</code> 選兩個欄位：編號和指令：</p>
+<pre class="term"><span class="m"># T3</span>
+<span class="ok">$ ps -e -o pid,cmd</span>
+    PID CMD
+      1 bash
+<span class="m">    ...                  # one more bash for each terminal</span>
+<span class="a">     55 sleep 1000</span>
+<span class="a">     93 sleep 1000</span>
+    102 ps -e -o pid,cmd</pre>
+<p lang="en">One program file, two processes. The operating system gives each process its own number, the <b>PID</b> (process ID), and that number is how you point at one of them. Notice that <code>bash</code>, the program you type commands into, is a process too, and so is <code>ps</code> itself while it runs. <code>kill</code> followed by a PID asks that one process to stop:</p>
+<p lang="zh-Hant">一個程式檔，兩個 process。作業系統給每個 process 一個自己的編號，叫 <b>PID</b>（process ID），你就是用這個編號指定其中一個。注意：你打指令的那個程式 <code>bash</code> 也是一個 process，<code>ps</code> 在跑的時候也是。<code>kill</code> 後面接一個 PID，就是請那個 process 停下來：</p>
+<pre class="term"><span class="m"># T3</span>
+<span class="ok">$ kill 55</span>
+<span class="ok">$ ps -e -o pid,cmd</span>
+    PID CMD
+      1 bash
+<span class="m">    ...</span>
+<span class="a">     93 sleep 1000</span>
+    121 ps -e -o pid,cmd</pre>
+<pre class="term"><span class="m"># T1</span>
+<span class="ok">$ sleep 1000</span>
+<span class="b">Terminated</span>
+$</pre>
+<p lang="en">Process 55 is gone and T1 has its prompt back; process 93 in T2 is still sleeping. <mark>Every ROS node is a process, and so is <code>ros2 launch</code> itself.</mark> So stopping a robot should work the same way. Let's try.</p>
+<p lang="zh-Hant">process 55 不見了，T1 的提示字元回來了；T2 的 process 93 還在睡。<mark>每個 ROS node 都是一個 process，<code>ros2 launch</code> 本身也是。</mark>所以停掉機器人應該也是一樣的做法。來試試看。</p>
+
+<h3><span lang="en">Our robot stack</span><span lang="zh-Hant">我們的機器人系統</span></h3>
 <p lang="en">Our running example is a tiny robot stack: three programs started by one launch file. <span class="who hw">fake_mcu</span> plays a microcontroller: it sends wheel ticks over a fake serial port, <code>/tmp/mcu</code>. <span class="who a">driver</span> reads that port and publishes <code>/wheel_ticks</code>. <span class="who a">monitor</span> prints the latest value once a second.</p>
 <p lang="zh-Hant">我們的範例是一個很小的機器人系統：一個 launch 檔啟動三個程式。<span class="who hw">fake_mcu</span> 扮演微控制器：透過一個假的序列埠 <code>/tmp/mcu</code> 送出輪子的 tick。<span class="who a">driver</span> 讀這個序列埠，發布 <code>/wheel_ticks</code>。<span class="who a">monitor</span> 每秒印一次最新的值。</p>
 
@@ -67,8 +135,9 @@ def generate_launch_description():
 <span class="a">[python3-3] [INFO] [monitor]: ticks = 63</span>
 <span class="a">[python3-3] [INFO] [monitor]: ticks = 133</span></pre>
 
-<p lang="en">Normally you stop a launch by pressing Ctrl+C in its terminal, and that works (Part 4 shows why). But sometimes that terminal is out of reach: a start-up script launched it, it runs in a teammate's tmux window, or your SSH session dropped while it ran inside the container (Part 5 shows it keeps running). Then you stop it from another terminal, T2, the way you stop any program: find it with <code>ps</code>, and <code>kill</code> it.</p>
-<p lang="zh-Hant">平常你會在 launch 的終端機按 Ctrl+C 停掉它，而且有用（第 4 部分會說明為什麼）。但有時候那個終端機你碰不到：它是開機腳本啟動的、它跑在隊友的 tmux 視窗裡，或它在容器裡跑的時候你的 SSH 斷線了（第 5 部分會看到它還在跑）。這時你只能從另一個終端機 T2 停掉它，就像停掉任何程式一樣：用 <code>ps</code> 找到它，再 <code>kill</code> 掉。</p>
+<h3><span lang="en">Stopping it from another terminal</span><span lang="zh-Hant">從另一個終端機停掉它</span></h3>
+<p lang="en">Normally you stop a launch by pressing Ctrl+C in its terminal, and that works (Part 4 shows why). But sometimes that terminal is out of reach: a start-up script launched it, it runs in a teammate's tmux window, or your SSH session dropped while it ran inside the container (Part 5 shows it keeps running). Then you stop it from another terminal, T2, exactly as we stopped <code>sleep</code>: find its PID with <code>ps</code>, and <code>kill</code> it. This time we add a third column, <code>ppid</code>; Part 3 explains it.</p>
+<p lang="zh-Hant">平常你會在 launch 的終端機按 Ctrl+C 停掉它，而且有用（第 4 部分會說明為什麼）。但有時候那個終端機你碰不到：它是開機腳本啟動的、它跑在隊友的 tmux 視窗裡，或它在容器裡跑的時候你的 SSH 斷線了（第 5 部分會看到它還在跑）。這時你只能從另一個終端機 T2 停掉它，做法跟剛才停掉 <code>sleep</code> 一模一樣：用 <code>ps</code> 找到它的 PID，再 <code>kill</code> 掉。這次多加一欄 <code>ppid</code>，第 3 部分會解釋。</p>
 <pre class="term"><span class="m"># T2</span>
 <span class="ok">$ ps -e -o pid,ppid,cmd</span>
     471     463 /usr/bin/python3 /opt/ros/humble/bin/ros2 launch robot.launch.py
@@ -199,79 +268,8 @@ L3 cache:                                8 MiB (2 instances)</pre>
 <text x="20" y="260" font-size="12" fill="#3d4a5c" lang="en">closer to the core: faster and smaller</text><text x="20" y="260" font-size="12" fill="#3d4a5c" lang="zh-Hant">離核心越近：越快、越小</text>
 <text x="740" y="260" font-size="12" fill="#3d4a5c" text-anchor="end" lang="en">further away: bigger and slower · only the SSD keeps data at power off</text><text x="740" y="260" font-size="12" fill="#3d4a5c" text-anchor="end" lang="zh-Hant">越遠：越大、越慢 · 只有 SSD 斷電後還留著資料</text>
 </svg>
-<figcaption><span lang="en">Where each one physically is. Drawn simply: a real chip has its parts in other shapes, but in this order. The numbers are the ones measured below.</span><span lang="zh-Hant">它們實際上在哪裡。這是簡化的圖：真的晶片裡各部分形狀不同，但位置順序就是這樣。數字是下面量到的。</span></figcaption>
+<figcaption><span lang="en">Where each one physically is. Drawn simply: a real chip has its parts in other shapes, but in this order. The numbers were measured on our laptop: other computers differ in the numbers, never in the order.</span><span lang="zh-Hant">它們實際上在哪裡。這是簡化的圖：真的晶片裡各部分形狀不同，但位置順序就是這樣。數字是在我們的筆電上量的：別的電腦數字會不一樣，但順序永遠一樣。</span></figcaption>
 </figure>
-
-<p lang="en">How much slower? We measured it on the same laptop. <code>memory_latency.cpp</code> follows a chain of pointers through arrays of growing size, so every read waits for the one before. A small array stays in the cache; a big one only fits in RAM. A second small program read 4 KiB at random places in a 1 GiB file on the SSD, bypassing the cache:</p>
-<p lang="zh-Hant">慢多少？我們在同一台筆電上量過。<code>memory_latency.cpp</code> 在越來越大的陣列裡沿著一串指標走，所以每次讀取都要等前一次。小陣列會留在快取裡；大陣列只放得進 RAM。另一個小程式在 SSD 上一個 1 GiB 的檔案裡隨機讀 4 KiB，不經過快取：</p>
-<pre class="term"><span class="ok">$ ./memory_latency</span>
-      16 KiB     1.7 ns per read      <span class="m">fits in L1</span>
-     128 KiB     4.1 ns per read      <span class="m">fits in L2</span>
-    1024 KiB    11.6 ns per read      <span class="m">fits in L3</span>
-    4096 KiB    29.3 ns per read      <span class="m">L3 is full: partly RAM</span>
-   65536 KiB    94.0 ns per read      <span class="m">RAM</span>
-  524288 KiB   119.7 ns per read      <span class="m">RAM</span>
-<span class="ok">$ python3 ssd_latency.py</span>
-65 us per 4 KiB read                  <span class="m">SSD</span></pre>
-
-<figure class="wide">
-<svg class="fig" viewBox="0 0 760 270" role="img" aria-label="Time for one read, on a log scale, measured on our laptop. Registers about 0.3 ns, one clock tick. L1 cache 1.7 ns. L2 cache 4.1 ns. L3 cache 11.6 ns. RAM about 100 ns. SSD 65 microseconds. If an L1 read took one second, RAM would take about a minute and the SSD about 11 hours.">
-  <text x="20" y="24" font-size="12.5" fill="#5a6779" lang="en">time for one read (log scale: each grid line is 10× more)</text>
-  <text x="20" y="24" font-size="12.5" fill="#5a6779" lang="zh-Hant">讀一次要多久（對數刻度：每一條格線多 10 倍）</text>
-  <text x="600" y="24" font-size="12.5" fill="#5a6779" lang="en">if L1 took 1 s</text>
-  <text x="600" y="24" font-size="12.5" fill="#5a6779" lang="zh-Hant">如果 L1 要 1 秒</text>
-  <g stroke="#e8ecf1">
-    <path d="M190 34 V258"/><path d="M257 34 V258"/><path d="M323 34 V258"/><path d="M390 34 V258"/><path d="M457 34 V258"/><path d="M523 34 V258"/><path d="M590 34 V258"/>
-  </g>
-  <g font-size="10.5" fill="#9aa5b3" text-anchor="middle" class="mono">
-    <text x="190" y="268">0.1 ns</text><text x="257" y="268">1 ns</text><text x="323" y="268">10 ns</text><text x="390" y="268">100 ns</text><text x="457" y="268">1 µs</text><text x="523" y="268">10 µs</text><text x="590" y="268">100 µs</text>
-  </g>
-  <g font-size="14" font-weight="700" fill="#0d1b2a">
-    <text x="20" y="58" lang="en">Registers</text><text x="20" y="58" lang="zh-Hant">暫存器</text>
-    <text x="20" y="94">L1 cache</text>
-    <text x="20" y="130">L2 cache</text>
-    <text x="20" y="166">L3 cache</text>
-    <text x="20" y="202">RAM</text>
-    <text x="20" y="238">SSD</text>
-  </g>
-  <g font-size="11.5" fill="#5a6779">
-    <text x="20" y="72" lang="en">hundreds of bytes</text><text x="20" y="72" lang="zh-Hant">幾百個位元組</text>
-    <text x="20" y="108">32 KiB / core</text>
-    <text x="20" y="144">512 KiB / core</text>
-    <text x="20" y="180">8 MiB</text>
-    <text x="20" y="216">22 GiB</text>
-    <text x="20" y="252">916 GB</text>
-  </g>
-  <g fill="#f6edd0" stroke="#8a6500" stroke-width="1.2">
-    <rect x="190" y="46" width="35" height="22" rx="3"/>
-    <rect x="190" y="82" width="82" height="22" rx="3"/>
-    <rect x="190" y="118" width="107" height="22" rx="3"/>
-    <rect x="190" y="154" width="137" height="22" rx="3"/>
-    <rect x="190" y="190" width="198" height="22" rx="3"/>
-    <rect x="190" y="226" width="390" height="22" rx="3" fill="#8a6500"/>
-  </g>
-  <g font-size="12.5" class="mono" fill="#0d1b2a">
-    <text x="232" y="62" lang="en">≈0.3 ns (1 tick)</text><text x="232" y="62" lang="zh-Hant">≈0.3 ns（1 tick）</text>
-    <text x="279" y="98">1.7 ns</text>
-    <text x="304" y="134">4.1 ns</text>
-    <text x="334" y="170">11.6 ns</text>
-    <text x="395" y="206">≈100 ns</text>
-    <text x="500" y="242" fill="#fff" font-weight="700">65 µs</text>
-  </g>
-  <g font-size="13" fill="#8a6500" font-weight="700">
-    <text x="600" y="62" lang="en">0.2 s</text><text x="600" y="62" lang="zh-Hant">0.2 秒</text>
-    <text x="600" y="98" lang="en">1 s</text><text x="600" y="98" lang="zh-Hant">1 秒</text>
-    <text x="600" y="134" lang="en">2.4 s</text><text x="600" y="134" lang="zh-Hant">2.4 秒</text>
-    <text x="600" y="170" lang="en">7 s</text><text x="600" y="170" lang="zh-Hant">7 秒</text>
-    <text x="600" y="206" lang="en">about a minute</text><text x="600" y="206" lang="zh-Hant">大約 1 分鐘</text>
-    <text x="600" y="242" lang="en">about 11 hours</text><text x="600" y="242" lang="zh-Hant">大約 11 小時</text>
-  </g>
-</svg>
-<figcaption><span lang="en">Measured on our laptop, except the register line, which is one clock tick at 2.9 GHz. Sizes are from <code>lscpu</code>, <code>free -h</code> and <code>df -h</code>. Other computers differ in the numbers, never in the order.</span><span lang="zh-Hant">在我們的筆電上量的，只有暫存器那一行是用 2.9 GHz 的一次 tick 算出來的。容量來自 <code>lscpu</code>、<code>free -h</code> 和 <code>df -h</code>。別的電腦數字會不一樣，但順序永遠一樣。</span></figcaption>
-</figure>
-
-<p lang="en"><mark>A read from the SSD takes as long as about 40,000 reads from the cache.</mark> That is why a program is copied from the SSD into RAM before it runs, and why the cache exists at all: most of the time, the next thing a program needs is close to the last thing it used, and the cache already has it.</p>
-<p lang="zh-Hant"><mark>從 SSD 讀一次的時間，大約可以從快取讀 40,000 次。</mark>這就是為什麼程式要先從 SSD 複製到 RAM 才能執行，也是快取存在的理由：大部分時候，程式下一個需要的東西就在它剛用過的東西附近，而快取裡已經有了。</p>
 
 <h3><span lang="en">The kernel shares all of this</span><span lang="zh-Hant">核心負責分配這一切</span></h3>
 <p lang="en">Hundreds of programs want the same cores, the same RAM and the same devices. The <span class="who os">Linux kernel</span> is the program that hands them out: which program runs on which core and for how long, which part of RAM belongs to whom, who may use which device. Every other program has to ask the kernel. <mark>The rest of this course is about the kernel's rules</mark>: for running programs (processes), for stopping them (signals), and for files and devices (permissions).</p>
@@ -290,24 +288,12 @@ L3 cache:                                8 MiB (2 instances)</pre>
   <p lang="zh-Hant">機器人通常帶著兩種電腦。<b>機器人電腦</b>跑 Linux 和 ROS：多核心 CPU、好幾 GB 的 RAM、SSD，常常還有 GPU（在 Jetson 這類板子上，GPU 跟 CPU 共用同一塊 RAM）。<b>微控制器</b>（MCU）驅動馬達、讀 encoder：一個幾百 MHz 的核心、大約 1 MB 的 RAM、沒有 SSD（程式放在 flash 記憶體裡，斷電也還在），也沒有 Linux。層級和取捨都一樣，只是數字變小。這堂課裡的假序列埠，代表的就是它們之間的那條線。</p>
 </div>
 
-<div class="try">
-  <div class="try-h"><span lang="en">Try it</span><span lang="zh-Hant">動手試</span></div>
-  <div class="try-t"><span lang="en">Measure your own computer</span><span lang="zh-Hant">量你自己的電腦</span></div>
-  <p lang="en">Start T1 as in <a href="#setup">Before the session</a>, or use any Linux laptop with <code>g++</code>. Before you run it, guess your RAM number.</p>
-  <p lang="zh-Hant">照<a href="#setup">上課前</a>的步驟開 T1，或用任何有 <code>g++</code> 的 Linux 筆電。執行之前，先猜你的 RAM 數字。</p>
-<pre data-lang="sh">docker run -it --rm --name os1 -v "$PWD/os-1/code":/code dit-course bash
-cd /code
-g++ -O2 -o /tmp/memory_latency memory_latency.cpp &amp;&amp; /tmp/memory_latency
-python3 ssd_latency.py      # writes a 1 GiB file in /code, then deletes it
-lscpu; free -h; df -h /</pre>
-</div>
-
 <!-- ============================================================ -->
 <h2 id="process"><small><span lang="en">Part 3</span><span lang="zh-Hant">第 3 部分</span></small><span lang="en">A node is a process</span><span lang="zh-Hant">node 就是一個 process</span></h2>
 
-<h3><span lang="en">A program is a file; a process is a program running</span><span lang="zh-Hant">程式是檔案；process 是正在跑的程式</span></h3>
-<p lang="en"><code>driver.py</code> is a file on the SSD. So is <code>/usr/bin/python3</code>, the program that runs it, and so are the ROS libraries it uses. To run a program, the <span class="who os">kernel</span> copies it from the SSD into RAM (Part 2 showed why) and gives it a core to run on. The running program, together with everything the kernel keeps track of for it, is a <b>process</b>.</p>
-<p lang="zh-Hant"><code>driver.py</code> 是 SSD 上的一個檔案。跑它的程式 <code>/usr/bin/python3</code> 也是，它用到的 ROS 函式庫也是。要跑一個程式，<span class="who os">核心</span>會把它從 SSD 複製到 RAM（第 2 部分說明了為什麼），再給它一個核心去跑。正在跑的程式，加上核心為它記錄的一切，就是 <b>process</b>。</p>
+<h3><span lang="en">What the kernel keeps for each process</span><span lang="zh-Hant">核心為每個 process 記錄的東西</span></h3>
+<p lang="en">Part 1 said a process is a program that is running. With Part 2's picture we can say what that means. <code>driver.py</code> is a file on the SSD. So is <code>/usr/bin/python3</code>, the program that runs it, and so are the ROS libraries it uses. To run a program, the <span class="who os">kernel</span> copies it from the SSD into RAM (Part 2 showed why) and gives it a core to run on. The running program, together with everything the kernel keeps track of for it, is a <b>process</b>.</p>
+<p lang="zh-Hant">第 1 部分說過，process 就是正在跑的程式。有了第 2 部分的圖，我們可以說清楚這是什麼意思。<code>driver.py</code> 是 SSD 上的一個檔案。跑它的程式 <code>/usr/bin/python3</code> 也是，它用到的 ROS 函式庫也是。要跑一個程式，<span class="who os">核心</span>會把它從 SSD 複製到 RAM（第 2 部分說明了為什麼），再給它一個核心去跑。正在跑的程式，加上核心為它記錄的一切，就是 <b>process</b>。</p>
 
 <figure class="wide">
 <svg class="fig" viewBox="0 0 760 250" role="img" aria-label="Left, the SSD holds files: /usr/bin/python3, /code/driver.py and /opt/ros/humble/lib/librcl.so. An arrow labelled exec, load into memory, points right to RAM, which holds process 474: its parent is 471, its code is python3 plus driver.py plus the ROS libraries, it has open files such as /tmp/mcu, and 11 threads.">
@@ -347,11 +333,11 @@ lscpu; free -h; df -h /</pre>
   <text x="402" y="198" font-size="12.5" fill="#0d1b2a" lang="en">runs as: root (user 0)</text>
   <text x="402" y="198" font-size="12.5" fill="#0d1b2a" lang="zh-Hant">身分：root（使用者 0）</text>
 </svg>
-<figcaption><span lang="en">One program file can become many processes; each process has its own number, parent, memory and open files. The numbers are from <code>/proc/39/status</code> below.</span><span lang="zh-Hant">同一個程式檔可以變成很多個 process；每個 process 都有自己的編號、父 process、記憶體和開著的檔案。數字來自下面的 <code>/proc/39/status</code>。</span></figcaption>
+<figcaption><span lang="en">One program file can become many processes; each process has its own number, parent, memory and open files. The numbers are the driver's, from one of our runs.</span><span lang="zh-Hant">同一個程式檔可以變成很多個 process；每個 process 都有自己的編號、父 process、記憶體和開著的檔案。數字是我們某次執行時 driver 的實際數字。</span></figcaption>
 </figure>
 
-<p lang="en">The kernel gives every process a number, the <b>PID</b> (process ID). <mark>Every node is one process, with its own PID.</mark> Two nodes in one launch are two processes; the same node started twice is two processes, too.</p>
-<p lang="zh-Hant">核心給每個 process 一個編號：<b>PID</b>（process ID）。<mark>每個 node 都是一個 process，有自己的 PID。</mark>一個 launch 裡的兩個 node 是兩個 process；同一個 node 啟動兩次，也是兩個 process。</p>
+<p lang="en">The PID from Part 1 is the kernel's name for this record. <mark>Every node is one process, with its own PID.</mark> Two nodes in one launch are two processes; the same node started twice is two processes, too.</p>
+<p lang="zh-Hant">第 1 部分的 PID，就是核心給這份紀錄的名字。<mark>每個 node 都是一個 process，有自己的 PID。</mark>一個 launch 裡的兩個 node 是兩個 process；同一個 node 啟動兩次，也是兩個 process。</p>
 
 <h3><span lang="en">What a shell is</span><span lang="zh-Hant">shell 是什麼</span></h3>
 <p lang="en">When you open a terminal, the window only shows text. The program you are actually typing to is a <b>shell</b>, usually <code>bash</code>. A shell does one job, over and over: read a command, start the program you named, wait until it finishes, then show the prompt (<code>$</code>) again. The shell is a process, and so is every program it starts for you.</p>
@@ -410,21 +396,20 @@ lscpu; free -h; df -h /</pre>
 <p lang="en"><b>PPID</b> is the parent's PID. <code>bash</code> (20) started the launcher (36), and the launcher started all three programs. <mark>The launcher is the parent of every node it starts.</mark> Remember that for Part 4.</p>
 <p lang="zh-Hant"><b>PPID</b> 是父 process 的 PID。<code>bash</code>（20）啟動了 launcher（36），launcher 再啟動了三個程式。<mark>launcher 是它啟動的每個 node 的父 process。</mark>第 4 部分會用到這件事。</p>
 
-<h3><span lang="en">Where the output goes: redirection and pipes</span><span lang="zh-Hant">輸出去哪裡：重新導向和 pipe</span></h3>
-<p lang="en">Between <code>fork</code> and <code>exec</code>, the shell sets up three numbered channels that every program starts with: <b>0</b>, input (what you type), <b>1</b>, output (the normal results), and <b>2</b>, errors (error messages and warnings). Normally all three are your terminal. A few symbols tell the shell to connect them somewhere else, and the program never knows:</p>
-<p lang="zh-Hant">在 <code>fork</code> 和 <code>exec</code> 之間，shell 會幫新的 process 接好三個有編號的通道，每個程式一啟動就有：<b>0</b> 是輸入（你打的字），<b>1</b> 是輸出（正常的結果），<b>2</b> 是錯誤（錯誤訊息和警告）。平常三個都接到你的終端機。用幾個符號就能叫 shell 把它們接到別的地方，程式本身完全不知道：</p>
-<table class="t">
-  <tr><th><span lang="en">You type</span><span lang="zh-Hant">你打的</span></th><th><span lang="en">What happens</span><span lang="zh-Hant">會發生什麼</span></th></tr>
-  <tr><td><code>a &gt; file</code></td><td><span lang="en">output (1) goes into <code>file</code>, replacing what was there</span><span lang="zh-Hant">輸出（1）寫進 <code>file</code>，蓋掉原本的內容</span></td></tr>
-  <tr><td><code>a &gt;&gt; file</code></td><td><span lang="en">output (1) is added to the end of <code>file</code></span><span lang="zh-Hant">輸出（1）接在 <code>file</code> 的最後面</span></td></tr>
-  <tr><td><code>a &amp;&gt; file</code></td><td><span lang="en">output <b>and</b> errors go into <code>file</code></span><span lang="zh-Hant">輸出<b>和</b>錯誤都寫進 <code>file</code></span></td></tr>
-  <tr><td><code>a | b</code></td><td><span lang="en">a <b>pipe</b>: the shell starts <code>a</code> and <code>b</code> together, and <code>a</code>'s output (1) becomes <code>b</code>'s input (0)</span><span lang="zh-Hant"><b>pipe</b>：shell 同時啟動 <code>a</code> 和 <code>b</code>，<code>a</code> 的輸出（1）變成 <code>b</code> 的輸入（0）</span></td></tr>
-  <tr><td><code>a |&amp; b</code></td><td><span lang="en">a pipe that carries <code>a</code>'s output <b>and</b> errors</span><span lang="zh-Hant">把 <code>a</code> 的輸出<b>和</b>錯誤都送進去的 pipe</span></td></tr>
-</table>
-<p lang="en">The <code>&amp;</code> means "errors too". Scripts often spell the same thing out as <code>&gt; file 2&gt;&amp;1</code> and <code>2&gt;&amp;1 |</code>; when you see those, read them as <code>&amp;&gt;</code> and <code>|&amp;</code>.</p>
-<p lang="zh-Hant"><code>&amp;</code> 的意思是「錯誤也一起」。腳本裡常把同一件事寫成比較長的 <code>&gt; file 2&gt;&amp;1</code> 和 <code>2&gt;&amp;1 |</code>；看到它們時，就當成 <code>&amp;&gt;</code> 和 <code>|&amp;</code>。</p>
+<h3><span lang="en">Where the output goes: pipes and redirection</span><span lang="zh-Hant">輸出去哪裡：pipe 和重新導向</span></h3>
+<p lang="en">You will type this kind of command all the time. <code>ls</code> lists a folder, and this one holds hundreds of files. <code>grep rclcpp</code> keeps only the lines that contain <code>rclcpp</code>:</p>
+<p lang="zh-Hant">這種指令你會常常打。<code>ls</code> 列出一個資料夾，而這個資料夾裡有幾百個檔案。<code>grep rclcpp</code> 只留下含有 <code>rclcpp</code> 的那幾行：</p>
+<pre class="term"><span class="ok">$ ls /opt/ros/humble/lib | grep rclcpp</span>
+librclcpp.so
+librclcpp_action.so
+librclcpp_lifecycle.so
+rclcpp_components</pre>
+<p lang="en">The <code>|</code> is a <b>pipe</b>. The shell starts both programs at the same time, and everything <code>ls</code> prints goes into <code>grep</code> instead of onto the screen. On a robot, <code>ls /dev | grep ACM</code> finds the serial port of a USB board, such as <code>ttyACM0</code>.</p>
+<p lang="zh-Hant"><code>|</code> 叫 <b>pipe</b>。shell 同時啟動兩個程式，<code>ls</code> 印出的東西全部送進 <code>grep</code>，而不是印到螢幕上。在機器人上，<code>ls /dev | grep ACM</code> 可以找到 USB 板子的序列埠，例如 <code>ttyACM0</code>。</p>
+<p lang="en">How can the shell do that without <code>ls</code> knowing? Every program starts with three numbered channels: <b>0</b>, input (what you type), <b>1</b>, output (the normal results), and <b>2</b>, errors (error messages and warnings). Normally all three are your terminal. Between <code>fork</code> and <code>exec</code>, the shell can connect them somewhere else:</p>
+<p lang="zh-Hant">shell 怎麼做到、而 <code>ls</code> 完全不知道？每個程式一啟動就有三個有編號的通道：<b>0</b> 是輸入（你打的字），<b>1</b> 是輸出（正常的結果），<b>2</b> 是錯誤（錯誤訊息和警告）。平常三個都接到你的終端機。在 <code>fork</code> 和 <code>exec</code> 之間，shell 可以把它們接到別的地方：</p>
 <figure class="wide">
-<svg class="fig" viewBox="0 0 760 240" role="img" aria-label="Top: a program on its own. Input 0 comes from the keyboard; output 1 and errors 2 both go to the terminal. Bottom: ps piped into grep driver. The pipe joins ps's output 1 to grep's input 0; grep's output goes to the terminal, and the errors of both still go to the terminal.">
+<svg class="fig" viewBox="0 0 760 240" role="img" aria-label="Top: a program on its own. Input 0 comes from the keyboard; output 1 and errors 2 both go to the terminal. Bottom: ls piped into grep rclcpp. The pipe joins ls's output 1 to grep's input 0; grep's output goes to the terminal, and the errors of both still go to the terminal.">
   <defs>
     <marker id="pp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5a6779"/></marker>
     <marker id="pp-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c2352b"/></marker>
@@ -446,13 +431,13 @@ lscpu; free -h; df -h /</pre>
 
   <text x="20" y="132" font-size="13" font-weight="700" fill="#0d1b2a" lang="en">A pipe joins one program's output to the next one's input</text>
   <text x="20" y="132" font-size="13" font-weight="700" fill="#0d1b2a" lang="zh-Hant">pipe 把一個程式的輸出接到下一個的輸入</text>
-  <text x="20" y="150" font-size="12" class="mono" fill="#5a6779">ps -e -o pid,cmd | grep driver</text>
+  <text x="20" y="150" font-size="12" class="mono" fill="#5a6779">ls /opt/ros/humble/lib | grep rclcpp</text>
   <rect x="40" y="162" width="90" height="40" rx="6" fill="#e6eefb" stroke="#2266d3" stroke-width="1.5"/>
-  <text x="85" y="187" font-size="14" text-anchor="middle" class="mono" fill="#0d1b2a">ps</text>
+  <text x="85" y="187" font-size="14" text-anchor="middle" class="mono" fill="#0d1b2a">ls</text>
   <path d="M130 176 H296" stroke="#0b8f7f" stroke-width="3" marker-end="url(#pp-t)"/>
   <text x="213" y="169" font-size="12" fill="#0b8f7f" text-anchor="middle" font-weight="700" lang="en">1 → pipe → 0</text><text x="213" y="169" font-size="12" fill="#0b8f7f" text-anchor="middle" font-weight="700" lang="zh-Hant">1 → pipe → 0</text>
   <rect x="300" y="162" width="130" height="40" rx="6" fill="#e6eefb" stroke="#2266d3" stroke-width="1.5"/>
-  <text x="365" y="187" font-size="14" text-anchor="middle" class="mono" fill="#0d1b2a">grep driver</text>
+  <text x="365" y="187" font-size="14" text-anchor="middle" class="mono" fill="#0d1b2a">grep rclcpp</text>
   <path d="M430 176 H546" stroke="#5a6779" stroke-width="1.6" marker-end="url(#pp-a)"/>
   <text x="488" y="169" font-size="12" fill="#5a6779" text-anchor="middle">1</text>
   <rect x="550" y="158" width="160" height="44" rx="6" fill="#0d1b2a"/>
@@ -462,16 +447,15 @@ lscpu; free -h; df -h /</pre>
   <text x="200" y="236" font-size="12" fill="#c2352b" lang="en">2 errors of both: still the terminal</text><text x="200" y="236" font-size="12" fill="#c2352b" lang="zh-Hant">兩個的 2 錯誤：還是終端機</text>
 </svg>
 </figure>
-<p lang="en">Output and errors are separate channels, so <code>&gt;</code> catches only the output:</p>
-<p lang="zh-Hant">輸出和錯誤是分開的通道，所以 <code>&gt;</code> 只接得到輸出：</p>
-<pre class="term"><span class="ok">$ ls /code/tiny_shell.c /nope &gt; /tmp/out.txt</span>
-<span class="b">ls: cannot access '/nope': No such file or directory</span>
-<span class="ok">$ cat /tmp/out.txt</span>
-/code/tiny_shell.c
-<span class="ok">$ ls /code/tiny_shell.c /nope &amp;&gt; /tmp/out.txt</span>
-<span class="ok">$ cat /tmp/out.txt</span>
-ls: cannot access '/nope': No such file or directory
-/code/tiny_shell.c</pre>
+<table class="t">
+  <tr><th><span lang="en">You type</span><span lang="zh-Hant">你打的</span></th><th><span lang="en">What happens</span><span lang="zh-Hant">會發生什麼</span></th></tr>
+  <tr><td><code>a | b</code></td><td><span lang="en"><code>a</code>'s output (1) becomes <code>b</code>'s input (0)</span><span lang="zh-Hant"><code>a</code> 的輸出（1）變成 <code>b</code> 的輸入（0）</span></td></tr>
+  <tr><td><code>a &gt; file</code></td><td><span lang="en">output (1) goes into <code>file</code>, replacing what was there</span><span lang="zh-Hant">輸出（1）寫進 <code>file</code>，蓋掉原本的內容</span></td></tr>
+  <tr><td><code>a &amp;&gt; file</code></td><td><span lang="en">output <b>and</b> errors go into <code>file</code></span><span lang="zh-Hant">輸出<b>和</b>錯誤都寫進 <code>file</code></span></td></tr>
+  <tr><td><code>a |&amp; b</code></td><td><span lang="en">a pipe that carries output <b>and</b> errors</span><span lang="zh-Hant">輸出<b>和</b>錯誤都送進去的 pipe</span></td></tr>
+</table>
+<p lang="en">The <code>&amp;</code> means "errors too". Scripts often write the same thing as <code>2&gt;&amp;1</code>; read it the same way.</p>
+<p lang="zh-Hant"><code>&amp;</code> 的意思是「錯誤也一起」。腳本裡常寫成 <code>2&gt;&amp;1</code>，意思一樣。</p>
 <p lang="en">This matters for ROS, because <mark>a node writes its log to errors (2), not to output (1)</mark>. Save a node's log with <code>&gt;</code> alone, and the log stays on the screen while the file stays empty:</p>
 <p lang="zh-Hant">這對 ROS 很重要，因為 <mark>node 的 log 是寫到錯誤（2），不是輸出（1）</mark>。只用 <code>&gt;</code> 存 node 的 log，log 會留在螢幕上，檔案卻是空的：</p>
 <pre class="term"><span class="ok">$ python3 monitor.py &gt; /tmp/monitor.log</span>     <span class="m"># Ctrl+C after two seconds</span>
@@ -482,11 +466,6 @@ ls: cannot access '/nope': No such file or directory
 <span class="ok">$ head -2 /tmp/monitor.log</span>
 [INFO] [1795359863.838187073] [monitor]: ticks = None
 [INFO] [1795359864.821016638] [monitor]: ticks = None</pre>
-<p lang="en">A pipe hands one program's output to the next. You have seen it with <code>grep</code>, which keeps only the lines that contain a word. Both programs run at the same time, so <code>grep</code> finds itself in the list too. (Part 5 writes <code>grep [h]eartbeat</code> to hide that line: the pattern still matches <code>heartbeat</code>, but <code>grep</code>'s own command line no longer contains that word.)</p>
-<p lang="zh-Hant">pipe 把一個程式的輸出交給下一個。你看過它跟 <code>grep</code> 一起用：<code>grep</code> 只留下含某個字的行。兩個程式同時在跑，所以 <code>grep</code> 也會在清單裡找到它自己。（第 5 部分寫成 <code>grep [h]eartbeat</code> 來藏掉這一行：這個樣式還是會比對到 <code>heartbeat</code>，但 <code>grep</code> 自己的指令列裡已經沒有這個字了。）</p>
-<pre class="term"><span class="ok">$ ps -e -o pid,cmd | grep driver</span>
-     31 python3 /code/driver.py
-     62 grep driver</pre>
 <p lang="en">To save a log and still watch it, pipe it into <code>tee</code>, which writes what it reads both to the screen and to a file. Use <code>|&amp;</code>, so the errors go into the pipe too. <mark>This is the usual way to keep the log of a robot run:</mark></p>
 <p lang="zh-Hant">想存 log 又想同時看到，就 pipe 給 <code>tee</code>：它把讀到的東西同時寫到螢幕和檔案。用 <code>|&amp;</code>，錯誤才會一起進 pipe。<mark>這是保存機器人執行 log 最常見的做法：</mark></p>
 <pre class="term"><span class="ok">$ ros2 launch robot.launch.py |&amp; tee /tmp/run.log</span>
@@ -499,31 +478,6 @@ ls: cannot access '/nope': No such file or directory
 <span class="m"># Ctrl+C; every line above is also in /tmp/run.log</span>
 <span class="ok">$ wc -l /tmp/run.log</span>
 9 /tmp/run.log</pre>
-<p lang="en">Over SSH there is no file manager, so two patterns do most of the finding. <code>find</code> searches a folder and everything inside it: <code>-type f</code> keeps only files, and <code>-name</code> takes a pattern in quotes, where <code>*</code> means "any characters". <code>ls … | grep</code> filters a listing, and <code>grep</code> takes a plain word, without <code>*</code>:</p>
-<p lang="zh-Hant">透過 SSH 沒有檔案總管可以用，大部分的「找東西」靠兩個寫法。<code>find</code> 會搜尋一個資料夾和裡面的所有東西：<code>-type f</code> 只留檔案，<code>-name</code> 接一個加引號的樣式，<code>*</code> 代表「任何字元」。<code>ls … | grep</code> 是過濾一份清單，<code>grep</code> 接的是一個單純的字，不加 <code>*</code>：</p>
-<pre class="term"><span class="ok">$ find /code -type f -name "*launch*"</span>
-/code/loop_driver.launch.py
-/code/robot.launch.py
-<span class="ok">$ ls /opt/ros/humble/lib | grep rclcpp</span>
-librclcpp.so
-librclcpp_action.so
-librclcpp_lifecycle.so
-rclcpp_components</pre>
-<p lang="en">On a robot, <code>ls /dev | grep ACM</code> finds the serial port of a USB board, such as <code>ttyACM0</code>.</p>
-<p lang="zh-Hant">在機器人上，<code>ls /dev | grep ACM</code> 可以找到 USB 板子的序列埠，例如 <code>ttyACM0</code>。</p>
-
-<h3><span lang="en">/proc: ask the kernel</span><span lang="zh-Hant">/proc：直接問核心</span></h3>
-<p lang="en">Where did <code>ps</code> get those PIDs and parents? From the <span class="who os">kernel</span>, which keeps a record of every process and shows it as files in <code>/proc</code>: one folder per PID.</p>
-<p lang="zh-Hant"><code>ps</code> 是從哪裡拿到這些 PID 和父 process 的？從<span class="who os">核心</span>。核心幫每個 process 留著紀錄，並把它當成檔案放在 <code>/proc</code> 裡：每個 PID 一個資料夾。</p>
-<pre class="term"><span class="ok">$ ls /proc</span>     <span class="m"># only the numbered folders</span>
-1  7  13  20  36  37  39  41  ...
-<span class="ok">$ grep -E '^(State|PPid|VmRSS|Threads)' /proc/39/status</span>
-State:	S (sleeping)
-PPid:	36
-VmRSS:	   52932 kB
-Threads:	11</pre>
-<p lang="en">The driver (39) is sleeping until its next timer, its parent is the launcher (36), it uses about 52 MB of RAM, and it runs 11 threads. These files are not on the SSD: <mark>the kernel writes them out at the moment you read them.</mark> <code>ps</code> and <code>top</code> do nothing more than read <code>/proc</code>. Part 8 shows more of it.</p>
-<p lang="zh-Hant">driver（39）在睡覺，等下一次 timer；它的父 process 是 launcher（36），用了大約 52 MB 的 RAM，有 11 條執行緒。這些檔案不在 SSD 上：<mark>是你讀的那一刻，核心才把它們寫出來。</mark><code>ps</code> 和 <code>top</code> 做的也只是讀 <code>/proc</code>。第 8 部分有更多。</p>
 
 <h3><span lang="en">A container's processes are ordinary processes</span><span lang="zh-Hant">容器裡的 process 就是一般的 process</span></h3>
 <p lang="en">We ran all of this in a Docker container. A container is not a separate computer: its processes run on the same kernel as everything else, with their own view of the PIDs. On the host, outside the container, the same four processes show up with other numbers:</p>
@@ -540,12 +494,12 @@ Threads:	11</pre>
   94466 root     python3 /code/fake_mcu.py
   94468 root     python3 /code/driver.py
   94470 root     python3 /code/monitor.py</pre>
-<p lang="en">So <code>ps</code>, <code>/proc</code> and <code>kill</code> work on the host too: the host can see and stop every container's processes. The container can only see its own.</p>
-<p lang="zh-Hant">所以 <code>ps</code>、<code>/proc</code> 和 <code>kill</code> 在主機上也能用：主機看得到、也停得掉每個容器的 process。容器只看得到自己的。</p>
+<p lang="en">So <code>ps</code> and <code>kill</code> work on the host too: the host can see and stop every container's processes. The container can only see its own.</p>
+<p lang="zh-Hant">所以 <code>ps</code> 和 <code>kill</code> 在主機上也能用：主機看得到、也停得掉每個容器的 process。容器只看得到自己的。</p>
 
 <div class="quiz">
   <button><span lang="en"><b>You run <code>ros2 run</code> on the same node in two terminals.</b> How many processes, and how many PIDs?</span><span lang="zh-Hant"><b>你在兩個終端機對同一個 node 執行 <code>ros2 run</code>。</b>有幾個 process、幾個 PID？</span><span class="ans"><span lang="en">Two processes with two PIDs, from one program file. ROS also sees two nodes with the same name, which causes its own trouble.</span><span lang="zh-Hant">兩個 process、兩個 PID，來自同一個程式檔。ROS 也會看到兩個同名的 node，這會帶來別的麻煩。</span></span></button>
-  <button><span lang="en"><b>Where is a process's PPID stored?</b> Who can change it?</span><span lang="zh-Hant"><b>process 的 PPID 存在哪裡？</b>誰能改它？</span><span class="ans"><span lang="en">In the kernel; you read it in <code>/proc/PID/status</code>. Only the kernel changes it, and it does so in one case: when the parent dies. That is the "1" from Part 1.</span><span lang="zh-Hant">在核心裡；你可以從 <code>/proc/PID/status</code> 讀到。只有核心會改它，而且只有一種情況：父 process 死掉的時候。那就是第 1 部分的「1」。</span></span></button>
+  <button><span lang="en"><b>Where is a process's PPID stored?</b> Who can change it?</span><span lang="zh-Hant"><b>process 的 PPID 存在哪裡？</b>誰能改它？</span><span class="ans"><span lang="en">In the kernel's record of the process; <code>ps</code> reads it from there. Only the kernel changes it, and it does so in one case: when the parent dies. That is the "1" from Part 1.</span><span lang="zh-Hant">在核心為這個 process 記錄的資料裡；<code>ps</code> 就是從那裡讀的。只有核心會改它，而且只有一種情況：父 process 死掉的時候。那就是第 1 部分的「1」。</span></span></button>
   <button><span lang="en"><b>You edit <code>driver.py</code> while the driver is running.</b> Does the running node change?</span><span lang="zh-Hant"><b>driver 在跑的時候，你改了 <code>driver.py</code>。</b>正在跑的 node 會變嗎？</span><span class="ans"><span lang="en">No. The process runs the copy already loaded into its RAM. The change takes effect the next time the program is started: a new process.</span><span lang="zh-Hant">不會。process 跑的是已經載入 RAM 的那一份。修改要等下次啟動程式（一個新的 process）才會生效。</span></span></button>
 </div>
 
@@ -610,7 +564,7 @@ Threads:	11</pre>
 <div class="quiz">
   <button><span lang="en"><b>In Part 1, would <code>kill -9 471</code> have been better?</b></span><span lang="zh-Hant"><b>第 1 部分如果用 <code>kill -9 471</code>，會比較好嗎？</b></span><span class="ans"><span lang="en">No, the same: SIGKILL also goes to the launcher alone, which can't even try to clean up. We tried it: the three nodes kept running with PPID 1.</span><span lang="zh-Hant">不會，結果一樣：SIGKILL 一樣只送給 launcher，它連收拾的機會都沒有。我們試過了：三個 node 繼續跑，PPID 是 1。</span></span></button>
   <button><span lang="en"><b>The nodes are already orphans.</b> How do you stop them?</span><span lang="zh-Hant"><b>node 已經變成孤兒了。</b>要怎麼停掉它們？</span><span class="ans"><span lang="en">Send the signal to them directly: <code>kill 472 474 476</code>, or by name, <code>pkill -f /code/</code>. Check with <code>ps</code> afterwards. Careful: <code>pkill -f</code> matches anywhere in the command line, including your own shell's.</span><span lang="zh-Hant">直接送 signal 給它們：<code>kill 472 474 476</code>，或依名稱 <code>pkill -f /code/</code>。之後用 <code>ps</code> 確認。小心：<code>pkill -f</code> 會比對整個指令列的任何地方，連你自己的 shell 都可能被比對到。</span></span></button>
-  <button><span lang="en"><b>From T2, you send <code>kill -INT</code> to the launcher.</b> It's SIGINT, the signal it catches. What happens?</span><span lang="zh-Hant"><b>你在 T2 對 launcher 送 <code>kill -INT</code>。</b>那是 SIGINT，它會接住的 signal。會發生什麼事？</span><span class="ans"><span lang="en">The launcher catches it, but assumes the SIGINT came from Ctrl+C and so already reached its children. It waits 5 s for them to stop, then escalates to SIGTERM. Everything does stop, 5 s late.</span><span lang="zh-Hant">launcher 接住了，但它以為 SIGINT 來自 Ctrl+C，所以子 process 應該也收到了。它等 5 秒讓它們停，然後升級成 SIGTERM。最後全部都停了，只是晚了 5 秒。</span></span></button>
+  <button><span lang="en"><b>From T2, you send <code>kill -INT</code> to the launcher.</b> It's SIGINT, the signal it catches. What happens?</span><span lang="zh-Hant"><b>你在 T2 對 launcher 送 <code>kill -INT</code>。</b>那是 SIGINT，它會接住的 signal。會發生什麼事？</span><span class="ans"><span lang="en">The launcher catches it. It is running in a terminal, so it assumes the SIGINT came from Ctrl+C, which the terminal also sent to its children. It waits 5 s for them to stop, then escalates to SIGTERM. Everything does stop, 5 s late.</span><span lang="zh-Hant">launcher 接住了。它跑在終端機裡，所以它以為 SIGINT 來自 Ctrl+C，而終端機也同時送給了子 process。它等 5 秒讓它們停，然後升級成 SIGTERM。最後全部都停了，只是晚了 5 秒。</span></span></button>
 </div>
 
 <div class="case robot">
@@ -637,29 +591,22 @@ Threads:	11</pre>
   <p lang="zh-Hant"><code>docker stop</code>（或 <code>docker compose stop</code>）會送 SIGTERM 給 PID 1，等 10 秒，再對所有東西送 SIGKILL。launcher 不接 SIGTERM。在第 1 部分，這讓它立刻結束；但 PID 1 很特別：<mark>PID 1 沒接的 signal 會直接被忽略。</mark>所以 10 秒內什麼事都沒發生，接著每個 node 都被 SIGKILL，完全沒機會收拾：</p>
 <pre class="term"><span class="ok">$ time docker compose stop</span>
 real	0m10.258s</pre>
-  <p lang="en">The fix is one line in the compose file, <code>stop_signal: SIGINT</code>: Docker then sends the signal the launcher does catch, as if you pressed Ctrl+C. The launcher stops every node cleanly, each with exit code −2:</p>
-  <p lang="zh-Hant">修正只要在 compose 檔加一行 <code>stop_signal: SIGINT</code>：Docker 就會改送 launcher 會接的 signal，就像你按了 Ctrl+C。launcher 會好好地停掉每個 node，每個的 exit code 都是 −2：</p>
+  <p lang="en">The fix is one line in the compose file, <code>stop_signal: SIGINT</code>: Docker then sends SIGINT, the signal the launcher does catch. It still goes to PID 1 only, the launcher, just like <code>kill -INT</code> in the quiz above. The difference is the terminal: this launcher has none, so it knows the SIGINT can't have come from Ctrl+C, and <mark>it passes SIGINT on to every node itself</mark>. Each node stops cleanly, with exit code −2 (killed by signal 2, SIGINT):</p>
+  <p lang="zh-Hant">修正只要在 compose 檔加一行 <code>stop_signal: SIGINT</code>：Docker 就會改送 SIGINT，launcher 會接的那個 signal。它還是只送給 PID 1，也就是 launcher，跟上面題目裡的 <code>kill -INT</code> 一樣。差別在終端機：這個 launcher 沒有終端機，所以它知道 SIGINT 不可能來自 Ctrl+C，<mark>於是自己把 SIGINT 轉送給每個 node</mark>。每個 node 都好好地停下來，exit code 是 −2（被 signal 2，也就是 SIGINT 結束）：</p>
 <pre class="term"><span class="ok">$ time docker compose stop</span>      <span class="m"># with stop_signal: SIGINT</span>
-real	0m0.310s</pre>
+real	0m0.310s
+<span class="ok">$ docker compose logs</span>              <span class="m"># the last lines</span>
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+<span class="a">[INFO] [python3-3]: sending signal 'SIGINT' to process[python3-3]</span>
+<span class="a">[INFO] [python3-2]: sending signal 'SIGINT' to process[python3-2]</span>
+<span class="a">[INFO] [python3-1]: sending signal 'SIGINT' to process[python3-1]</span>
+[ERROR] [python3-1]: process has died [pid 14, exit code -2, …]
+[ERROR] [python3-3]: process has died [pid 18, exit code -2, …]
+[ERROR] [python3-2]: process has died [pid 16, exit code -2, …]</pre>
+  <p lang="en">So don't add <code>tty: true</code> to that service: with a terminal, the launcher assumes Ctrl+C again, and the stop takes 5 s and ends in SIGTERM, as in the quiz.</p>
+  <p lang="zh-Hant">所以不要在這個 service 加 <code>tty: true</code>：有了終端機，launcher 又會以為是 Ctrl+C，停止要花 5 秒，最後還是 SIGTERM，就跟題目裡一樣。</p>
   <p lang="en">(In a Dockerfile, the same setting is <code>STOPSIGNAL SIGINT</code>.)</p>
   <p lang="zh-Hant">（在 Dockerfile 裡，同樣的設定是 <code>STOPSIGNAL SIGINT</code>。）</p>
-</div>
-
-<div class="try">
-  <div class="try-h"><span lang="en">Try it</span><span lang="zh-Hant">動手試</span></div>
-  <div class="try-t"><span lang="en">Make orphans, then stop a launch properly</span><span lang="zh-Hant">製造孤兒，再好好地停掉 launch</span></div>
-  <p lang="en">Start T1 as in <a href="#setup">Before the session</a>, and run the launch in it:</p>
-  <p lang="zh-Hant">照<a href="#setup">上課前</a>的步驟開 T1，在裡面跑 launch：</p>
-<pre data-lang="sh">docker run -it --rm --name os1 -v "$PWD/os-1/code":/code dit-course bash
-cd /code &amp;&amp; ros2 launch robot.launch.py</pre>
-  <p lang="en">Open T2 with <code>docker exec -it os1 bash</code>. Before each step, say what you expect.</p>
-  <p lang="zh-Hant">用 <code>docker exec -it os1 bash</code> 開 T2。每一步之前，先說出你預期會怎樣。</p>
-  <ol>
-    <li><span lang="en">In T2: <code>ps -e -o pid,ppid,cmd --forest</code>. Find the launcher's PID.</span><span lang="zh-Hant">在 T2：<code>ps -e -o pid,ppid,cmd --forest</code>。找到 launcher 的 PID。</span></li>
-    <li><span lang="en"><code>kill</code> the launcher. Run <code>ros2 node list</code> and <code>ps</code> again. Who is the parent now?</span><span lang="zh-Hant"><code>kill</code> launcher。再跑一次 <code>ros2 node list</code> 和 <code>ps</code>。現在誰是父 process？</span></li>
-    <li><span lang="en">Stop the orphans by PID. Start the launch again in T1 and stop it with Ctrl+C. Read the exit codes in the log.</span><span lang="zh-Hant">用 PID 停掉孤兒。在 T1 重新啟動 launch，用 Ctrl+C 停掉。讀 log 裡的 exit code。</span></li>
-    <li><span lang="en">Run <code>ros2 launch loop_driver.launch.py</code> and press Ctrl+C. Count the seconds until the prompt comes back. Then change <code>except:</code> to <code>except ValueError:</code> and try again.</span><span lang="zh-Hant">跑 <code>ros2 launch loop_driver.launch.py</code>，按 Ctrl+C。數一數過幾秒才回到提示字元。接著把 <code>except:</code> 改成 <code>except ValueError:</code>，再試一次。</span></li>
-  </ol>
 </div>
 
 <!-- ============================================================ -->
@@ -710,6 +657,8 @@ cd /code &amp;&amp; ros2 launch robot.launch.py</pre>
 beat 5
 beat 6
 <span class="ok">$ kill 32</span></pre>
+<p class="notes-hint" lang="en">Why <code>[h]eartbeat</code>? <code>grep</code> runs at the same time as <code>ps</code>, so a plain <code>grep heartbeat</code> also finds its own command line. The pattern <code>[h]eartbeat</code> still matches <code>heartbeat</code>, but the text <code>[h]eartbeat</code> doesn't.</p>
+<p class="notes-hint" lang="zh-Hant">為什麼寫 <code>[h]eartbeat</code>？<code>grep</code> 跟 <code>ps</code> 同時在跑，單純寫 <code>grep heartbeat</code> 會連它自己的指令列也找到。<code>[h]eartbeat</code> 這個樣式還是比對得到 <code>heartbeat</code>，但比對不到 <code>[h]eartbeat</code> 這串字本身。</p>
 <figure class="wide">
 <svg class="fig" viewBox="0 0 760 322" role="img" aria-label="Going to the background in two steps. Top band: tied to your terminal, pts/0, where Ctrl+C and hang-ups reach. Bottom band: the background, no terminal. Start: the shell, PID 25, starts ./heartbeat. Step 1: it forks child 32 and exits, so the prompt comes back; 32 is adopted by PID 1. Step 2: 32 calls setsid and moves to the background band: parent 1, tty question mark. It is the daemon, writing a beat every second.">
   <rect x="12" y="44" width="736" height="116" rx="10" fill="#e3edfb" fill-opacity=".45" stroke="#2266d3" stroke-dasharray="5 4"/>
@@ -825,29 +774,6 @@ tmux attach -t robot</pre>
 <p lang="en">So a container started with <code>docker run -d</code> doesn't belong to your terminal and survives a dropped SSH session, like a tmux session does. The same goes for a command you start with <code>docker exec -it</code>: its terminal is held by the Docker daemon, not by your SSH session. We closed the terminal of a <code>docker exec -it</code> client, and the command inside the container kept running. That sounds convenient, but <mark>it is a launch you can no longer see or Ctrl+C</mark>, and the next one you start will clash with it. Find it with <code>ps</code> inside the container and stop it, or start it in tmux in the first place, so you can get back to it.</p>
 <p lang="zh-Hant">所以用 <code>docker run -d</code> 啟動的容器不屬於你的終端機，SSH 斷線後還會活著，就跟 tmux session 一樣。用 <code>docker exec -it</code> 啟動的指令也一樣：它的終端機由 Docker daemon 保管，不屬於你的 SSH 連線。我們關掉一個 <code>docker exec -it</code> client 的終端機，容器裡的指令繼續在跑。聽起來很方便，但<mark>那是一個你再也看不到、也沒辦法按 Ctrl+C 的 launch</mark>，你下一次啟動的 launch 會跟它撞在一起。在容器裡用 <code>ps</code> 找到它並停掉，或一開始就在 tmux 裡啟動，這樣才回得去。</p>
 
-<div class="case robot">
-  <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
-  <div class="case-t"><span lang="en">The process that owns the serial port</span><span lang="zh-Hant">佔著序列埠的 process</span></div>
-  <p lang="en">Robots often run a long-lived bridge between the robot computer and a microcontroller, such as the micro-ROS agent: one process that opens the serial device and keeps it open. If a second copy starts (a leftover orphan, or a launch started twice), two processes read the same port and each gets half the bytes: garbled messages, or a microcontroller that seems to disconnect at random. To see who has a device open, <code>fuser -v</code> lists every process using it:</p>
-  <p lang="zh-Hant">機器人上常常有一個長時間執行的橋接程式，連接機器人電腦和微控制器，例如 micro-ROS agent：一個打開序列裝置、一直開著的 process。如果又啟動了第二份（留下來的孤兒，或 launch 啟動了兩次），兩個 process 讀同一個序列埠，各拿到一半的位元組：訊息亂掉，或微控制器看起來隨機斷線。要看是誰開著某個裝置，<code>fuser -v</code> 會列出所有在用它的 process：</p>
-<pre class="term"><span class="ok">$ fuser -v /dev/pts/1</span>
-                     USER        PID ACCESS COMMAND
-/dev/pts/1:          root        491 F.... python3
-                     root        493 f.... python3</pre>
-  <p lang="en">Here that is <code>fake_mcu</code> (491, which created the port) and <code>driver</code> (493), as expected. A third line would be your problem.</p>
-  <p lang="zh-Hant">這裡是 <code>fake_mcu</code>（491，建立這個序列埠的）和 <code>driver</code>（493），符合預期。如果出現第三行，那就是你的問題。</p>
-</div>
-
-<div class="try">
-  <div class="try-h"><span lang="en">Try it</span><span lang="zh-Hant">動手試</span></div>
-  <div class="try-t"><span lang="en">Survive a dropped connection; catch a stale daemon</span><span lang="zh-Hant">撐過斷線；抓到過時的 daemon</span></div>
-  <ol>
-    <li><span lang="en">In T2: <code>tmux new -s robot</code>, then <code>cd /code &amp;&amp; ros2 launch robot.launch.py</code> inside it. Close the T2 window entirely. In T1: <code>tmux ls</code> and <code>ps -e -o pid,ppid,tty,cmd --forest</code>. Then <code>tmux attach -t robot</code>.</span><span lang="zh-Hant">在 T2：<code>tmux new -s robot</code>，在裡面執行 <code>cd /code &amp;&amp; ros2 launch robot.launch.py</code>。把 T2 整個視窗關掉。在 T1：<code>tmux ls</code> 和 <code>ps -e -o pid,ppid,tty,cmd --forest</code>。然後 <code>tmux attach -t robot</code>。</span></li>
-    <li><span lang="en">With the launch running, <code>fuser -v $(readlink /tmp/mcu)</code>. Which PIDs, and which programs are they?</span><span lang="zh-Hant">launch 還在跑時，執行 <code>fuser -v $(readlink /tmp/mcu)</code>。有哪些 PID？它們是哪些程式？</span></li>
-    <li><span lang="en">From outside tmux, <code>pkill -9 -f '^python3 /code/'</code>, then at once <code>ros2 node list</code> and <code>ros2 node list --no-daemon</code>. Repeat <code>ros2 node list</code> every few seconds until the nodes disappear.</span><span lang="zh-Hant">在 tmux 外面執行 <code>pkill -9 -f '^python3 /code/'</code>，馬上接著 <code>ros2 node list</code> 和 <code>ros2 node list --no-daemon</code>。每隔幾秒重跑一次 <code>ros2 node list</code>，直到 node 消失。</span></li>
-  </ol>
-</div>
-
 <!-- ============================================================ -->
 <h2 id="perms"><small><span lang="en">Part 6</span><span lang="zh-Hant">第 6 部分</span></small><span lang="en">Who may touch this file</span><span lang="zh-Hant">誰可以碰這個檔案</span></h2>
 
@@ -855,8 +781,8 @@ tmux attach -t robot</pre>
 <p lang="zh-Hant">每個 process 都以某個<b>使用者</b>的身分執行，每個檔案都屬於一個使用者和一個群組。process 要開檔案之前，<span class="who os">核心</span>會比對這兩者。<code>id</code> 告訴你你是誰：</p>
 <pre class="term"><span class="ok">$ id</span>
 uid=1000(member) gid=1000(member) groups=1000(member)</pre>
-<p lang="en"><code>uid</code> is your user number, and <code>groups</code> lists every group you are in. User 0 is <b>root</b>, who passes every check. In our container, every process ran as root (<code>Uid: 0</code> in <code>/proc</code>), which is why nothing has been refused so far.</p>
-<p lang="zh-Hant"><code>uid</code> 是你的使用者編號，<code>groups</code> 列出你所在的每個群組。使用者 0 是 <b>root</b>，所有檢查都會通過。在我們的容器裡，每個 process 都以 root 執行（<code>/proc</code> 裡的 <code>Uid: 0</code>），所以到目前為止都沒有被拒絕過。</p>
+<p lang="en"><code>uid</code> is your user number, and <code>groups</code> lists every group you are in. User 0 is <b>root</b>, who passes every check. In our container, every process ran as root (Part 3’s <code>ps -eo pid,user,cmd</code> showed <code>root</code> on every line), which is why nothing has been refused so far.</p>
+<p lang="zh-Hant"><code>uid</code> 是你的使用者編號，<code>groups</code> 列出你所在的每個群組。使用者 0 是 <b>root</b>，所有檢查都會通過。在我們的容器裡，每個 process 都以 root 執行（第 3 部分的 <code>ps -eo pid,user,cmd</code> 每一行都是 <code>root</code>），所以到目前為止都沒有被拒絕過。</p>
 
 <h3><span lang="en">Reading <code>ls -l</code></span><span lang="zh-Hant">讀懂 <code>ls -l</code></span></h3>
 <p lang="en">A device is a file too, with an owner and permissions like any other. Our serial port is <code>/tmp/mcu</code>. Plain <code>ls -l</code> shows that this name is only a shortcut (type <code>l</code>, a link) to the real device, and a link's own permissions are never checked. <code>-L</code> shows the device behind it:</p>
@@ -906,15 +832,6 @@ drwxr-xr-x 2 root root 60 Nov 20 17:31 my_pkg
 drwxr-xr-x 2 member member 60 Nov 20 17:31 my_pkg</pre>
 <p lang="en">With <code>-u</code>, the container runs as your user number, so its files are yours. This is why many compose files and Dockerfiles take a user ID as a setting. If it already happened, delete the folder from inside a container, as root.</p>
 <p lang="zh-Hant">加上 <code>-u</code>，容器就以你的使用者編號執行，它建立的檔案就是你的。這就是為什麼很多 compose 檔和 Dockerfile 都把使用者 ID 當成一個設定。如果已經發生了，就從容器裡面以 root 刪掉那個資料夾。</p>
-<p lang="en">Our course container does this too. It runs as root (this Part needs root inside it, to add the user <code>member</code>), and <code>-v</code> shares your <code>os-1/code</code> folder with it. When the launch file ran in Part 1, Python left a folder of cached code there, <code>__pycache__</code>, and on a Linux laptop it belongs to root, just like <code>build/</code>:</p>
-<p lang="zh-Hant">我們的課程容器也會這樣。它以 root 執行（這個部分需要在容器裡當 root，才能新增使用者 <code>member</code>），而 <code>-v</code> 把你的 <code>os-1/code</code> 資料夾分享給它。第 1 部分跑 launch 檔時，Python 在那裡留下一個放快取程式碼的資料夾 <code>__pycache__</code>，在 Linux 筆電上它屬於 root，跟 <code>build/</code> 一樣：</p>
-<pre class="term"><span class="m"># on your laptop, at the top of the repository</span>
-<span class="ok">$ ls -ld os-1/code/__pycache__</span>
-drwxr-xr-x 2 root root 4096 Nov 21 02:25 os-1/code/__pycache__
-<span class="ok">$ rm -r os-1/code/__pycache__</span>
-<span class="b">rm: cannot remove 'os-1/code/__pycache__/robot.launch.cpython-310.pyc': Permission denied</span>
-<span class="m"># inside the container, where you are root</span>
-<span class="ok">$ rm -r /code/__pycache__</span></pre>
 
 <div class="case robot">
   <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
@@ -1080,9 +997,9 @@ WantedBy=multi-user.target</pre>
 </details>
 
 <details class="deeper">
-  <summary><span lang="en">Go deeper: <code>top</code>, and more of <code>/proc</code></span><span lang="zh-Hant">延伸：<code>top</code>，以及更多 <code>/proc</code></span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
-  <p lang="en"><code>top</code> (or the friendlier <code>htop</code>) lists processes sorted by CPU use, live. Press <code>H</code> to see threads, and <code>1</code> to see each CPU core. A node at 100 % of one core is usually a loop that never sleeps. Every number in <code>top</code> comes from <code>/proc</code>, and there is more there: <code>/proc/PID/environ</code> holds the environment a process started with (useful to check which workspace it sourced: <code>tr '\0' '\n' &lt; /proc/PID/environ | grep AMENT</code>), <code>/proc/PID/maps</code> lists every library it loaded, and <code>/proc/cpuinfo</code> and <code>/proc/meminfo</code> describe the machine. OS‑2 uses these to look at memory and threads.</p>
-  <p lang="zh-Hant"><code>top</code>（或比較好用的 <code>htop</code>）會即時依 CPU 使用率列出 process。按 <code>H</code> 看執行緒，按 <code>1</code> 看每個 CPU 核心。一個佔滿一個核心 100 % 的 node，通常是一個從不 sleep 的迴圈。<code>top</code> 裡的每個數字都來自 <code>/proc</code>，而 <code>/proc</code> 裡還有更多：<code>/proc/PID/environ</code> 是 process 啟動時的環境變數（可以用來檢查它 source 了哪個 workspace：<code>tr '\0' '\n' &lt; /proc/PID/environ | grep AMENT</code>），<code>/proc/PID/maps</code> 列出它載入的每個函式庫，<code>/proc/cpuinfo</code> 和 <code>/proc/meminfo</code> 描述這台機器。OS‑2 會用它們來看記憶體和執行緒。</p>
+  <summary><span lang="en">Go deeper: <code>top</code>, and <code>/proc</code></span><span lang="zh-Hant">延伸：<code>top</code> 和 <code>/proc</code></span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en"><code>top</code> (or the friendlier <code>htop</code>) lists processes sorted by CPU use, live. Press <code>H</code> to see threads, and <code>1</code> to see each CPU core. A node at 100 % of one core is usually a loop that never sleeps. Every number in <code>top</code> and <code>ps</code> comes from <code>/proc</code>: the kernel shows its record of every process as files there, one folder per PID. These files are not on the SSD; the kernel writes them out at the moment you read them. <code>/proc/PID/status</code> holds the state, parent, memory and threads, and there is more: <code>/proc/PID/environ</code> holds the environment a process started with (useful to check which workspace it sourced: <code>tr '\0' '\n' &lt; /proc/PID/environ | grep AMENT</code>), <code>/proc/PID/maps</code> lists every library it loaded, and <code>/proc/cpuinfo</code> and <code>/proc/meminfo</code> describe the machine. OS‑2 uses these to look at memory and threads.</p>
+  <p lang="zh-Hant"><code>top</code>（或比較好用的 <code>htop</code>）會即時依 CPU 使用率列出 process。按 <code>H</code> 看執行緒，按 <code>1</code> 看每個 CPU 核心。一個佔滿一個核心 100 % 的 node，通常是一個從不 sleep 的迴圈。<code>top</code> 和 <code>ps</code> 裡的每個數字都來自 <code>/proc</code>：核心把每個 process 的紀錄放成檔案，每個 PID 一個資料夾。這些檔案不在 SSD 上，是你讀的那一刻核心才寫出來的。<code>/proc/PID/status</code> 有狀態、父 process、記憶體和執行緒數，而且還有更多：<code>/proc/PID/environ</code> 是 process 啟動時的環境變數（可以用來檢查它 source 了哪個 workspace：<code>tr '\0' '\n' &lt; /proc/PID/environ | grep AMENT</code>），<code>/proc/PID/maps</code> 列出它載入的每個函式庫，<code>/proc/cpuinfo</code> 和 <code>/proc/meminfo</code> 描述這台機器。OS‑2 會用它們來看記憶體和執行緒。</p>
   <p lang="en">More of what the kernel knows about one process (the driver, in another run):</p>
   <p lang="zh-Hant">核心對一個 process 還知道更多（driver，另一次執行）：</p>
 <pre class="term"><span class="ok">$ tr '\0' ' ' &lt; /proc/365/cmdline; readlink /proc/365/cwd /proc/365/exe</span>

@@ -1,7 +1,8 @@
 // worksheet.js: shared behavior for every DIT worksheet page. No build step, no dependencies.
 //  - Language: lang.js (loaded in <head>) does the work; this adds the switch button, and the L key.
 //  - Session map: <nav class="map" data-home="../index.html"></nav> is filled from the h2s that have
-//    an id. On a wide screen it is a rail on the left, and it marks the Part the reader is in.
+//    an id, with each Part's h3s under it. On a wide screen it is a rail on the left: it lists every
+//    Part's sections, and marks the Part and section the reader is in (h3s without an id get one).
 //    The number comes from the h2's <small>Part 2</small>. No times on the page: the timetable is
 //    for the presenter only, in the course's SESSION.md. An h2 with class "deeper" is marked Go
 //    deeper; an h2 with data-map="no" (credits) is left out.
@@ -25,27 +26,44 @@
   /* ---------- session map ---------- */
   // No times on the page: the timetable is the presenter's (SESSION.md in the course folder).
   document.querySelectorAll('nav.map').forEach(nav => {
-    const rows = [], heads = [];
-    document.querySelectorAll('.ws h2[id]').forEach(h => {
-      if (h.dataset.map === 'no') return;
+    // Parts (h2 with an id) and, under each, its sections (the h3s that sit directly in the page).
+    const parts = []; let part = null;
+    document.querySelectorAll('.ws > h2[id], .ws > h3').forEach(h => {
+      if (h.tagName === 'H2') { part = h.dataset.map === 'no' ? null : { h, subs: [] }; if (part) parts.push(part); return; }
+      if (!part) return;
+      if (!h.id) h.id = `${part.h.id}-${part.subs.length + 1}`;
+      part.subs.push(h);
+    });
+    const rows = parts.map(({ h, subs }) => {
       const c = h.cloneNode(true); const sm = c.querySelector('small'); if (sm) sm.remove();
       const kick = h.querySelector('small') ? h.querySelector('small').textContent : '';
-      const part = /Part\s+(\d+)/i.exec(kick);
-      const no = part ? part[1].padStart(2, '0') : '–';
+      const m = /Part\s+(\d+)/i.exec(kick);
+      const no = m ? m[1].padStart(2, '0') : '–';
       const deeper = h.classList.contains('deeper');
-      heads.push(h);
-      rows.push(`<li class="${deeper ? 'deeper' : ''}"><a href="#${h.id}"><span class="mk">${no}</span><span>${c.innerHTML.trim()}</span><span class="tm">${deeper ? T2('Go deeper', '延伸') : ''}</span></a></li>`);
+      const sub = subs.length ? `<ol class="sub">${subs.map(s => `<li><a href="#${s.id}">${s.innerHTML.trim()}</a></li>`).join('')}</ol>` : '';
+      return `<li class="${deeper ? 'deeper' : ''}"><a href="#${h.id}"><span class="mk">${no}</span><span>${c.innerHTML.trim()}</span><span class="tm">${deeper ? T2('Go deeper', '延伸') : ''}</span></a>${sub}</li>`;
     });
     const home = nav.dataset.home ? `<a class="brand" href="${nav.dataset.home}"><b>DIT</b><span>Robotics<br>Software courses</span></a>` : '';
     const label = nav.dataset.label ? T2(nav.dataset.label, nav.dataset.labelZh || nav.dataset.label) : T2('Session map', '課程地圖');
     nav.innerHTML = `${home}<div class="mt">${label}</div><ol>${rows.join('')}</ol>`;
     document.body.classList.add('has-rail');
-    // mark the Part the reader is in
-    const items = [...nav.querySelectorAll('li')];
+    // mark the Part the reader is in, and the section inside it
+    const items = [...nav.querySelectorAll(':scope > ol > li')];
+    const subItems = items.map(li => [...li.querySelectorAll('.sub li')]);
+    const above = el => el.getBoundingClientRect().top < window.innerHeight * 0.35;
+    let last = null;
     const spy = () => {
-      let cur = -1;
-      heads.forEach((h, i) => { if (h.getBoundingClientRect().top < window.innerHeight * 0.35) cur = i; });
+      let cur = -1, mark = null;
+      parts.forEach((p, i) => { if (above(p.h)) cur = i; });
       items.forEach((li, i) => li.classList.toggle('cur', i === cur));
+      subItems.forEach((list, i) => {
+        let sc = -1;
+        if (i === cur) parts[i].subs.forEach((s, k) => { if (above(s)) sc = k; });
+        list.forEach((li, k) => li.classList.toggle('cur', k === sc));
+        if (i === cur) mark = sc >= 0 ? list[sc] : items[cur].firstElementChild;
+      });
+      // a long rail scrolls by itself, so the place the reader is at stays in sight
+      if (mark && mark !== last) { last = mark; if (nav.scrollHeight > nav.clientHeight) mark.scrollIntoView({ block: 'nearest' }); }
     };
     window.addEventListener('scroll', spy, { passive: true });
     window.addEventListener('resize', spy);

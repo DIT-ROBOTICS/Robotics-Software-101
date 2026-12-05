@@ -14,6 +14,9 @@ html.presenting:not(.p-measure) .ws > *:not(.p-on) { display: none !important; }
 html.presenting .ws > [data-present="no"] { display: none !important; }   /* reader-only blocks */
 html.presenting .ws > .p-on:first-child, html.presenting .ws > h2.p-on { margin-top: 0; }
 html.presenting .ws h2 { font-size: 2.1rem; }
+html.presenting .ws .outline { max-width: none; }   /* the outline: two columns, so every Part fits on one slide */
+html.presenting .ws .outline ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.2rem; grid-auto-flow: column; grid-template-rows: repeat(4, auto); }
+html.presenting .ws .outline li:nth-child(5) { border-top: 0; }
 
 .p-bar {
   position: fixed; left: 0; right: 0; bottom: 0; height: 3.1rem; z-index: 30;

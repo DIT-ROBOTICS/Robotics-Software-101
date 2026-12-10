@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walkthrough 1: One message, three setups</title>
+<script src="../../assets/lang.js"></script>
+<link rel="stylesheet" href="../../assets/walk.css">
+<style>
+  main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .term.plain .ln { grid-template-columns: 1fr; }
+  .term.plain .ln > span { white-space: pre-wrap; }
+  .term .p { color: var(--sig-bright); }
+  .term .g { color: #9fe6b8; }
+  .tname { font: 700 .66rem var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 -.4rem .1rem; }
+  .boxes { display: flex; flex-direction: column; gap: .7rem; }
+  /* a container */
+  .ctr { border: 2px solid var(--sig); border-radius: var(--r); background: #fff; padding: .45rem .7rem .6rem; }
+  .ctr h3 { margin: 0 0 .35rem; font-size: .95rem; display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+  .ctr h3 small { font: 400 .72rem var(--mono); color: var(--muted); }
+  .ctr .kv { font-size: .86rem; }
+  .ctr .kv .v { font-family: var(--mono); font-weight: 600; }
+  .ctr .kv .same { color: var(--mw); }
+  .ctr .kv .own { color: var(--bad); }
+  .procl { display: inline-block; font: 700 .8rem var(--mono); padding: .05rem .45rem; border-radius: 3px; color: #fff; }
+  .procl.a { background: var(--a); } .procl.b { background: var(--b); }
+  .shm { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+  .mb { font: .78rem var(--mono); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--os)); border-radius: 0 4px 4px 0; padding: .12rem .45rem; background: #fafbfc; }
+  .mb.a { --c: var(--a); } .mb.b { --c: var(--b); }
+  .mb small { color: var(--muted); font-family: var(--sans, inherit); margin-left: .3rem; }
+  .shmh { font: 700 .62rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: .45rem; }
+  /* DDS's decision */
+  .ids { font: .86rem var(--mono); line-height: 1.55; }
+  .ids b { color: var(--mw); }
+  .verdict { margin-top: .35rem; font-weight: 700; }
+  .verdict.udp { color: var(--mw); } .verdict.shm { color: var(--a); }
+  /* the wire */
+  .wire { display: flex; flex-direction: column; gap: .3rem; font-size: .84rem; }
+  .pk { border-left: 3px solid var(--mw); padding: .1rem .5rem; background: var(--mw-t); border-radius: 0 4px 4px 0; }
+  .pk.multi { border-left-style: dashed; }
+  .pk.data { border-left-color: var(--a); background: var(--a-t); }
+  .pk.none { border-left-color: var(--bad); background: var(--bad-t); }
+  .pk code { font-size: .8rem; }
+  #arrows path.udp { stroke: var(--mw); stroke-width: 3; } #arrows polygon.udp { fill: var(--mw); } #arrows text.udp { fill: var(--mw); }
+  #arrows path.shm { stroke: var(--a); stroke-width: 3; } #arrows polygon.shm { fill: var(--a); } #arrows text.shm { fill: var(--a); }
+  #arrows path.lost { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 4; } #arrows polygon.lost { fill: var(--bad); } #arrows text.lost { fill: var(--bad); }
+</style>
+</head>
+<body class="walk" data-title="Walkthrough 1: One message, three setups" data-title-zh="逐步解說 1：一則 message，三種設定"
+      data-sub="bridge · --net host · --ipc host" data-sub-zh="bridge · --net host · --ipc host" data-back="../index.html#answer">
+<script src="../../assets/walk.js"></script>
+
+<main>
+  <section class="col">
+    <h2><span lang="en">Two containers on one laptop</span><span lang="zh-Hant">同一台筆電上的兩個容器</span> <small><span lang="en">their namespaces, addresses and shared memory</span><span lang="zh-Hant">它們的 namespace、位址和共享記憶體</span></small></h2>
+    <div id="left"></div>
+  </section>
+  <section class="col">
+    <h2><span lang="en">What DDS decides, and what travels</span><span lang="zh-Hant">DDS 的判斷，以及送出去的東西</span> <small><span lang="en">the listener's terminal at the bottom</span><span lang="zh-Hant">最下面是 listener 的終端機</span></small></h2>
+    <div id="right"></div>
+  </section>
+</main>
+
+<script>
+/* MODEL. Real runs of code/talker.py and code/listener.py in dit-course (Humble, Fast DDS 2.6),
+   2026-12-05, one Linux laptop. Namespace numbers from readlink /proc/self/ns/*, IDs from
+   ros2 topic info -v, mailboxes from ls /dev/shm and /proc/PID/maps, packets from tcpdump.
+   In host mode the laptop's real addresses are not shown. */
+const SETUPS = {
+  bridge: { flags: 'docker run …',
+    robot:  { net: 'net:[4026533356]', addr: '172.17.0.2', ipc: 'ipc:[4026533353]', id: '01.0f.eb.7d', shm: [['7411', 'a']] },
+    laptop: { net: 'net:[4026533424]', addr: '172.17.0.3', ipc: 'ipc:[4026533421]', id: '01.0f.70.b7', shm: [['7411', 'b']] } },
+  host: { flags: 'docker run --net host …',
+    robot:  { net: 'net:[4026531833]', addr: T("the laptop's own", '筆電自己的'), ipc: 'ipc:[4026533486]', id: '01.0f.3a.70', shm: [['7411', 'a']], sameNet: true },
+    laptop: { net: 'net:[4026531833]', addr: T("the laptop's own", '筆電自己的'), ipc: 'ipc:[4026533492]', id: '01.0f.3a.70', shm: [['7411', 'b']], sameNet: true } },
+  ipc: { flags: 'docker run --net host --ipc host …',
+    robot:  { net: 'net:[4026531833]', addr: T("the laptop's own", '筆電自己的'), ipc: 'ipc:[4026531839]', id: '01.0f.3a.70', shm: [['7411', 'a'], ['7413', 'b']], sameNet: true, sameIpc: true },
+    laptop: { net: 'net:[4026531833]', addr: T("the laptop's own", '筆電自己的'), ipc: 'ipc:[4026531839]', id: '01.0f.3a.70', shm: [['7411', 'a'], ['7413', 'b']], sameNet: true, sameIpc: true } },
+};
+function initialState() {
+  return { setup: 'bridge', running: false, wire: [], t2: [], f2: 0, dds: null, nodes: null };
+}
+const begin = s => { s.f2 = s.t2.length; };
+const say = (s, cls, text) => s.t2.push([cls, text]);
+const pk = (s, cls, html) => s.wire.push([cls, html]);
+function restart(s, setup) { Object.assign(s, initialState()); s.setup = setup; s.running = true; }
+
+/* ---------- drawing ---------- */
+function ctrHtml(s, who) {
+  const S = SETUPS[s.setup], c = S[who];
+  const proc = who === 'robot' ? `<span class="procl a">talker</span>` : `<span class="procl b">listener</span>`;
+  const mbs = c.shm.map(([port, k]) => {
+    const owner = k === 'a' ? T("talker's", 'talker 的') : T("listener's", 'listener 的');
+    return `<span class="mb ${k}" id="mb-${who}-${port}">fastrtps_port${port}<small>${owner}</small></span>`;
+  }).join('');
+  const name = who === 'robot' ? T('robot', '機器人') : T('laptop', '筆電');
+  return `<div class="ctr" id="c-${who}"><h3>${name} ${s.running ? proc : ''}<small>${esc(S.flags)}</small></h3>` +
+    kv([
+      { k: T('network', '網路'), v: `<span class="${c.sameNet ? 'same' : ''}">${c.net}</span>`, id: `net-${who}` },
+      { k: T('address', '位址'), v: c.addr },
+      { k: 'ipc', v: `<span class="${c.sameIpc ? 'same' : (c.sameNet ? 'own' : '')}">${c.ipc}</span>`, id: `ipc-${who}` },
+    ]) +
+    `<div class="shmh">/dev/shm</div><div class="shm" id="shm-${who}">${s.running ? mbs : `<span class="empty">${T('(nothing yet)', '（還沒有東西）')}</span>`}</div></div>`;
+}
+function termHtml(id, name, lines, fresh) {
+  const body = lines.slice(-6).map(([c, t], i, arr) => {
+    const isNew = lines.length - arr.length + i >= fresh;
+    return `<div class="ln ${isNew ? 'fresh' : ''}"><span class="${c}">${c === 'm' ? t : esc(t)}</span></div>`;
+  }).join('') || `<div class="ln"><span class="m">${T('(nothing)', '（什麼都沒有）')}</span></div>`;
+  return `<div class="tname">${name}</div><div class="term plain" id="${id}">${body}</div>`;
+}
+function renderPanels(s, H) {
+  $('left').innerHTML = `<div class="boxes">${ctrHtml(s, 'robot')}${ctrHtml(s, 'laptop')}</div>`;
+  const S = SETUPS[s.setup];
+  const d = s.dds
+    ? `<div class="ids">talker&nbsp;&nbsp; <b>${S.robot.id}</b>…<br>listener <b>${S.laptop.id}</b>…</div>
+       <div class="verdict ${s.dds}">${s.dds === 'udp' ? T('different → different computers → send by UDP', '不一樣 → 不同電腦 → 用 UDP 送') : T('the same → one computer → send through shared memory', '一樣 → 同一台電腦 → 走共享記憶體')}</div>`
+    : `<div class="empty">${T('no decision yet', '還沒判斷')}</div>`;
+  const w = s.wire.length
+    ? `<div class="wire">${s.wire.map(([c, h]) => `<div class="pk ${c}">${h}</div>`).join('')}</div>`
+    : `<div class="empty">${T('nothing yet', '還沒有東西')}</div>`;
+  $('right').innerHTML =
+    panel('dds', actor('mw', T("The talker's DDS", 'talker 的 DDS')), T('compares the participant IDs', '比較 participant 的 ID'), d) +
+    panel('wire', T('What travels', '送出去的東西'), T('over the network, or through /dev/shm', '經過網路，或經過 /dev/shm'), w) +
+    termHtml('t2', T('T2 · the laptop · python3 listener.py', 'T2 · 筆電 · python3 listener.py'), s.t2, s.f2);
+}
+
+/* ---------- steps ---------- */
+const PARTS = {
+  A: { title: T('Bridge: two computers', 'bridge：兩台電腦'), kind: 'before',
+       intro: T('The default network: each container has its own. This is the run that worked.', '預設的網路：每個容器各有一個。這是會動的那次。') },
+  B: { title: T('--net host: one network, two /dev/shm', '--net host：一個網路，兩個 /dev/shm'), kind: 'bug',
+       intro: T('Same code, same commands. Both containers now start with <code>--net host</code>, as in Part 1.', '同樣的程式、同樣的指令。兩個容器現在都用 <code>--net host</code> 啟動，就像第 1 部分。') },
+  C: { title: T('--ipc host as well: one /dev/shm', '再加 --ipc host：一個 /dev/shm'), kind: 'fix',
+       intro: T('Same moment again, with <code>--ipc host</code> added to both containers.', '同一個時刻再來一次，兩個容器都加上 <code>--ipc host</code>。') },
+  R: { title: T('What you should have seen', '你應該看到的'), kind: 'recap' },
+};
+const A = 'A', B = 'B', C = 'C';
+
+const STEPS = [
+  { part: A, title: T('Two containers, each with its own network', '兩個容器，各有自己的網路'),
+    narr: T(`The robot runs the talker, the laptop runs the listener. Look at the numbers: each container has its own <code>net</code> namespace and its own address (172.17.0.2, 172.17.0.3), and its own <code>ipc</code> namespace, so its own <code>/dev/shm</code>. In each <code>/dev/shm</code>, the node's DDS made a <b>mailbox</b> for shared memory, <code>fastrtps_port7411</code>. <mark>For the network, these are two computers.</mark>`,
+            `機器人跑 talker，筆電跑 listener。看看這些數字：每個容器都有自己的 <code>net</code> namespace 和自己的位址（172.17.0.2、172.17.0.3），也有自己的 <code>ipc</code> namespace，所以有自己的 <code>/dev/shm</code>。在每個 <code>/dev/shm</code> 裡，node 的 DDS 都建了一個共享記憶體用的<b>信箱</b>：<code>fastrtps_port7411</code>。<mark>對網路來說，這是兩台電腦。</mark>`),
+    apply: s => { restart(s, 'bridge'); begin(s);
+      return { hot: ['c-robot', 'c-laptop'], call: { who: 'os', act: 'docker run × 2', ret: T('own net, own ipc', '各自的 net、各自的 ipc') } }; } },
+
+  { part: A, title: T(`${actor('mw', 'DDS')} finds the other side: discovery by multicast`, `${actor('mw', 'DDS')} 找到另一邊：用 multicast 做 discovery`),
+    narr: T(`Each participant shouts "I'm here" to the multicast group 239.255.0.1, port 7400, and the other one hears it. Then they tell each other, directly on port 7410, what they publish and subscribe to. Topic, type and QoS match. <mark>From here on, <code>ros2 topic list</code> shows <code>/chatter</code></mark>: all of that came from discovery.`,
+            `每個 participant 都對 multicast 群組 239.255.0.1 的 port 7400 喊「我在這裡」，另一個就聽到了。接著它們直接在 port 7410 告訴對方自己發布和訂閱什麼。topic、型別和 QoS 都對上了。<mark>從這裡開始，<code>ros2 topic list</code> 就看得到 <code>/chatter</code></mark>：這些全都來自 discovery。`),
+    apply: s => { begin(s);
+      pk(s, 'multi', `① <code>172.17.0.2 → 239.255.0.1:7400</code> ${T("I'm here", '我在這裡')} · UDP`);
+      pk(s, 'multi', `① <code>172.17.0.3 → 239.255.0.1:7400</code> ${T("I'm here", '我在這裡')} · UDP`);
+      pk(s, '', `② <code>172.17.0.2 ⇄ 172.17.0.3 :7410</code> ${T('/chatter, String, reliable: match', '/chatter、String、reliable：對上了')}`);
+      return { hot: ['wire'], arrows: [['c-robot', 'c-laptop', 'udp', ['discovery', 'discovery']]],
+               call: { who: 'mw', act: 'multicast :7400, then :7410', ret: T('matched', '對上了') } }; } },
+
+  { part: A, title: T(`${actor('mw', "The talker's DDS")} compares IDs: different computers`, `${actor('mw', 'talker 的 DDS')}比較 ID：不同的電腦`),
+    narr: T(`Before sending, DDS decides how. If the other participant is on the same computer, shared memory is faster than the network. It decides by comparing participant IDs: the bytes after <code>01.0f</code> come from the computer's network addresses. <code>eb.7d</code> and <code>70.b7</code> differ, so <mark>DDS concludes "another computer" and will use UDP</mark>.`,
+            `送之前，DDS 要決定怎麼送。如果另一個 participant 在同一台電腦上，共享記憶體比網路快。它靠比較 participant 的 ID 來判斷：<code>01.0f</code> 後面的位元組來自電腦的網路位址。<code>eb.7d</code> 和 <code>70.b7</code> 不一樣，所以 <mark>DDS 判斷「另一台電腦」，會用 UDP</mark>。`),
+    apply: s => { begin(s); s.dds = 'udp';
+      return { hot: ['dds'], call: { who: 'mw', act: 'compare …eb.7d with …70.b7', ret: T('different: use UDP', '不一樣：用 UDP') } }; } },
+
+  { part: A, title: T(`<code>hello 4</code> goes by UDP, and ${actor('b', 'the listener')} gets it`, `<code>hello 4</code> 走 UDP，${actor('b', 'listener')}收到了`),
+    narr: T(`The talker publishes. DDS wraps the message, and the kernel sends it as one 88-byte UDP packet from 172.17.0.2 to 172.17.0.3, port 7411: the packet you saw taken apart in Part 2. The laptop's kernel hands it to the listener's DDS, which hands <code>hello 4</code> to the node. <mark>This is the path the message takes between two computers.</mark>`,
+            `talker 發布。DDS 把 message 包起來，核心把它當成一個 88 位元組的 UDP 封包，從 172.17.0.2 送到 172.17.0.3 的 port 7411：就是你在第 2 部分看過被拆開的那個封包。筆電的核心把它交給 listener 的 DDS，DDS 再把 <code>hello 4</code> 交給 node。<mark>這就是 message 在兩台電腦之間走的路。</mark>`),
+    apply: s => { begin(s);
+      pk(s, 'data', `③ <code>172.17.0.2:39428 → 172.17.0.3:7411</code> "hello 4" · UDP · 88 B`);
+      say(s, 'g', '[INFO] [listener]: got: hello 4');
+      return { hot: ['wire', 't2'], arrows: [['c-robot', 'c-laptop', 'udp', ['UDP :7411', 'UDP :7411']]],
+               call: { who: 'os', act: 'UDP → 172.17.0.3:7411', ret: T('delivered', '送到了') } }; } },
+
+  { part: B, title: T('Restart with <code>--net host</code>: one network, but not one of everything', '用 <code>--net host</code> 重新啟動：一個網路，但不是什麼都共用'),
+    narr: T(`Now both containers use the laptop's own network: the same <code>net</code> number, the same addresses, even the same ports to choose from (so the listener's DDS takes UDP ports 7412 and 7413, since the talker has 7410 and 7411). <mark>But the <code>ipc</code> numbers still differ</mark>: each container still has its own <code>/dev/shm</code>, and in each one, a mailbox called <code>fastrtps_port7411</code>.`,
+            `現在兩個容器都用筆電自己的網路：一樣的 <code>net</code> 編號、一樣的位址，連可選的 port 都一樣（所以 listener 的 DDS 拿的是 UDP port 7412 和 7413，因為 7410 和 7411 被 talker 拿走了）。<mark>但 <code>ipc</code> 編號還是不一樣</mark>：每個容器還是有自己的 <code>/dev/shm</code>，各自裡面都有一個叫 <code>fastrtps_port7411</code> 的信箱。`),
+    apply: s => { restart(s, 'host'); begin(s);
+      return { hot: ['net-robot', 'net-laptop', 'ipc-robot', 'ipc-laptop'],
+               call: { who: 'os', act: 'docker run --net host × 2', ret: T('shared: net · separate: ipc', '共用：net · 各自：ipc') } }; } },
+
+  { part: B, title: T(`Discovery works exactly as before`, 'discovery 跟之前一模一樣'),
+    narr: T(`Discovery always goes over UDP, and UDP works fine on the laptop's network. Both sides announce, match, and count each other. <mark>So <code>ros2 topic list</code> shows <code>/chatter</code>, and <code>ros2 topic info</code> counts one publisher and one subscriber</mark>: the first half of the puzzle.`,
+            `discovery 永遠走 UDP，而 UDP 在筆電的網路上完全正常。兩邊都會公告、對上、數到彼此。<mark>所以 <code>ros2 topic list</code> 看得到 <code>/chatter</code>，<code>ros2 topic info</code> 數到一個 publisher 和一個 subscriber</mark>：謎題的前一半。`),
+    apply: s => { begin(s);
+      pk(s, 'multi', `① <code>${T("laptop's address", '筆電的位址')} → 239.255.0.1:7400</code> ${T("I'm here, twice", '我在這裡，兩則')} · UDP`);
+      pk(s, '', `② <code>:7410 ⇄ :7412</code> ${T('/chatter, String, reliable: match', '/chatter、String、reliable：對上了')}`);
+      return { hot: ['wire'], arrows: [['c-robot', 'c-laptop', 'udp', ['discovery', 'discovery']]],
+               call: { who: 'mw', act: 'multicast :7400, then :7410 ⇄ :7412', ret: T('matched', '對上了') } }; } },
+
+  { part: B, title: T(`${actor('mw', "The talker's DDS")} compares IDs: the same!`, `${actor('mw', 'talker 的 DDS')}比較 ID：一樣！`),
+    narr: T(`Both participants built their IDs from the same addresses, so both start <code>01.0f.3a.70</code>. <mark>DDS concludes "same computer", and chooses the shortcut: shared memory.</mark> During discovery the listener said where its mailbox is: shared-memory port 7411.`,
+            `兩個 participant 都用同樣的位址算出 ID，所以都以 <code>01.0f.3a.70</code> 開頭。<mark>DDS 判斷「同一台電腦」，選了捷徑：共享記憶體。</mark>discovery 時 listener 已經說了它的信箱在哪：共享記憶體的 7411 號。`),
+    apply: s => { begin(s); s.dds = 'shm';
+      return { hot: ['dds'], call: { who: 'mw', act: 'compare …3a.70 with …3a.70', ret: T('the same: use shared memory, mailbox 7411', '一樣：走共享記憶體，7411 號信箱'), bad: true } }; } },
+
+  { part: B, title: T(`<code>hello 4</code> lands in ${actor('a', "the talker's")} own mailbox`, `<code>hello 4</code> 落進了 ${actor('a', 'talker')} 自己的信箱`),
+    narr: T(`The talker's DDS opens <code>fastrtps_port7411</code> to deliver <code>hello 4</code>. But it can only see the robot's <code>/dev/shm</code>, and there, 7411 is <i>its own</i> mailbox. <mark>The message goes to the talker itself, which throws it away. No packet goes out, nothing reaches the laptop, and no one reports an error.</mark> Node names travel the same way, which is why <code>ros2 node list</code> missed the talker.`,
+            `talker 的 DDS 打開 <code>fastrtps_port7411</code> 要送出 <code>hello 4</code>。但它只看得到機器人的 <code>/dev/shm</code>，而在那裡，7411 是<i>它自己的</i>信箱。<mark>message 送給了 talker 自己，它直接丟掉。沒有封包送出去，什麼都沒到筆電，也沒有人回報錯誤。</mark>node 的名字也是這樣傳的，所以 <code>ros2 node list</code> 少了 talker。`),
+    apply: s => { begin(s);
+      pk(s, 'none', `③ "hello 4" → <code>/dev/shm/fastrtps_port7411</code> ${T("in the robot: the talker's own", '在機器人裡：talker 自己的')}`);
+      say(s, 'm', T('(nothing)', '（什麼都沒有）'));
+      return { hot: ['mb-robot-7411', 't2'], arrows: [['dds', 'mb-robot-7411', 'lost', ['wrong mailbox', '錯的信箱']]],
+               call: { who: 'mw', act: 'open /dev/shm/fastrtps_port7411', ret: T("the talker's own: dropped", 'talker 自己的：丟掉'), bad: true } }; } },
+
+  { part: C, title: T('Restart with <code>--ipc host</code> as well: one <code>/dev/shm</code>', '再加上 <code>--ipc host</code> 重新啟動：一個 <code>/dev/shm</code>'),
+    narr: T(`Now the <code>ipc</code> numbers are the same too (both are the laptop's own), so both containers see one <code>/dev/shm</code>. The talker made mailbox 7411 first, so <mark>the listener's DDS has to take the next free name, 7413</mark>, and says so during discovery. Discovery and the ID comparison happen exactly as in B: "same computer, use shared memory".`,
+            `現在 <code>ipc</code> 編號也一樣了（都是筆電自己的），所以兩個容器看到同一個 <code>/dev/shm</code>。talker 先建了 7411 號信箱，所以 <mark>listener 的 DDS 只好拿下一個空著的名字 7413</mark>，並在 discovery 時告訴對方。discovery 和 ID 的比較都跟 B 一模一樣：「同一台電腦，走共享記憶體」。`),
+    apply: s => { restart(s, 'ipc'); begin(s); s.dds = 'shm';
+      pk(s, 'multi', `①② ${T('discovery over UDP, as before', 'discovery 走 UDP，跟之前一樣')}`);
+      return { hot: ['ipc-robot', 'ipc-laptop', 'shm-robot', 'shm-laptop'],
+               call: { who: 'os', act: 'docker run --net host --ipc host × 2', ret: T('one /dev/shm', '一個 /dev/shm') } }; } },
+
+  { part: C, title: T(`<code>hello 4</code> goes into ${actor('b', "the listener's")} mailbox`, `<code>hello 4</code> 送進了 ${actor('b', 'listener')} 的信箱`),
+    narr: T(`The listener asked for mailbox 7413, and in the one shared <code>/dev/shm</code>, <code>fastrtps_port7413</code> is the listener's. The talker's DDS writes <code>hello 4</code> there, the listener's DDS reads it, and the node prints it. <mark>No UDP packet carries the message at all</mark>: we checked with <code>tcpdump</code>. <code>ros2 node list</code> now shows both nodes.`,
+            `listener 要的是 7413 號信箱，而在共用的那一個 <code>/dev/shm</code> 裡，<code>fastrtps_port7413</code> 就是 listener 的。talker 的 DDS 把 <code>hello 4</code> 寫進去，listener 的 DDS 讀出來，node 把它印出來。<mark>完全沒有 UDP 封包在送這則 message</mark>：我們用 <code>tcpdump</code> 確認過。<code>ros2 node list</code> 現在兩個 node 都看得到。`),
+    apply: s => { begin(s);
+      pk(s, 'data', `③ "hello 4" → <code>/dev/shm/fastrtps_port7413</code> ${T("the listener's", 'listener 的')} · ${T('no packet', '沒有封包')}`);
+      say(s, 'g', '[INFO] [listener]: got: hello 4');
+      return { hot: ['mb-laptop-7413', 't2'], arrows: [['dds', 'mb-laptop-7413', 'shm', ['shared memory', '共享記憶體']]],
+               call: { who: 'mw', act: 'open /dev/shm/fastrtps_port7413', ret: T("the listener's: delivered", 'listener 的：送到了') } }; } },
+
+  { part: 'R', title: T('What you should have seen', '你應該看到的'),
+    narr: T(`<ul>
+      <li>Seeing a topic only proves <b>discovery</b> worked. Discovery always goes over UDP; the messages take <b>a separate path</b>.</li>
+      <li>DDS sends to another computer by <b>UDP</b>, and to a process on the same computer through <b>shared memory</b> (<code>/dev/shm</code>).</li>
+      <li>It decides "same computer" by comparing <b>participant IDs</b>, which are built from the computer's network addresses.</li>
+      <li><code>--net host</code> shares the <b>network namespace</b> only. Two such containers look like one computer, but each keeps its own <code>/dev/shm</code>, so the message goes into <b>the wrong mailbox</b>, silently.</li>
+      <li><code>--ipc host</code> (<code>ipc: host</code>) on every container shares <code>/dev/shm</code> too, and the shortcut works.</li>
+    </ul><p><a href="../index.html#answer">Back to the worksheet</a></p>`, `<ul>
+      <li>看得到 topic 只證明 <b>discovery</b> 成功。discovery 永遠走 UDP；message 走的是<b>另一條路</b>。</li>
+      <li>DDS 送到另一台電腦用 <b>UDP</b>，送到同一台電腦上的 process 則透過<b>共享記憶體</b>（<code>/dev/shm</code>）。</li>
+      <li>它靠比較 <b>participant ID</b> 判斷「同一台電腦」，而 ID 是從電腦的網路位址算出來的。</li>
+      <li><code>--net host</code> 只共用<b>網路 namespace</b>。兩個這樣的容器看起來像同一台電腦，但各自保有自己的 <code>/dev/shm</code>，所以 message 會默默送進<b>錯的信箱</b>。</li>
+      <li>每個容器都加上 <code>--ipc host</code>（<code>ipc: host</code>），<code>/dev/shm</code> 也共用了，捷徑就通了。</li>
+    </ul><p><a href="../index.html#answer">回到學習單</a></p>`),
+    apply: s => ({ hot: [] }) },
+];
+</script>
+</body>
+</html>

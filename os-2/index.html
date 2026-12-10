@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- OS-2: Memory, Concurrency and Devices. Every example was run in dit-course (ROS 2 Humble) on
+     2026-12-10, on one Linux laptop with 16 CPUs; outputs are pasted from those runs (ROS log
+     timestamps cut). No times on this page: see SESSION.md. -->
+<title>OS‑2: Below the Node</title>
+<script src="../assets/lang.js"></script>
+<link rel="stylesheet" href="../assets/worksheet.css">
+</head>
+<body>
+<div class="ws">
+
+<div class="masthead">
+  <div>
+    <div class="kicker"><span lang="en">DIT Robotics · Robotics Software 101 · Course 02: OS‑2</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · 第 2 堂：OS‑2</span></div>
+    <h1><span lang="en">Below the Node: a Deep Dive into Memory, Threads and Devices</span><span lang="zh-Hant">node 之下：深入記憶體、執行緒與裝置</span></h1>
+    <p class="lead" lang="en">While your <span class="who a">node</span> runs, the <span class="who exec">executor</span> decides which callback runs next, the <span class="who os">Linux kernel</span> decides which thread gets a CPU, and bytes arrive from <span class="who hw">devices</span> without anyone asking for them. In this session a node is "made faster" with more threads, and starts counting wrong. Finding out why takes us below the node: where a program's data lives, who gets the CPU and when, how threads share memory safely, and how a byte gets from a serial port to your code.</p>
+    <p class="lead" lang="zh-Hant">你的 <span class="who a">node</span> 在跑的時候，<span class="who exec">executor</span> 決定下一個跑哪個 callback，<span class="who os">Linux 核心</span>決定哪個執行緒拿到 CPU，而<span class="who hw">裝置</span>送來的位元組不用誰去要就會自己到。這堂課有一個 node 用更多執行緒「變快了」，然後開始數錯。要找出原因，得往 node 底下看：程式的資料放在哪裡、誰在什麼時候拿到 CPU、執行緒怎麼安全地共用記憶體，以及一個位元組怎麼從序列埠走到你的程式。</p>
+    <p class="howto" lang="en"><b>How to use this page.</b> The numbered Parts are what we do together in the session. A <b>Recap</b> just before a Part goes over the ROS 2 code that Part uses: skim it if you know it already. Boxes and Parts marked <b>Go deeper</b> hold ideas that take longer to sink in: come back to them after the session. Every command here runs in the course container: see <b>Before the session</b> below. The <b>中文</b> button (or the L key) switches the page to Chinese.</p>
+    <p class="howto" lang="zh-Hant"><b>怎麼用這一頁。</b>有編號的部分是課堂上一起做的。部分前面的<b>複習</b>會帶過那個部分用到的 ROS 2 程式碼：已經會的話快速看過就好。標成<b>延伸</b>的方塊和部分，放的是比較需要時間消化的觀念，課後再回來看。這裡每個指令都在課程容器裡跑：見下面的<b>上課前</b>。<b>English</b> 按鈕（或 L 鍵）可以切回英文。</p>
+  </div>
+</div>
+
+<nav class="map" aria-label="Session map" data-home="../index.html"></nav>
+
+<div class="outline" id="outline">
+  <div class="outline-h"><span lang="en">In this session</span><span lang="zh-Hant">這堂課的大綱</span></div>
+  <ol>
+    <li><span class="no">–</span><div><a href="#recap-ros"><span lang="en">Recap: ROS 2 C++ you will read today</span><span lang="zh-Hant">複習：今天會讀到的 ROS 2 C++</span></a>
+      <p lang="en">The parts of a node, who calls your callbacks (the executor), and how to let callbacks run at the same time (callback groups).</p>
+      <p lang="zh-Hant">node 的組成、誰呼叫你的 callback（executor），以及怎麼讓 callback 同時跑（callback group）。</p></div></li>
+    <li><span class="no">01</span><div><a href="#puzzle"><span lang="en">Made faster, now it counts wrong</span><span lang="zh-Hant">變快了，卻數錯了</span></a>
+      <p lang="en">What a thread is. Then the puzzle: a node that counts 200000 points gets a different, smaller number every run once it uses more threads.</p>
+      <p lang="zh-Hant">執行緒是什麼。接著是謎題：一個數 200000 個點的 node，用了更多執行緒之後，每次跑都得到一個不一樣、而且比較小的數字。</p></div></li>
+    <li><span class="no">02</span><div><a href="#vm"><span lang="en">Virtual memory</span><span lang="zh-Hant">虛擬記憶體</span></a>
+      <p lang="en">Every process gets its own address space. Why a bad pointer crashes only your process, and how DDS shares memory between processes.</p>
+      <p lang="zh-Hant">每個 process 都有自己的位址空間。為什麼壞掉的指標只會讓你的 process 當掉，以及 DDS 怎麼在 process 之間共用記憶體。</p></div></li>
+    <li><span class="no">03</span><div><a href="#sched"><span lang="en">Threads and the scheduler</span><span lang="zh-Hant">執行緒與排程器</span></a>
+      <p lang="en">More threads than cores, so the kernel takes turns. Scheduling schemes from first come first served to real-time priorities, and why a busy CPU makes a timer late.</p>
+      <p lang="zh-Hant">執行緒比核心多，所以核心得輪流分配。從先到先服務到即時優先權的排程方式，以及為什麼 CPU 一忙，timer 就會遲到。</p></div></li>
+    <li><span class="no">04</span><div><a href="#executors"><span lang="en">The executor: a scheduler inside your node</span><span lang="zh-Hant">executor：node 裡面的排程器</span></a>
+      <p lang="en">How the executor picks the next callback, and why callback groups, not the executor, decide what runs at the same time. The first fix for the puzzle.</p>
+      <p lang="zh-Hant">executor 怎麼挑下一個 callback，以及為什麼決定哪些東西同時跑的是 callback group，不是 executor。謎題的第一個修法。</p></div></li>
+    <li><span class="no">–</span><div><a href="#recap-srv"><span lang="en">Recap: services and clients</span><span lang="zh-Hant">複習：service 和 client</span></a>
+      <p lang="en">A request and a response in C++: a server, and a client that hands ROS a response callback.</p>
+      <p lang="zh-Hant">C++ 裡的 request 和 response：一個 server，以及一個把 response callback 交給 ROS 的 client。</p></div></li>
+    <li><span class="no">05</span><div><a href="#sync"><span lang="en">Sharing memory safely</span><span lang="zh-Hant">安全地共用記憶體</span></a>
+      <p lang="en">Why <code>count_++</code> loses updates, data races and race conditions, the mutex, and a callback that waits for a reply and freezes forever. This answers the puzzle.</p>
+      <p lang="zh-Hant">為什麼 <code>count_++</code> 會掉更新、data race 和 race condition、mutex，以及一個等回覆、永遠凍住的 callback。謎題在這裡解開。</p></div></li>
+    <li><span class="no">06</span><div><a href="#devices"><span lang="en">Interrupts and devices</span><span lang="zh-Hant">中斷與裝置</span></a>
+      <p lang="en">How a byte gets from a UART to your node: polling, interrupts and DMA, on the MCU and on Linux.</p>
+      <p lang="zh-Hant">一個位元組怎麼從 UART 走到你的 node：輪詢、中斷和 DMA，在 MCU 上和在 Linux 上。</p></div></li>
+    <li class="deeper"><span class="no">07</span><div><a href="#deeper"><span lang="en">Go deeper: tools and details for later</span><span lang="zh-Hant">延伸：之後再看的工具和細節</span></a>
+      <p lang="en">For after the session: gdb on a stuck node, <code>std::atomic</code>, lock order and priority inversion, real-time Linux, cache lines, running out of memory.</p>
+      <p lang="zh-Hant">課後再看：用 gdb 看卡住的 node、<code>std::atomic</code>、拿鎖的順序和優先權反轉、即時 Linux、cache line、記憶體用完。</p></div></li>
+  </ol>
+</div>
+
+<div class="try" id="setup">
+  <div class="try-h"><span lang="en">Before the session</span><span lang="zh-Hant">上課前</span></div>
+  <div class="try-t"><span lang="en">One container, one build</span><span lang="zh-Hant">一個容器，建置一次</span></div>
+  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>. Then <code>git pull</code>, start the container from the top of the repository, and build this course's examples once:</p>
+  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定。然後 <code>git pull</code>，在 repository 的最上層啟動容器，把這堂課的範例建置一次：</p>
+<pre data-lang="sh"># T1:
+docker run -it --rm --name os2 --cap-add SYS_NICE -v "$PWD/os-2/code":/code dit-course bash
+cd /code &amp;&amp; colcon build
+source install/setup.bash
+
+# more terminals (T2, ...):
+docker exec -it os2 bash
+source /code/install/setup.bash</pre>
+  <p lang="en">The code is in <a href="code/"><code>os-2/code/</code></a>, one ROS 2 package called <code>os2_demo</code>. <code>--cap-add SYS_NICE</code> lets the container use real-time priorities; Part 3 needs it.</p>
+  <p lang="zh-Hant">程式碼在 <a href="code/"><code>os-2/code/</code></a>，是一個叫 <code>os2_demo</code> 的 ROS 2 package。<code>--cap-add SYS_NICE</code> 讓容器可以用即時優先權，第 3 部分會用到。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="recap-ros"><small><span lang="en">Recap</span><span lang="zh-Hant">複習</span></small><span lang="en">ROS 2 C++ you will read today</span><span lang="zh-Hant">今天會讀到的 ROS 2 C++</span></h2>
+
+<p lang="en">Every example today is a small C++ node. This recap goes over the pieces they use, so the code in Part 1 reads easily. The full programs are in <code>os2_demo/src/ref/</code>, with a comment on every piece: read them, run them, copy from them.</p>
+<p lang="zh-Hant">今天的每個範例都是一個小小的 C++ node。這段複習帶過它們用到的零件，讓第 1 部分的程式碼好讀。完整的程式在 <code>os2_demo/src/ref/</code>，每個零件都有註解：可以讀、可以跑、可以直接拿去用。</p>
+
+<h3><span lang="en">The parts of a node</span><span lang="zh-Hant">node 的組成</span></h3>
+<p lang="en">Here is a node that publishes a number on <code>/tick</code> every half second, and also subscribes to <code>/tick</code>, so it hears itself:</p>
+<p lang="zh-Hant">這是一個每半秒在 <code>/tick</code> 發布一個數字、同時也訂閱 <code>/tick</code> 的 node，所以它會聽到自己：</p>
+<pre data-lang="cpp">class Ticker : public rclcpp::Node {
+public:
+  Ticker() : Node("ticker") {
+<span class="hl" data-note="Sends Int32 messages on /tick. 10 is how many messages may wait in the queue." data-note-zh="在 /tick 上送 Int32 message。10 是佇列裡最多能排幾則。">    pub_ = create_publisher&lt;std_msgs::msg::Int32&gt;("tick", 10);</span>
+<span class="hl" data-note="ROS calls on_tick() for every message that arrives on /tick." data-note-zh="/tick 上每來一則 message，ROS 就呼叫一次 on_tick()。">    sub_ = create_subscription&lt;std_msgs::msg::Int32&gt;(
+        "tick", 10, [this](const std_msgs::msg::Int32 &amp; msg) { on_tick(msg); });</span>
+<span class="hl" data-note="ROS calls on_timer() every 500 ms." data-note-zh="ROS 每 500 ms 呼叫一次 on_timer()。">    timer_ = create_wall_timer(500ms, [this] { on_timer(); });</span>
+  }
+  // ... on_timer() publishes ++n_, on_tick() logs it; pub_, sub_, timer_ are members
+};
+
+int main(int argc, char ** argv) {
+  rclcpp::init(argc, argv);
+<span class="hl" data-note="Run this node's callbacks until Ctrl+C." data-note-zh="一直跑這個 node 的 callback，直到 Ctrl+C。">  rclcpp::spin(std::make_shared&lt;Ticker&gt;());</span>
+  rclcpp::shutdown();
+}</pre>
+<table class="t">
+  <thead><tr><th><span lang="en">Piece</span><span lang="zh-Hant">零件</span></th><th><span lang="en">What it is for</span><span lang="zh-Hant">用途</span></th></tr></thead>
+  <tbody>
+    <tr><td><code>rclcpp::Node</code></td><td><span lang="en">Your node is a class that inherits from it. <code>"ticker"</code> is the name <code>ros2 node list</code> shows.</span><span lang="zh-Hant">你的 node 是繼承它的一個 class。<code>"ticker"</code> 是 <code>ros2 node list</code> 會顯示的名字。</span></td></tr>
+    <tr><td><span lang="en">publisher, subscription, timer</span><span lang="zh-Hant">publisher、subscription、timer</span></td><td><span lang="en">Made in the constructor and <b>kept as members</b>. If one is destroyed, it silently stops working.</span><span lang="zh-Hant">在建構子裡建立，並且<b>存成成員變數</b>。被銷毀的話，它會默默地停止運作。</span></td></tr>
+    <tr><td><span lang="en">callback</span><span lang="zh-Hant">callback</span></td><td><span lang="en">A function you hand to ROS, which calls it later, when something happens: a message arrives, a timer is due.</span><span lang="zh-Hant">你交給 ROS 的函式，ROS 會在事情發生時（message 到了、timer 時間到了）才呼叫它。</span></td></tr>
+    <tr><td><code>[this] { on_timer(); }</code></td><td><span lang="en">A <b>lambda</b>: a small function written in place. <code>[this]</code> lets it use the node's members.</span><span lang="zh-Hant"><b>lambda</b>：直接寫在那裡的一個小函式。<code>[this]</code> 讓它可以用 node 的成員。</span></td></tr>
+    <tr><td><code>init</code>, <code>spin</code>, <code>shutdown</code></td><td><span lang="en">Start ROS in this process; run callbacks until Ctrl+C; clean up.</span><span lang="zh-Hant">在這個 process 裡啟動 ROS；一直跑 callback 直到 Ctrl+C；收拾善後。</span></td></tr>
+  </tbody>
+</table>
+<pre class="term"><span class="ok"># ros2 run os2_demo node_basics</span>
+<span class="a">[INFO] [ticker]: sent 1</span>
+<span class="b">[INFO] [ticker]: got  1</span>
+<span class="a">[INFO] [ticker]: sent 2</span>
+<span class="b">[INFO] [ticker]: got  2</span>
+<span class="m">^C</span></pre>
+
+<h3><span lang="en">Who calls your callbacks: the executor</span><span lang="zh-Hant">誰呼叫你的 callback：executor</span></h3>
+<p lang="en">Your code never calls <code>on_timer()</code> itself. <mark>The <span class="who exec">executor</span> is the loop inside <code>spin()</code> that waits until something is ready, calls the matching callback, and waits again.</mark> <code>rclcpp::spin(node)</code> is short for three lines:</p>
+<p lang="zh-Hant">你的程式從來不會自己呼叫 <code>on_timer()</code>。<mark><span class="who exec">executor</span> 是 <code>spin()</code> 裡面的那個迴圈：等到有東西準備好，呼叫對應的 callback，然後繼續等。</mark><code>rclcpp::spin(node)</code> 是這三行的簡寫：</p>
+<pre data-lang="cpp">rclcpp::executors::SingleThreadedExecutor exec;
+exec.add_node(node);
+exec.spin();  // wait for a timer or a message, call its callback, repeat</pre>
+<p lang="en">"Single-threaded" means one <b>thread</b> runs every callback (Part 1 says what a thread is: for now, one worker that does one thing at a time). So callbacks take turns: <mark>while one callback runs, every other callback of the node waits</mark>, however urgent it is.</p>
+<p lang="zh-Hant">「single-threaded」代表只有一個<b>執行緒</b>（thread）在跑所有 callback（第 1 部分會說明執行緒是什麼；現在先把它想成一個一次只做一件事的工人）。所以 callback 得輪流：<mark>一個 callback 在跑的時候，這個 node 的其他 callback 都要等</mark>，不管它多急。</p>
+
+<h3><span lang="en">Letting callbacks run at the same time</span><span lang="zh-Hant">讓 callback 同時跑</span></h3>
+<p lang="en"><code>executors.cpp</code> has two timers: <span class="who b">slow</span> every second, which works for 0.8 s, and <span class="who a">fast</span> every 0.2 s, which takes almost no time. Each line prints the time and the thread that ran the callback. With one thread, fast goes silent whenever slow runs:</p>
+<p lang="zh-Hant"><code>executors.cpp</code> 有兩個 timer：每秒一次、每次要做 0.8 秒的 <span class="who b">slow</span>，和每 0.2 秒一次、幾乎不花時間的 <span class="who a">fast</span>。每一行印出時間，和跑這個 callback 的執行緒。只有一個執行緒時，slow 一跑，fast 就沒聲音了：</p>
+<pre class="term"><span class="ok"># ros2 run os2_demo executors single</span>     <span class="m"># from 0.8 s</span>
+<span class="a"> 0.80 s  fast         thread 38</span>
+<span class="b"> 1.00 s  slow starts  thread 38</span>
+<span class="b"> 1.80 s  slow ends    thread 38</span>
+<span class="a"> 1.80 s  fast         thread 38</span>
+<span class="b"> 2.00 s  slow starts  thread 38</span>  <span class="m"># ticks at 1.0, 1.2, 1.4, 1.6 s never ran</span></pre>
+<p lang="en">To let fast run while slow is busy, two things must change, and you need both:</p>
+<p lang="zh-Hant">要讓 fast 在 slow 忙的時候也能跑，有兩件事要改，而且兩件都要：</p>
+<pre data-lang="cpp"><span class="hl" data-note="A callback group: callbacks in one MutuallyExclusive group never run at the same time. Keep groups as members." data-note-zh="callback group：同一個 MutuallyExclusive group 裡的 callback 不會同時跑。group 要存成成員變數。">slow_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+fast_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);</span>
+<span class="hl" data-note="The third argument puts the timer in a group. Left out, it goes in the node's default group." data-note-zh="第三個參數把 timer 放進一個 group。沒給的話，它會在 node 的預設 group 裡。">slow_ = create_wall_timer(1s, [this] { slow(); }, slow_group_);
+fast_ = create_wall_timer(200ms, [this] { fast(); }, fast_group_);</span>
+
+// in main():
+<span class="hl" data-note="A pool of threads, one per CPU by default. A free thread takes the next ready callback, if its group allows it." data-note-zh="一組執行緒，預設每個 CPU 一個。空著的執行緒會接下一個準備好的 callback，前提是它的 group 允許。">rclcpp::executors::MultiThreadedExecutor exec;</span></pre>
+<pre class="term"><span class="ok"># ros2 run os2_demo executors groups</span>     <span class="m"># from 0.8 s</span>
+<span class="a"> 0.80 s  fast         thread 98</span>
+<span class="b"> 1.00 s  slow starts  thread 102</span>
+<span class="a"> 1.00 s  fast         thread 103</span>
+<span class="a"> 1.20 s  fast         thread 90</span>
+<span class="a"> 1.40 s  fast         thread 90</span>
+<span class="a"> 1.60 s  fast         thread 90</span>
+<span class="a"> 1.80 s  fast         thread 90</span>
+<span class="b"> 1.80 s  slow ends    thread 102</span></pre>
+
+<figure class="wide">
+<svg class="fig" role="img" viewBox="0 0 720 200" aria-label="Two timelines from 0 to 2.8 seconds. With one thread, slow runs from 1.0 to 1.8 seconds and from 2.0 to 2.8, and the fast ticks during those times are skipped. With a multi-threaded executor and one group each, slow runs at the same times and fast runs every 0.2 seconds without a gap.">
+  <style>.tl{font:12px var(--sans,system-ui)}.tm{font:11px var(--mono,monospace);fill:#5a6779}</style>
+  <g class="tl">
+    <text lang="en" x="10" y="58" font-weight="700">one thread</text>
+  <text x="10" y="58" font-weight="700" lang="zh-Hant">一個執行緒</text>
+    <text lang="en" x="10" y="128" font-weight="700">groups + more</text>
+  <text x="10" y="128" font-weight="700" lang="zh-Hant">各自 group</text>
+    <text lang="en" x="10" y="143" font-weight="700">threads</text>
+  <text x="10" y="143" font-weight="700" lang="zh-Hant">＋更多執行緒</text>
+  </g>
+  <!-- axis: x = 130 + t * 200 -->
+  <line x1="130" y1="175" x2="700" y2="175" stroke="#d9dfe7"/>
+  <g class="tm" text-anchor="middle">
+    <text x="130" y="192">0 s</text><text x="330" y="192">1 s</text><text x="530" y="192">2 s</text>
+  </g>
+  <g stroke="#d9dfe7" stroke-dasharray="2 3"><line x1="330" y1="30" x2="330" y2="170"/><line x1="530" y1="30" x2="530" y2="170"/></g>
+  <!-- row 1: single thread -->
+  <rect x="330" y="35" width="160" height="16" rx="3" fill="#fde8da" stroke="#c4561c"/>
+  <rect x="530" y="35" width="160" height="16" rx="3" fill="#fde8da" stroke="#c4561c"/>
+  <text x="410" y="47" text-anchor="middle" class="tl" fill="#c4561c">slow</text>
+  <text x="610" y="47" text-anchor="middle" class="tl" fill="#c4561c">slow</text>
+  <g fill="#2266d3"><rect x="168" y="58" width="4" height="16"/><rect x="208" y="58" width="4" height="16"/><rect x="248" y="58" width="4" height="16"/><rect x="288" y="58" width="4" height="16"/><rect x="488" y="58" width="4" height="16"/><rect x="688" y="58" width="4" height="16"/></g>
+  <g fill="none" stroke="#2266d3" stroke-dasharray="2 2"><rect x="328" y="58" width="4" height="16"/><rect x="368" y="58" width="4" height="16"/><rect x="408" y="58" width="4" height="16"/><rect x="448" y="58" width="4" height="16"/><rect x="528" y="58" width="4" height="16"/><rect x="568" y="58" width="4" height="16"/><rect x="608" y="58" width="4" height="16"/><rect x="648" y="58" width="4" height="16"/></g>
+  <text lang="en" x="410" y="90" text-anchor="middle" class="tl" fill="#5a6779">fast's ticks skipped</text>
+  <text x="410" y="90" text-anchor="middle" class="tl" fill="#5a6779" lang="zh-Hant">fast 的 tick 被跳過</text>
+  <!-- row 2: groups -->
+  <rect x="330" y="105" width="160" height="16" rx="3" fill="#fde8da" stroke="#c4561c"/>
+  <rect x="530" y="105" width="160" height="16" rx="3" fill="#fde8da" stroke="#c4561c"/>
+  <text x="410" y="117" text-anchor="middle" class="tl" fill="#c4561c">slow</text>
+  <text x="610" y="117" text-anchor="middle" class="tl" fill="#c4561c">slow</text>
+  <g fill="#2266d3"><rect x="168" y="128" width="4" height="16"/><rect x="208" y="128" width="4" height="16"/><rect x="248" y="128" width="4" height="16"/><rect x="288" y="128" width="4" height="16"/><rect x="328" y="128" width="4" height="16"/><rect x="368" y="128" width="4" height="16"/><rect x="408" y="128" width="4" height="16"/><rect x="448" y="128" width="4" height="16"/><rect x="488" y="128" width="4" height="16"/><rect x="528" y="128" width="4" height="16"/><rect x="568" y="128" width="4" height="16"/><rect x="608" y="128" width="4" height="16"/><rect x="648" y="128" width="4" height="16"/><rect x="688" y="128" width="4" height="16"/></g>
+  <text lang="en" x="410" y="160" text-anchor="middle" class="tl" fill="#5a6779">fast keeps its 0.2 s beat</text>
+  <text x="410" y="160" text-anchor="middle" class="tl" fill="#5a6779" lang="zh-Hant">fast 維持每 0.2 秒一次</text>
+</svg>
+<figcaption><span lang="en">The two runs above, drawn on one time axis. Blue bars are fast's ticks; dashed ones never ran.</span><span lang="zh-Hant">上面兩次執行，畫在同一條時間軸上。藍色是 fast 的每一次 tick；虛線的那幾次沒有跑。</span></figcaption>
+</figure>
+
+<p lang="en">The three setups side by side (run <code>executors multi</code> to see the middle row):</p>
+<p lang="zh-Hant">三種設定並排比較（跑 <code>executors multi</code> 可以看到中間那一列）：</p>
+<table class="t">
+  <thead><tr><th><span lang="en">Executor</span><span lang="zh-Hant">Executor</span></th><th><span lang="en">Groups</span><span lang="zh-Hant">Group</span></th><th><span lang="en">Can fast run while slow runs?</span><span lang="zh-Hant">slow 在跑時，fast 能跑嗎？</span></th></tr></thead>
+  <tbody>
+    <tr><td><span lang="en">single-threaded</span><span lang="zh-Hant">single-threaded</span></td><td><span lang="en">any</span><span lang="zh-Hant">任何</span></td><td><span lang="en">no: there is only one thread</span><span lang="zh-Hant">不能：只有一個執行緒</span></td></tr>
+    <tr><td><span lang="en">multi-threaded</span><span lang="zh-Hant">multi-threaded</span></td><td><span lang="en">none given (the default group)</span><span lang="zh-Hant">沒給（預設 group）</span></td><td><span lang="en"><b>no</b>: the default group is mutually exclusive</span><span lang="zh-Hant"><b>不能</b>：預設 group 是 mutually exclusive</span></td></tr>
+    <tr><td><span lang="en">multi-threaded</span><span lang="zh-Hant">multi-threaded</span></td><td><span lang="en">one group each</span><span lang="zh-Hant">各自一個 group</span></td><td><span lang="en">yes</span><span lang="zh-Hant">可以</span></td></tr>
+  </tbody>
+</table>
+<p lang="en"><mark>More threads alone change nothing: the groups decide which callbacks may overlap.</mark> Two more things you will meet in real code:</p>
+<p lang="zh-Hant"><mark>只加執行緒什麼都不會變：決定哪些 callback 可以重疊的是 group。</mark>還有兩件在真實程式碼裡會遇到的事：</p>
+<ul>
+  <li lang="en">A <b>Reentrant</b> group (<code>CallbackGroupType::Reentrant</code>) lets its callbacks overlap with each other, even the same callback with itself.</li>
+  <li lang="zh-Hant"><b>Reentrant</b> group（<code>CallbackGroupType::Reentrant</code>）讓裡面的 callback 可以互相重疊，連同一個 callback 自己跟自己重疊都可以。</li>
+  <li lang="en">A subscription takes its group through options: <code>rclcpp::SubscriptionOptions o; o.callback_group = g;</code>, then pass <code>o</code> as the last argument of <code>create_subscription</code>.</li>
+  <li lang="zh-Hant">subscription 透過 options 指定 group：<code>rclcpp::SubscriptionOptions o; o.callback_group = g;</code>，再把 <code>o</code> 當成 <code>create_subscription</code> 的最後一個參數。</li>
+</ul>
+<div class="case">
+  <div class="case-h"><span lang="en">Pitfall</span><span lang="zh-Hant">陷阱</span></div>
+  <div class="case-t"><span lang="en">A group in a local variable kills its callbacks</span><span lang="zh-Hant">放在區域變數裡的 group 會讓它的 callback 死掉</span></div>
+  <p lang="en">The node keeps only a weak link to its groups. If you write <code>auto g = create_callback_group(...)</code> inside the constructor, the group is deleted when the constructor returns, and every timer in it never fires, with no error and no warning. We hit this while writing today's examples. Keep groups as members, like timers.</p>
+  <p lang="zh-Hant">node 只對它的 group 保留一個弱連結。如果你在建構子裡寫 <code>auto g = create_callback_group(...)</code>，建構子一結束，group 就被刪掉，裡面的每個 timer 都不會觸發，沒有錯誤、也沒有警告。我們寫今天的範例時就踩到了。group 要跟 timer 一樣存成成員變數。</p>
+</div>
+
+<div class="quiz">
+  <button><span lang="en">A timer sits in a Reentrant group, on a single-threaded executor. Can two of its calls overlap?</span><span lang="zh-Hant">一個 timer 在 Reentrant group 裡，跑在 single-threaded executor 上。它的兩次呼叫會重疊嗎？</span><span class="ans"><span lang="en">No. There is one thread, so nothing overlaps. The group only says what is allowed; the executor needs a free thread to do it.</span><span lang="zh-Hant">不會。只有一個執行緒，所以什麼都不會重疊。group 只說什麼是允許的；executor 要有空著的執行緒才做得到。</span></span></button>
+  <button><span lang="en">You switch a node to <code>MultiThreadedExecutor</code> and change nothing else. Do its callbacks now overlap?</span><span lang="zh-Hant">你把一個 node 換成 <code>MultiThreadedExecutor</code>，其他什麼都沒改。它的 callback 現在會重疊嗎？</span><span class="ans"><span lang="en">No. They are all in the default group, which is mutually exclusive: the middle row of the table.</span><span lang="zh-Hant">不會。它們全都在預設 group 裡，而預設 group 是 mutually exclusive：就是表格中間那一列。</span></span></button>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="puzzle"><small><span lang="en">Part 1</span><span lang="zh-Hant">第 1 部分</span></small><span lang="en">Made faster, now it counts wrong</span><span lang="zh-Hant">變快了，卻數錯了</span></h2>
+
+<h3><span lang="en">First: what is a thread?</span><span lang="zh-Hant">先問：執行緒是什麼？</span></h3>
+<p lang="en">In OS‑1, a process was a program running: like cooking a dish from a recipe. A kitchen can have several cooks working on the same dish at once, sharing one fridge and one counter top. <mark>A <b>thread</b> is one cook: one stream of instructions running inside a process.</mark> A process starts with one thread and can start more. All the threads of a process share its memory, so they all see the same variables.</p>
+<p lang="zh-Hant">在 OS‑1，process 是一個正在跑的程式：像照著食譜在做一道菜。一個廚房可以有好幾個廚師同時做同一道菜，共用一台冰箱、一張料理台。<mark><b>執行緒</b>（thread）就是一個廚師：process 裡面一串正在執行的指令。</mark>process 一開始有一個執行緒，之後可以再開更多。同一個 process 的所有執行緒共用它的記憶體，所以它們都看得到同樣的變數。</p>
+<p lang="en">Start <code>executors groups</code> from the recap in T1, and list its threads from T2. <code>-T</code> shows one line per thread; SPID is the thread's ID:</p>
+<p lang="zh-Hant">在 T1 跑複習裡的 <code>executors groups</code>，從 T2 列出它的執行緒。<code>-T</code> 讓每個執行緒各佔一行；SPID 是執行緒的 ID：</p>
+<pre class="term"><span class="m"># T2</span>
+<span class="ok"># ps -T -o pid,spid,comm -p $(pgrep -x executors)</span>     <span class="m"># first lines</span>
+    PID    SPID COMMAND
+<span class="a">     24      24 executors</span>
+<span class="a">     24      25 executors</span>
+<span class="a">     24      26 executors</span>
+<span class="m">     ... 26 lines in all</span></pre>
+<p lang="en">One process (PID 24), 26 threads. The thread numbers that run printed (thread 40, thread 48, …) are among these SPIDs. Most of the threads belong to the executor's pool (one per CPU: this laptop has 16), and a few belong to DDS. Even a single-threaded node has about 11 threads: "single-threaded" only means one thread runs your callbacks.</p>
+<p lang="zh-Hant">一個 process（PID 24），26 個執行緒。那次執行印出來的執行緒編號（thread 40、thread 48……）都在這些 SPID 裡面。大部分執行緒屬於 executor 的那組執行緒（每個 CPU 一個：這台筆電有 16 個），還有幾個屬於 DDS。就算是 single-threaded 的 node 也有大約 11 個執行緒：「single-threaded」只代表跑你的 callback 的執行緒只有一個。</p>
+
+<h3><span lang="en">The node: two scans, one count</span><span lang="zh-Hant">這個 node：兩份掃描，一個總數</span></h3>
+<p lang="en">Our running example counts the points of two scans, one from a <span class="who a">front</span> sensor and one from a <span class="who b">rear</span> sensor, into one total. Each scan has 100000 points, so the total should be 200000. Both callbacks add to the same member, <code>count_</code>:</p>
+<p lang="zh-Hant">我們的範例把兩份掃描的點數加成一個總數，一份來自<span class="who a">前面</span>的感測器、一份來自<span class="who b">後面</span>的。每份掃描有 100000 個點，所以總數應該是 200000。兩個 callback 都加到同一個成員變數 <code>count_</code>：</p>
+<pre data-lang="cpp">front_ = create_wall_timer(10ms, [this] { on_scan(front_); });
+rear_  = create_wall_timer(10ms, [this] { on_scan(rear_); });
+
+void on_scan(rclcpp::TimerBase::SharedPtr &amp; timer) {
+  timer-&gt;cancel();  // one scan from each side is enough for this demo
+<span class="hl" data-note="Stands in for real work on a scan: go through every point and count it." data-note-zh="代表對一份掃描做的真正工作：走過每一個點，把它算進去。">  for (int i = 0; i &lt; 100000; ++i) {
+    count_++;
+  }</span>
+}</pre>
+<p lang="en">A third timer prints the total after a second. Run it as many times as you like:</p>
+<p lang="zh-Hant">第三個 timer 在一秒後印出總數。想跑幾次就跑幾次：</p>
+<pre class="term"><span class="ok"># ros2 run os2_demo counter</span>
+<span class="a">[INFO] [point_counter]: expected 200000, got 200000</span>
+<span class="ok"># ros2 run os2_demo counter</span>
+<span class="a">[INFO] [point_counter]: expected 200000, got 200000</span></pre>
+
+<h3><span lang="en">Made faster</span><span lang="zh-Hant">變快了</span></h3>
+<p lang="en">The two scans don't depend on each other, yet the rear scan always waits for the front one to finish: one thread runs both. A teammate does exactly what the recap showed, and gives each callback its own group and the node more threads:</p>
+<p lang="zh-Hant">兩份掃描互不相干，但後面那份每次都要等前面那份做完：因為只有一個執行緒在跑它們。一位隊友就照複習裡教的做，給每個 callback 各自一個 group，再給 node 更多執行緒：</p>
+<pre data-lang="cpp"><span class="hl" data-note="One mutually exclusive group each, kept as members, so front and rear may run at the same time." data-note-zh="各自一個 mutually exclusive group，存成成員變數，讓 front 和 rear 可以同時跑。">front_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+rear_group_  = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+front_ = create_wall_timer(10ms, [this] { on_scan(front_); }, front_group_);
+rear_  = create_wall_timer(10ms, [this] { on_scan(rear_); }, rear_group_);</span>
+
+// in main():
+<span class="hl" data-note="The only change in main(): a pool of threads instead of one." data-note-zh="main() 裡唯一的改變：一組執行緒，而不是一個。">rclcpp::executors::MultiThreadedExecutor exec;</span></pre>
+<p lang="en">Nothing else changes: <code>on_scan()</code> is the same, line for line. The full file is <code>counter_parallel.cpp</code>, with every changed line marked.</p>
+<p lang="zh-Hant">其他都沒變：<code>on_scan()</code> 一行都沒動。完整的檔案是 <code>counter_parallel.cpp</code>，每一行改過的地方都有標記。</p>
+<pre class="term"><span class="ok"># ros2 run os2_demo counter_parallel</span>
+<span class="b">[INFO] [point_counter]: expected 200000, got 114018</span>
+<span class="ok"># ros2 run os2_demo counter_parallel</span>
+<span class="b">[INFO] [point_counter]: expected 200000, got 126259</span>
+<span class="ok"># ros2 run os2_demo counter_parallel</span>
+<span class="b">[INFO] [point_counter]: expected 200000, got 122397</span></pre>
+<p lang="en"><mark>No crash, no error, no warning. The total is wrong, and wrong by a different amount every run.</mark> Tens of thousands of points are missing, yet every one of the 200000 <code>count_++</code> lines ran.</p>
+<p lang="zh-Hant"><mark>沒有當掉、沒有錯誤、沒有警告。總數錯了，而且每次錯得不一樣。</mark>少了好幾萬個點，可是 200000 次的 <code>count_++</code> 每一次都有跑。</p>
+
+<div class="think">
+  <p lang="en">Both callbacks add 1 to the same number, 100000 times each. How can additions go missing, and why a different number each time? Write your guess down. Part 4 shows why the two callbacks now run at the same time, and Part 5 shows where the points go.</p>
+  <p lang="zh-Hant">兩個 callback 都對同一個數字加 1，各加 100000 次。加法怎麼會不見，而且為什麼每次少的不一樣？把你的猜測寫下來。第 4 部分會說明為什麼兩個 callback 現在會同時跑，第 5 部分會說明那些點去了哪裡。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="vm"><small><span lang="en">Part 2</span><span lang="zh-Hant">第 2 部分</span></small><span lang="en">Virtual memory</span><span lang="zh-Hant">虛擬記憶體</span></h2>
+
+<p lang="en">Part 1 said threads share their process's memory. Processes don't: each one gets memory of its own. This Part shows how the kernel does that, because the same trick explains crashes, and how DDS moves big messages between nodes.</p>
+<p lang="zh-Hant">第 1 部分說過，執行緒共用它的 process 的記憶體。process 之間則不共用：每個 process 都有自己的記憶體。這個部分說明核心怎麼做到這件事，因為同一招也能解釋程式為什麼會當掉，以及 DDS 怎麼在 node 之間傳大的 message。</p>
+
+<h3><span lang="en">One address, two values</span><span lang="zh-Hant">同一個位址，兩個值</span></h3>
+<p lang="en"><code>fork()</code> (OS‑1, Part 3) makes a copy of a running process. In <code>addr.c</code>, the copy (the child) changes a variable <code>x</code>, and both print where <code>x</code> is stored:</p>
+<p lang="zh-Hant"><code>fork()</code>（OS‑1 第 3 部分）會複製一個正在跑的 process。在 <code>addr.c</code> 裡，複製出來的那個（子 process）改了變數 <code>x</code>，然後兩個都印出 <code>x</code> 存在哪裡：</p>
+<pre data-lang="cpp">int x = 1;
+
+int main(void) {
+  if (fork() == 0) {          // the child
+    x = 2;
+    printf("child  (PID %d): x = %d, stored at %p\n", getpid(), x, (void *)&amp;x);
+    return 0;
+  }
+  wait(NULL);                 // the parent waits for the child, then prints
+  printf("parent (PID %d): x = %d, stored at %p\n", getpid(), x, (void *)&amp;x);
+}</pre>
+<pre class="term"><span class="ok"># cd /code/c &amp;&amp; make</span>
+<span class="ok"># ./addr</span>
+<span class="b">child  (PID 46): x = 2, stored at 0x605c1e5d3010</span>
+<span class="a">parent (PID 45): x = 1, stored at 0x605c1e5d3010</span></pre>
+<p lang="en"><mark>The same address holds 2 in one process and 1 in the other.</mark> So that address can't be a place in RAM. It is a <b>virtual address</b>: a number that means something only inside one process.</p>
+<p lang="zh-Hant"><mark>同一個位址，在一個 process 裡是 2，在另一個裡是 1。</mark>所以這個位址不可能是 RAM 裡的某個位置。它是<b>虛擬位址</b>（virtual address）：一個只在某個 process 裡才有意義的數字。</p>
+
+<h3><span lang="en">Pages and the page table</span><span lang="zh-Hant">分頁和分頁表</span></h3>
+<p lang="en">Think of seat numbers in two cinemas: seat F12 exists in both, but they are different seats. The kernel cuts memory into <b>pages</b> of 4096 bytes, and keeps one <b>page table</b> per process: for each virtual page the process uses, which page of real RAM it is. On every memory access, a part of the CPU looks the address up in the current process's table. <mark>Every process has its own table, so every process has its own memory</mark>, even when the numbers look the same.</p>
+<p lang="zh-Hant">想像兩間電影院的座位號碼：兩間都有 F12，但那是不同的座位。核心把記憶體切成一塊塊 4096 位元組的<b>分頁</b>（page），並且幫每個 process 準備一張<b>分頁表</b>（page table）：這個 process 用到的每個虛擬分頁，對應到真正 RAM 裡的哪一頁。每次存取記憶體，CPU 裡有個部分會去目前這個 process 的表裡查位址。<mark>每個 process 都有自己的表，所以每個 process 都有自己的記憶體</mark>，就算數字看起來一樣。</p>
+
+<figure class="wide">
+<svg class="fig" role="img" viewBox="0 0 720 250" aria-label="Two processes, parent and child, each use virtual address 0x...3010 for x. Each process's page table maps it to a different page of RAM: the parent's to a page holding 1, the child's to a page holding 2. A third page in RAM, /dev/shm, appears in both tables: shared memory.">
+  <style>.v{font:12px var(--mono,monospace)}.l{font:12px var(--sans,system-ui)}.h{font:700 12px var(--sans,system-ui)}</style>
+  <rect x="10" y="20" width="170" height="80" rx="6" fill="#e3edfb" stroke="#2266d3"/>
+  <text x="22" y="40" class="h" fill="#2266d3" lang="en">parent, PID 45</text><text x="22" y="40" class="h" fill="#2266d3" lang="zh-Hant">父 process，PID 45</text>
+  <text x="22" y="64" class="v">x @ 0x…3010</text>
+  <text x="22" y="86" class="v" fill="#5a6779">shm @ 0x…a000</text>
+  <rect x="10" y="140" width="170" height="80" rx="6" fill="#fde8da" stroke="#c4561c"/>
+  <text x="22" y="160" class="h" fill="#c4561c" lang="en">child, PID 46</text><text x="22" y="160" class="h" fill="#c4561c" lang="zh-Hant">子 process，PID 46</text>
+  <text x="22" y="184" class="v">x @ 0x…3010</text>
+  <text x="22" y="206" class="v" fill="#5a6779">shm @ 0x…a000</text>
+  <rect x="250" y="20" width="150" height="80" rx="6" fill="#ecedef" stroke="#6b6f76"/>
+  <text x="262" y="40" class="h" fill="#6b6f76" lang="en">page table (45)</text><text x="262" y="40" class="h" fill="#6b6f76" lang="zh-Hant">分頁表（45）</text>
+  <text x="262" y="64" class="v">…3 → RAM p.7</text><text x="262" y="86" class="v">…a → RAM p.9</text>
+  <rect x="250" y="140" width="150" height="80" rx="6" fill="#ecedef" stroke="#6b6f76"/>
+  <text x="262" y="160" class="h" fill="#6b6f76" lang="en">page table (46)</text><text x="262" y="160" class="h" fill="#6b6f76" lang="zh-Hant">分頁表（46）</text>
+  <text x="262" y="184" class="v">…3 → RAM p.2</text><text x="262" y="206" class="v">…a → RAM p.9</text>
+  <rect x="490" y="10" width="220" height="230" rx="6" fill="#fff" stroke="#3d4a5c"/>
+  <text x="502" y="30" class="h" lang="en">RAM (real pages)</text><text x="502" y="30" class="h" lang="zh-Hant">RAM（真正的分頁）</text>
+  <rect x="510" y="50" width="180" height="34" rx="4" fill="#fde8da" stroke="#c4561c"/><text x="520" y="72" class="v">p.2   x = 2</text>
+  <rect x="510" y="110" width="180" height="34" rx="4" fill="#e3edfb" stroke="#2266d3"/><text x="520" y="132" class="v">p.7   x = 1</text>
+  <rect x="510" y="180" width="180" height="34" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="520" y="202" class="v">p.9   /dev/shm</text>
+  <g stroke="#3d4a5c" stroke-width="1.5" fill="none"><path d="M180 60 H250"/><path d="M180 180 H250"/></g>
+  <g stroke="#2266d3" stroke-width="2" fill="none"><path d="M400 60 C450 60 460 127 510 127"/></g>
+  <g stroke="#c4561c" stroke-width="2" fill="none"><path d="M400 180 C450 180 460 67 510 67"/></g>
+  <g stroke="#7c3aed" stroke-width="2" fill="none" stroke-dasharray="5 4"><path d="M400 82 C450 82 460 195 510 195"/><path d="M400 202 C450 202 470 200 510 200"/></g>
+</svg>
+<figcaption><span lang="en">The same virtual address, two tables, two real pages. A page that appears in both tables (dashed) is shared memory. Page numbers are made up; the addresses are from the run above.</span><span lang="zh-Hant">同一個虛擬位址、兩張表、兩個真正的分頁。同一頁同時出現在兩張表裡（虛線），就是共享記憶體。分頁編號是編的；位址來自上面那次執行。</span></figcaption>
+</figure>
+
+<h3><span lang="en">A bad pointer crashes only you</span><span lang="zh-Hant">壞掉的指標只會讓你自己當掉</span></h3>
+<p lang="en">What if a program uses an address that isn't in its table? <code>crash.c</code> writes to address 16:</p>
+<p lang="zh-Hant">如果程式用了一個不在它表裡的位址呢？<code>crash.c</code> 寫入位址 16：</p>
+<pre data-lang="cpp">int *p = (int *)16;         // an address this process was never given
+*p = 42;                    // the CPU stops here, and the kernel ends the process</pre>
+<pre class="term"><span class="ok"># ./crash</span>
+writing to 0x10 ...
+<span class="b">Segmentation fault (core dumped)</span>
+<span class="ok"># echo $?</span>
+139</pre>
+<p lang="en">The CPU finds no entry for that address and stops the instruction. It hands the problem to the <span class="who os">kernel</span>, which sees the process has no right to that page and sends it the signal SIGSEGV (OS‑1, Part 4: exit status 139 is 128 + 11, signal 11). <mark>Your process dies; every other process is untouched, because the bad address was never in their tables either.</mark> A bug in one node can't scribble over another node. Two threads of one process, though, share one table: a thread's bad pointer takes the whole process down, and its good pointers can change what the other threads see. That is the puzzle's <code>count_</code>.</p>
+<p lang="zh-Hant">CPU 在表裡找不到那個位址，就停下那個指令，把問題交給<span class="who os">核心</span>。核心發現這個 process 沒有權利用那一頁，就送給它 SIGSEGV 這個 signal（OS‑1 第 4 部分：結束狀態 139 是 128 + 11，第 11 號 signal）。<mark>你的 process 死了；其他 process 都沒事，因為那個壞位址本來就不在它們的表裡。</mark>一個 node 的 bug 沒辦法亂寫到另一個 node。不過，同一個 process 的兩個執行緒共用同一張表：一個執行緒的壞指標會讓整個 process 掛掉，而它正常的指標也能改到其他執行緒看到的東西。謎題裡的 <code>count_</code> 就是這樣。</p>
+
+<h3><span lang="en">Shared memory: one page, two tables</span><span lang="zh-Hant">共享記憶體：同一頁，兩張表</span></h3>
+<p lang="en">Sometimes two processes <i>want</i> to share. The kernel can put the same real page in two page tables (the dashed lines in the figure): whatever one process writes there, the other reads at once, with no copy. On Linux such memory shows up as files in <code>/dev/shm</code>, a folder that lives in RAM. Start a node and look:</p>
+<p lang="zh-Hant">有時候兩個 process <i>想要</i>共用。核心可以把同一個真正的分頁放進兩張分頁表（圖裡的虛線）：一個 process 寫進去的東西，另一個馬上就讀得到，完全不用複製。在 Linux 上，這種記憶體會以 <code>/dev/shm</code> 裡的檔案出現，那是一個放在 RAM 裡的資料夾。啟動一個 node 來看看：</p>
+<pre class="term"><span class="m"># T1</span>
+<span class="ok"># ros2 run os2_demo node_basics</span>
+<span class="m"># T2</span>
+<span class="ok"># ls -l /dev/shm</span>
+-rw-r--r-- 1 root root 549408 Dec  9 17:53 <span class="a">fastrtps_6d28cac4c5b1fc34</span>
+-rw-r--r-- 1 root root      0 Dec  9 17:53 fastrtps_6d28cac4c5b1fc34_el
+-rw-r--r-- 1 root root  52400 Dec  9 17:53 <span class="a">fastrtps_port7411</span>
+-rw-r--r-- 1 root root      0 Dec  9 17:53 fastrtps_port7411_el
+-rw-r--r-- 1 root root     32 Dec  9 17:53 sem.fastrtps_port7411_mutex</pre>
+<p lang="en">Those files are <span class="who mw">DDS</span> (Fast DDS, the default in Humble). <mark>When two nodes run on the same computer, DDS passes messages through shared memory instead of the network</mark>, so a big camera image doesn't get copied byte by byte. A container gets its own <code>/dev/shm</code> by default, so two containers can't share these pages unless both are started with <code>ipc: host</code>. Course 03 shows what goes wrong when one side has it and the other doesn't.</p>
+<p lang="zh-Hant">這些檔案是 <span class="who mw">DDS</span> 的（Fast DDS，Humble 的預設）。<mark>兩個 node 跑在同一台電腦上時，DDS 會透過共享記憶體傳 message，而不是走網路</mark>，所以一張大的相機影像不用一個位元組一個位元組地複製。容器預設有自己的 <code>/dev/shm</code>，所以除非兩個容器都用 <code>ipc: host</code> 啟動，否則它們沒辦法共用這些分頁。第 3 堂課會看到一邊有、一邊沒有時會出什麼問題。</p>
+
+<div class="quiz">
+  <button><span lang="en">A node has a bug that writes through a bad pointer. Can it corrupt another node's data?</span><span lang="zh-Hant">某個 node 有 bug，透過壞指標寫入。它有可能弄壞另一個 node 的資料嗎？</span><span class="ans"><span lang="en">Not if the other node is another process: its pages aren't in this process's table. The bad write ends this process with a segfault. (Inside one process, it can: threads share one table.)</span><span lang="zh-Hant">如果另一個 node 是別的 process，就不會：它的分頁不在這個 process 的表裡。壞的寫入只會讓這個 process segfault 結束。（同一個 process 裡就有可能：執行緒共用同一張表。）</span></span></button>
+  <button><span lang="en">After <code>fork()</code>, the child set <code>x = 2</code>. Why did the parent still print 1?</span><span lang="zh-Hant"><code>fork()</code> 之後，子 process 設了 <code>x = 2</code>。為什麼父 process 印出來還是 1？</span><span class="ans"><span lang="en">The child has its own page table, so its <code>x</code> is in its own page of RAM. Same virtual address, different real memory.</span><span lang="zh-Hant">子 process 有自己的分頁表，所以它的 <code>x</code> 在 RAM 裡它自己的那一頁。虛擬位址一樣，真正的記憶體不一樣。</span></span></button>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="sched"><small><span lang="en">Part 3</span><span lang="zh-Hant">第 3 部分</span></small><span lang="en">Threads and the scheduler</span><span lang="zh-Hant">執行緒與排程器</span></h2>
+
+<h3><span lang="en">More threads than cores</span><span lang="zh-Hant">執行緒比核心多</span></h3>
+<p lang="en">The laptop we ran this course on has 16 CPUs. At the moment we counted, it had 559 processes with 3230 threads (<code>ps -eL | wc -l</code>, on the laptop itself). Most of them are asleep, waiting for something: a timer, a key press, a network packet. The rest are <b>ready</b>: they could run right now, if they had a CPU.</p>
+<p lang="zh-Hant">我們跑這堂課的筆電有 16 個 CPU。我們數的那一刻，它有 559 個 process、3230 個執行緒（在筆電本身跑 <code>ps -eL | wc -l</code>）。大部分都在睡，等著某件事：timer、按鍵、網路封包。剩下的是<b>就緒</b>（ready）的：只要有 CPU，現在就能跑。</p>
+<p lang="en"><mark>The <b>scheduler</b> is the part of the <span class="who os">kernel</span> that decides which ready thread runs on each CPU, and for how long.</mark> When there are more ready threads than CPUs, someone must wait, and the scheduler picks who. There is more than one way to pick.</p>
+<p lang="zh-Hant"><mark><b>排程器</b>（scheduler）是<span class="who os">核心</span>裡決定每個 CPU 上跑哪個就緒執行緒、跑多久的那個部分。</mark>就緒的執行緒比 CPU 多的時候，總有人得等，而由排程器挑誰先跑。挑法不只一種。</p>
+
+<h3><span lang="en">Ways to take turns</span><span lang="zh-Hant">輪流的方法</span></h3>
+<p lang="en">Picture one CPU and three ready threads: <span class="who a">A</span> needs a long time, <span class="who b">B</span> and <span class="who hw">C</span> need a moment each, and C is urgent. It is the same problem as one counter at a shop with three customers.</p>
+<p lang="zh-Hant">想像一個 CPU 和三個就緒的執行緒：<span class="who a">A</span> 要跑很久，<span class="who b">B</span> 和 <span class="who hw">C</span> 各只要一下子，而 C 很急。這跟一個櫃台、三個客人是同一個問題。</p>
+<figure class="wide">
+<svg class="fig" role="img" viewBox="0 0 720 210" aria-label="One CPU, three threads, three schemes, each drawn as a row of time slots. First come first served: A runs six slots, then B, then C, so C waits seven slots. Round robin: A, B, C, then A for the rest, so C waits two slots. Priority with C highest: C first, then A, then B.">
+  <style>.r{font:700 12px var(--sans,system-ui)}.s{font:11px var(--sans,system-ui);fill:#5a6779}.k{font:700 12px var(--mono,monospace);fill:#fff}</style>
+  <!-- slot width 44, start x 200 -->
+  <g lang="en"><text x="10" y="44" class="r">first come, first served</text><text x="10" y="104" class="r">round robin</text><text x="10" y="164" class="r">priority (C first)</text></g>
+  <g lang="zh-Hant"><text x="10" y="44" class="r">先到先服務</text><text x="10" y="104" class="r">輪流（round robin）</text><text x="10" y="164" class="r">優先權（C 優先）</text></g>
+  <g>
+    <rect x="200" y="26" width="264" height="26" fill="#2266d3"/><text x="332" y="44" class="k" text-anchor="middle">A</text>
+    <rect x="464" y="26" width="44" height="26" fill="#c4561c"/><text x="486" y="44" class="k" text-anchor="middle">B</text>
+    <rect x="508" y="26" width="44" height="26" fill="#8a6500"/><text x="530" y="44" class="k" text-anchor="middle">C</text>
+    <text x="570" y="44" class="s" lang="en">C waits 7 slots</text><text x="570" y="44" class="s" lang="zh-Hant">C 等了 7 格</text>
+  </g>
+  <g>
+    <rect x="200" y="86" width="44" height="26" fill="#2266d3"/><text x="222" y="104" class="k" text-anchor="middle">A</text>
+    <rect x="244" y="86" width="44" height="26" fill="#c4561c"/><text x="266" y="104" class="k" text-anchor="middle">B</text>
+    <rect x="288" y="86" width="44" height="26" fill="#8a6500"/><text x="310" y="104" class="k" text-anchor="middle">C</text>
+    <rect x="332" y="86" width="220" height="26" fill="#2266d3"/><text x="442" y="104" class="k" text-anchor="middle">A</text>
+    <text x="570" y="104" class="s" lang="en">C waits 2 slots</text><text x="570" y="104" class="s" lang="zh-Hant">C 等了 2 格</text>
+  </g>
+  <g>
+    <rect x="200" y="146" width="44" height="26" fill="#8a6500"/><text x="222" y="164" class="k" text-anchor="middle">C</text>
+    <rect x="244" y="146" width="264" height="26" fill="#2266d3"/><text x="376" y="164" class="k" text-anchor="middle">A</text>
+    <rect x="508" y="146" width="44" height="26" fill="#c4561c"/><text x="530" y="164" class="k" text-anchor="middle">B</text>
+    <text x="570" y="164" class="s" lang="en">C at once; B waits</text><text x="570" y="164" class="s" lang="zh-Hant">C 馬上跑；B 要等</text>
+  </g>
+  <g stroke="#d9dfe7"><line x1="200" y1="190" x2="552" y2="190"/></g>
+  <text x="200" y="204" class="s" lang="en">time →  (one slot = one time slice)</text><text x="200" y="204" class="s" lang="zh-Hant">時間 →（一格 = 一個時間片）</text>
+</svg>
+</figure>
+<table class="t">
+  <thead><tr><th><span lang="en">Scheme</span><span lang="zh-Hant">方法</span></th><th><span lang="en">How it picks</span><span lang="zh-Hant">怎麼挑</span></th><th><span lang="en">Trouble</span><span lang="zh-Hant">問題</span></th></tr></thead>
+  <tbody>
+    <tr><td><span lang="en">first come, first served</span><span lang="zh-Hant">先到先服務</span></td><td><span lang="en">run each thread until it finishes or sleeps</span><span lang="zh-Hant">每個執行緒一直跑，直到它結束或睡著</span></td><td><span lang="en">one long job makes everyone wait</span><span lang="zh-Hant">一個長工作讓所有人等</span></td></tr>
+    <tr><td><span lang="en">round robin</span><span lang="zh-Hant">輪流（round robin）</span></td><td><span lang="en">each gets a <b>time slice</b> (a few ms), then goes to the back of the line</span><span lang="zh-Hant">每個拿一個<b>時間片</b>（幾 ms），然後排回隊伍最後面</span></td><td><span lang="en">urgent and unimportant work are treated the same</span><span lang="zh-Hant">急的和不重要的工作一視同仁</span></td></tr>
+    <tr><td><span lang="en">priority</span><span lang="zh-Hant">優先權</span></td><td><span lang="en">always run the most important ready thread</span><span lang="zh-Hant">永遠先跑最重要的就緒執行緒</span></td><td><span lang="en"><b>starvation</b>: a low-priority thread may never run</span><span lang="zh-Hant"><b>飢餓</b>（starvation）：低優先權的執行緒可能永遠跑不到</span></td></tr>
+  </tbody>
+</table>
+<p lang="en">How does the kernel take a CPU back from a thread that doesn't want to stop? A hardware timer interrupts each CPU many times a second (Part 6 shows the count), and each time the scheduler gets to decide again. That is what makes time slices possible.</p>
+<p lang="zh-Hant">如果執行緒不想停，核心怎麼把 CPU 拿回來？硬體 timer 每秒會中斷每個 CPU 很多次（第 6 部分會看到次數），每一次排程器都能重新決定。時間片就是這樣做到的。</p>
+
+<h3><span lang="en">What Linux does</span><span lang="zh-Hant">Linux 怎麼做</span></h3>
+<p lang="en">Linux puts every thread in one of two classes, and uses a different scheme for each.</p>
+<p lang="zh-Hant">Linux 把每個執行緒放進兩個類別之一，每個類別用不同的方法。</p>
+<p lang="en"><b>Ordinary threads</b> are almost everything, your ROS nodes included. They get a <b>fair share</b>: the scheduler runs the ready thread that has had the least CPU time so far. A thread that slept a while has had little, so it runs soon after it wakes. The <b>nice</b> value, from −20 to 19, changes the weighting: <code>nice -n 19 ./late</code> says "I can wait", so the thread gets a small share. Every ordinary thread still gets its turn eventually.</p>
+<p lang="zh-Hant"><b>一般執行緒</b>幾乎就是全部，包括你的 ROS node。它們拿<b>公平的份額</b>：排程器先跑目前為止用 CPU 用得最少的就緒執行緒。睡了一陣子的執行緒用得少，所以醒來後很快就能跑。<b>nice</b> 值從 −20 到 19，用來調整權重：<code>nice -n 19 ./late</code> 是說「我可以等」，所以這個執行緒只拿到很小的份額。不過每個一般執行緒最後都還是輪得到。</p>
+<p lang="en"><b>Real-time threads</b> sit above all ordinary threads, and use plain priority scheduling: <mark>a ready real-time thread always runs before every ordinary thread</mark>, and keeps the CPU until it sleeps. <code>chrt</code> ("change real-time") starts a program this way. In <code>chrt -f 50 ./late</code>, <code>-f</code> picks <code>SCHED_FIFO</code> (between real-time threads of the same priority, the first one keeps going) and <code>50</code> is the priority, from 1 to 99.</p>
+<p lang="zh-Hant"><b>即時</b>（real-time）<b>執行緒</b>在所有一般執行緒之上，用的是單純的優先權排程：<mark>就緒的即時執行緒永遠比所有一般執行緒先跑</mark>，而且一直占著 CPU，直到它睡著。<code>chrt</code>（change real-time）就是用這種方式啟動程式。在 <code>chrt -f 50 ./late</code> 裡，<code>-f</code> 選 <code>SCHED_FIFO</code>（同樣優先權的即時執行緒之間，先來的一直跑），<code>50</code> 是優先權，範圍 1 到 99。</p>
+<table class="t">
+  <thead><tr><th><span lang="en">Class</span><span lang="zh-Hant">類別</span></th><th><span lang="en">How it picks</span><span lang="zh-Hant">怎麼挑</span></th><th><span lang="en">Set with</span><span lang="zh-Hant">怎麼設定</span></th></tr></thead>
+  <tbody>
+    <tr><td><span lang="en">real-time</span><span lang="zh-Hant">即時</span></td><td><span lang="en">priority: the highest ready one, always first</span><span lang="zh-Hant">優先權：最高的就緒者永遠先跑</span></td><td><code>chrt -f 1..99</code></td></tr>
+    <tr><td><span lang="en">ordinary</span><span lang="zh-Hant">一般</span></td><td><span lang="en">fair share: whoever has had the least CPU</span><span lang="zh-Hant">公平份額：用得最少的先跑</span></td><td><code>nice -n -20..19</code></td></tr>
+  </tbody>
+</table>
+<p lang="en">Real-time does not mean faster: the thread computes at the same speed. It means <b>on time</b>, because it never waits behind ordinary work. The price is the starvation from the table above: a real-time thread stuck in a loop never gives its CPU back.</p>
+<p lang="zh-Hant">即時不代表比較快：執行緒算的速度一樣。它代表<b>準時</b>，因為它永遠不用排在一般工作後面。代價就是上面表格裡的飢餓：一個卡在迴圈裡的即時執行緒，永遠不會把 CPU 還回去。</p>
+
+<h3><span lang="en">Measure it: a late timer</span><span lang="zh-Hant">量量看：遲到的 timer</span></h3>
+<p lang="en">A ROS timer is a thread that asks the kernel "wake me in 10 ms". How late does it really wake up? <code>late.c</code> asks to sleep 1 ms, 2000 times, and measures how much longer each sleep took:</p>
+<p lang="zh-Hant">ROS 的 timer 就是一個跟核心說「10 ms 後叫醒我」的執行緒。它實際上會晚多少醒來？<code>late.c</code> 要求睡 1 ms，做 2000 次，量出每次睡眠多花了多少時間：</p>
+<pre data-lang="cpp">for (int i = 0; i &lt; n; i++) {
+  double start = now_ms();
+  nanosleep(&amp;one_ms, NULL);                  // ask to sleep 1 ms
+  double late = now_ms() - start - 1.0;      // how much longer than 1 ms it took
+  ...
+}</pre>
+<p lang="en"><code>taskset -c 3</code> pins a program to CPU 3, so we can crowd one CPU on purpose. <code>busy.sh 3 3</code> starts three loops that never sleep, all on CPU 3. Say what you expect before each run:</p>
+<p lang="zh-Hant"><code>taskset -c 3</code> 把程式綁在 CPU 3 上，這樣我們就能故意把一個 CPU 擠滿。<code>busy.sh 3 3</code> 在 CPU 3 上啟動三個永遠不睡的迴圈。每次執行前，先說說你預期會怎樣：</p>
+<pre class="term"><span class="ok"># taskset -c 3 ./late</span>
+average late 0.070 ms, worst <span class="a">1.960 ms</span>
+<span class="ok"># ./busy.sh 3 3 &amp;</span>
+<span class="ok"># taskset -c 3 ./late</span>
+average late 0.070 ms, worst <span class="b">6.158 ms</span>
+<span class="ok"># taskset -c 3 nice -n 19 ./late</span>
+average late <span class="b">1.159 ms</span>, worst <span class="b">225.639 ms</span>
+<span class="ok"># taskset -c 3 chrt -f 50 ./late</span>
+average late 0.006 ms, worst <span class="ok">0.025 ms</span>
+<span class="ok"># pkill busy.sh; pkill -f '^sh -c while'</span></pre>
+<table class="t">
+  <thead><tr><th><span lang="en">Run</span><span lang="zh-Hant">情況</span></th><th><span lang="en">What the scheduler did</span><span lang="zh-Hant">排程器做了什麼</span></th></tr></thead>
+  <tbody>
+    <tr><td><span lang="en">idle CPU</span><span lang="zh-Hant">CPU 閒著</span></td><td><span lang="en">wakes us almost on time; a rare 2 ms delay</span><span lang="zh-Hant">幾乎準時叫醒；偶爾晚 2 ms</span></td></tr>
+    <tr><td><span lang="en">3 busy loops</span><span lang="zh-Hant">3 個忙碌迴圈</span></td><td><span lang="en">fair share: we slept a lot, so we run soon after waking. Usually on time, but the worst case triples.</span><span lang="zh-Hant">公平份額：我們睡很多，所以醒來很快就能跑。大多準時，但最壞情況變成三倍。</span></td></tr>
+    <tr><td><code>nice -n 19</code></td><td><span lang="en">we asked for a tiny share: on average more than 1 ms late, once a quarter of a second</span><span lang="zh-Hant">我們要了很小的份額：平均晚超過 1 ms，有一次晚了四分之一秒</span></td></tr>
+    <tr><td><code>chrt -f 50</code></td><td><span lang="en">real-time: we always go first. Worst case 25 µs.</span><span lang="zh-Hant">即時：我們永遠先跑。最壞 25 µs。</span></td></tr>
+  </tbody>
+</table>
+<p lang="en"><mark>A timer callback is late when its thread is ready but the scheduler gives the CPU to someone else.</mark> On a robot computer that is busy with a camera pipeline, a planner and a browser someone left open, that "someone else" is always there. (The container needs <code>--cap-add SYS_NICE</code> for <code>chrt</code> and negative nice values; without it, <code>chrt</code> says "Operation not permitted".)</p>
+<p lang="zh-Hant"><mark>timer callback 遲到，是因為它的執行緒已經就緒，排程器卻把 CPU 給了別人。</mark>在一台忙著跑相機處理、planner，還有某人忘了關的瀏覽器的機器人電腦上，那個「別人」永遠都在。（容器要有 <code>--cap-add SYS_NICE</code> 才能用 <code>chrt</code> 和負的 nice 值；沒有的話，<code>chrt</code> 會說 "Operation not permitted"。）</p>
+
+<div class="case robot">
+  <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
+  <div class="case-t"><span lang="en">Why the wheel loop runs on the MCU</span><span lang="zh-Hant">為什麼輪子的控制迴圈放在 MCU 上</span></div>
+  <p lang="en">Even with <code>chrt</code>, ordinary Linux makes no promise about the worst case: another real-time thread, a driver or a burst of interrupts can still get in the way. A loop that must run every millisecond, such as a wheel speed controller, usually runs on a microcontroller, where nothing else competes for the CPU. The robot computer sends it targets (<code>cmd_vel</code>) a few dozen times a second, where being a few milliseconds late does no harm.</p>
+  <p lang="zh-Hant">就算用了 <code>chrt</code>，一般的 Linux 也不保證最壞情況：另一個即時執行緒、某個 driver，或一陣中斷，都還是可能擋到。必須每毫秒跑一次的迴圈，例如輪子的速度控制，通常放在微控制器上，那裡沒有別人跟它搶 CPU。機器人電腦每秒送幾十次目標值（<code>cmd_vel</code>）給它，晚幾毫秒也沒關係。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="executors"><small><span lang="en">Part 4</span><span lang="zh-Hant">第 4 部分</span></small><span lang="en">The executor: a scheduler inside your node</span><span lang="zh-Hant">executor：node 裡面的排程器</span></h2>
+
+<h3><span lang="en">Two schedulers, one above the other</span><span lang="zh-Hant">兩個排程器，一個疊在另一個上面</span></h3>
+<p lang="en">The <span class="who os">kernel</span> decides which <i>thread</i> runs on which CPU. Inside your process, the <span class="who exec">executor</span> decides which <i>callback</i> runs on which of its threads. <mark>The executor is a second scheduler, and it is a simple one</mark>: it has no time slices. Once a callback starts, it runs until it returns. That is the first-come-first-served problem from Part 3: one slow callback holds its thread, as the recap's <code>slow</code> timer did.</p>
+<p lang="zh-Hant"><span class="who os">核心</span>決定哪個<i>執行緒</i>在哪個 CPU 上跑。在你的 process 裡，<span class="who exec">executor</span> 決定哪個 <i>callback</i> 在它的哪個執行緒上跑。<mark>executor 是第二個排程器，而且是很簡單的一個</mark>：它沒有時間片。callback 一開始跑，就一直跑到 return。這就是第 3 部分「先到先服務」的問題：一個慢的 callback 會佔住它的執行緒，就像複習裡的 <code>slow</code> timer。</p>
+<figure class="wide">
+<svg class="fig" role="img" viewBox="0 0 720 200" aria-label="The executor loop: wait until something is ready; pick a ready callback whose group allows it to run now; run it to the end on a free thread; then wait again. A multi-threaded executor runs this loop on every thread of its pool.">
+  <style>.bx{font:13px var(--sans,system-ui)}.bh{font:700 13px var(--sans,system-ui)}.sm{font:11px var(--sans,system-ui);fill:#5a6779}</style>
+  <rect x="20" y="60" width="190" height="84" rx="8" fill="#e6e9ee" stroke="#3d4a5c"/>
+  <text x="115" y="86" class="bh" text-anchor="middle" lang="en">1. wait</text><text x="115" y="86" class="bh" text-anchor="middle" lang="zh-Hant">1. 等</text>
+  <text x="115" y="108" class="bx" text-anchor="middle" lang="en">until a timer, message</text><text x="115" y="108" class="bx" text-anchor="middle" lang="zh-Hant">直到有 timer、message</text>
+  <text x="115" y="126" class="bx" text-anchor="middle" lang="en">or reply is ready</text><text x="115" y="126" class="bx" text-anchor="middle" lang="zh-Hant">或回覆準備好</text>
+  <rect x="265" y="60" width="190" height="84" rx="8" fill="#e6e9ee" stroke="#3d4a5c"/>
+  <text x="360" y="86" class="bh" text-anchor="middle" lang="en">2. pick</text><text x="360" y="86" class="bh" text-anchor="middle" lang="zh-Hant">2. 挑</text>
+  <text x="360" y="108" class="bx" text-anchor="middle" lang="en">a ready callback whose</text><text x="360" y="108" class="bx" text-anchor="middle" lang="zh-Hant">一個就緒的 callback，</text>
+  <text x="360" y="126" class="bx" text-anchor="middle" lang="en">group lets it run now</text><text x="360" y="126" class="bx" text-anchor="middle" lang="zh-Hant">而且它的 group 現在允許</text>
+  <rect x="510" y="60" width="190" height="84" rx="8" fill="#e3edfb" stroke="#2266d3"/>
+  <text x="605" y="86" class="bh" text-anchor="middle" lang="en">3. run it to the end</text><text x="605" y="86" class="bh" text-anchor="middle" lang="zh-Hant">3. 從頭跑到尾</text>
+  <text x="605" y="108" class="bx" text-anchor="middle" lang="en">your callback, on this</text><text x="605" y="108" class="bx" text-anchor="middle" lang="zh-Hant">你的 callback，在這個</text>
+  <text x="605" y="126" class="bx" text-anchor="middle" lang="en">thread; nobody stops it</text><text x="605" y="126" class="bx" text-anchor="middle" lang="zh-Hant">執行緒上；沒人能打斷它</text>
+  <g stroke="#3d4a5c" stroke-width="2" fill="#3d4a5c"><path d="M210 95 H258" fill="none"/><polygon points="265,95 255,90 255,100"/><path d="M455 95 H503" fill="none"/><polygon points="510,95 500,90 500,100"/>
+  <path d="M605 144 V168 H115 V151" fill="none"/><polygon points="115,144 110,154 120,154"/></g>
+  <text x="360" y="190" class="sm" text-anchor="middle" lang="en">then back to 1 · a multi-threaded executor runs this loop on every thread of its pool</text>
+  <text x="360" y="190" class="sm" text-anchor="middle" lang="zh-Hant">然後回到 1 · multi-threaded executor 在它的每個執行緒上都跑這個迴圈</text>
+  <text x="360" y="40" class="sm" text-anchor="middle" lang="en">the executor's loop, inside spin()</text><text x="360" y="40" class="sm" text-anchor="middle" lang="zh-Hant">executor 的迴圈，在 spin() 裡面</text>
+</svg>
+</figure>
+<p lang="en">Step 2 is where callback groups come in. A thread that is free looks at the ready callbacks and skips any whose mutually exclusive group already has a callback running. The executor offers no priorities you can set: when several callbacks are ready, you can't say "this one first".</p>
+<p lang="zh-Hant">callback group 是在第 2 步起作用的。空著的執行緒看著就緒的 callback，跳過那些所屬 mutually exclusive group 裡已經有 callback 在跑的。executor 沒有讓你設定的優先權：好幾個 callback 同時就緒時，你沒辦法說「這個先」。</p>
+
+<h3><span lang="en">The puzzle, half explained</span><span lang="zh-Hant">謎題，解開一半</span></h3>
+<p lang="en">In <code>counter_parallel</code>, front and rear are in two different groups, and the executor has 16 threads. Both timers come due at 10 ms. Thread 1 picks front; thread 2 checks rear's group, finds nothing of it running, and picks rear. <mark>Now two threads run <code>on_scan()</code> at the same time, on two CPUs, and both do <code>count_++</code> on the same <code>count_</code></mark>: threads share their process's memory (Part 2). Part 5 shows why that loses points. First, the quickest fix.</p>
+<p lang="zh-Hant">在 <code>counter_parallel</code> 裡，front 和 rear 在兩個不同的 group，executor 有 16 個執行緒。兩個 timer 在 10 ms 時都到期。執行緒 1 挑了 front；執行緒 2 看了看 rear 的 group，發現裡面沒有東西在跑，就挑了 rear。<mark>現在兩個執行緒在兩個 CPU 上同時跑 <code>on_scan()</code>，而且都對同一個 <code>count_</code> 做 <code>count_++</code></mark>：執行緒共用它的 process 的記憶體（第 2 部分）。第 5 部分會說明為什麼這樣會掉點。先看最快的修法。</p>
+
+<h3><span lang="en">Fix 1: one group for callbacks that share data</span><span lang="zh-Hant">修法 1：共用資料的 callback 放同一個 group</span></h3>
+<pre data-lang="cpp"><span class="hl" data-note="One mutually exclusive group for both scans: at most one of them runs at a time." data-note-zh="兩份掃描共用一個 mutually exclusive group：一次最多跑其中一個。">scans_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+front_ = create_wall_timer(10ms, [this] { on_scan(front_); }, scans_group_);
+rear_  = create_wall_timer(10ms, [this] { on_scan(rear_); }, scans_group_);</span></pre>
+<pre class="term"><span class="ok"># ros2 run os2_demo counter_one_group</span>
+<span class="ok">[INFO] [point_counter]: expected 200000, got 200000</span>
+<span class="ok"># ros2 run os2_demo counter_one_group</span>
+<span class="ok">[INFO] [point_counter]: expected 200000, got 200000</span></pre>
+<p lang="en">Correct every time, and the executor still has 16 threads for other callbacks. But the two scans no longer run at the same time, so this undid the "faster". <mark>That is the usual rule: callbacks that touch the same data go in one mutually exclusive group; callbacks that are independent get their own.</mark> If two callbacks must run in parallel <i>and</i> share data, the data needs a lock: Part 5.</p>
+<p lang="zh-Hant">每次都正確，而且 executor 還是有 16 個執行緒可以跑其他 callback。但兩份掃描不再同時跑，所以「變快」也被取消了。<mark>這是常用的規則：碰同一份資料的 callback 放進同一個 mutually exclusive group；互相獨立的 callback 各自一個。</mark>如果兩個 callback 必須平行跑，<i>又</i>要共用資料，那份資料就需要鎖：第 5 部分。</p>
+
+<div class="case robot">
+  <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
+  <div class="case-t"><span lang="en">A slow callback and an emergency stop</span><span lang="zh-Hant">慢的 callback 和緊急停止</span></div>
+  <p lang="en">A common case: one node plans a path (a callback that takes 300 ms) and also listens for an emergency-stop topic. On one thread, a stop that arrives during planning waits up to 300 ms. Give the stop subscription its own group and use a multi-threaded executor, and it runs at once, as the recap's <code>fast</code> timer did. The two callbacks must not share data without a lock.</p>
+  <p lang="zh-Hant">常見的情況：一個 node 要規劃路徑（一個要 300 ms 的 callback），同時也要聽緊急停止的 topic。只有一個執行緒時，規劃途中來的停止指令最多要等 300 ms。給停止的 subscription 一個自己的 group，再用 multi-threaded executor，它就會馬上跑，就像複習裡的 <code>fast</code> timer。這兩個 callback 不能在沒有鎖的情況下共用資料。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="recap-srv"><small><span lang="en">Recap</span><span lang="zh-Hant">複習</span></small><span lang="en">Services and clients</span><span lang="zh-Hant">service 和 client</span></h2>
+<p lang="en">Part 5 ends with a deadlock that comes from a service call. This recap goes over services in C++. The full programs are <code>src/ref/add_server.cpp</code> and <code>src/ref/add_client.cpp</code>.</p>
+<p lang="zh-Hant">第 5 部分最後會有一個由 service 呼叫造成的 deadlock。這段複習帶過 C++ 的 service。完整的程式是 <code>src/ref/add_server.cpp</code> 和 <code>src/ref/add_client.cpp</code>。</p>
+
+<h3><span lang="en">A question and an answer</span><span lang="zh-Hant">一問一答</span></h3>
+<p lang="en">A topic is a broadcast: the publisher never hears back. A <b>service</b> is a question with an answer: a <b>client</b> sends a <b>request</b>, one <b>server</b> works on it and sends back a <b>response</b>. The type <code>example_interfaces/srv/AddTwoInts</code> has a request with two numbers <code>a</code> and <code>b</code>, and a response with their <code>sum</code>. The server:</p>
+<p lang="zh-Hant">topic 是廣播：publisher 不會收到回音。<b>service</b> 是有答案的問題：<b>client</b> 送出 <b>request</b>，一個 <b>server</b> 處理它，再送回 <b>response</b>。<code>example_interfaces/srv/AddTwoInts</code> 這個型別的 request 有兩個數字 <code>a</code> 和 <code>b</code>，response 是它們的和 <code>sum</code>。server：</p>
+<pre data-lang="cpp"><span class="hl" data-note="ROS calls the lambda for every request on /add_two_ints. Fill in res; ROS sends it back when the lambda returns." data-note-zh="/add_two_ints 上每來一個 request，ROS 就呼叫這個 lambda。填好 res；lambda return 時 ROS 會把它送回去。">srv_ = create_service&lt;AddTwoInts&gt;(
+    "add_two_ints",
+    [this](const std::shared_ptr&lt;AddTwoInts::Request&gt; req,
+           std::shared_ptr&lt;AddTwoInts::Response&gt; res) { on_request(*req, *res); });</span>
+
+void on_request(const AddTwoInts::Request &amp; req, AddTwoInts::Response &amp; res) {
+  res.sum = req.a + req.b;
+}</pre>
+<p lang="en">The client sends a request and hands ROS a <b>response callback</b>. <code>async_send_request</code> returns at once; <mark>the executor calls the response callback later, when the reply arrives</mark>, just like a subscription callback:</p>
+<p lang="zh-Hant">client 送出 request，並交給 ROS 一個 <b>response callback</b>。<code>async_send_request</code> 馬上 return；<mark>回覆到了之後，executor 才會呼叫那個 response callback</mark>，跟 subscription 的 callback 一樣：</p>
+<pre data-lang="cpp">client_ = create_client&lt;AddTwoInts&gt;("add_two_ints");
+
+void on_timer() {
+  if (!client_-&gt;service_is_ready()) return;   // is a server there?
+  auto req = std::make_shared&lt;AddTwoInts::Request&gt;();
+  req-&gt;a = 1;
+  req-&gt;b = 2;
+<span class="hl" data-note="Sends the request and returns at once. The lambda runs later, on an executor thread, when the reply is in." data-note-zh="送出 request 後馬上 return。回覆到了之後，lambda 才會在 executor 的執行緒上跑。">  client_-&gt;async_send_request(req, [this](rclcpp::Client&lt;AddTwoInts&gt;::SharedFuture f) {
+    RCLCPP_INFO(get_logger(), "got %ld", f.get()-&gt;sum);
+  });</span>
+}</pre>
+<pre class="term"><span class="m"># T1</span>
+<span class="ok"># ros2 run os2_demo add_server</span>
+<span class="b">[INFO] [add_server]: 1 + 2 = 3</span>
+<span class="b">[INFO] [add_server]: 1 + 2 = 3</span>
+<span class="m"># T2</span>
+<span class="ok"># ros2 run os2_demo add_client</span>
+<span class="a">[INFO] [add_client]: asking 1 + 2</span>
+<span class="a">[INFO] [add_client]: got 3</span>
+<span class="a">[INFO] [add_client]: asking 1 + 2</span>
+<span class="a">[INFO] [add_client]: got 3</span></pre>
+<p lang="en">A <b>future</b> (<code>f</code>) is an object that holds the reply once it is in. <code>f.get()</code> gives the reply; if the reply isn't there yet, <code>get()</code> waits for it. Inside the response callback the reply is always there, so <code>get()</code> never waits. Remember that "if".</p>
+<p lang="zh-Hant"><b>future</b>（<code>f</code>）是一個回覆到了之後會裝著回覆的物件。<code>f.get()</code> 拿出回覆；如果回覆還沒到，<code>get()</code> 會等它。在 response callback 裡，回覆一定已經到了，所以 <code>get()</code> 從來不用等。記住這個「如果」。</p>
+
+<!-- ============================================================ -->
+<h2 id="sync"><small><span lang="en">Part 5</span><span lang="zh-Hant">第 5 部分</span></small><span lang="en">Sharing memory safely</span><span lang="zh-Hant">安全地共用記憶體</span></h2>
+
+<h3><span lang="en">The same bug, without ROS</span><span lang="zh-Hant">同一個 bug，不用 ROS</span></h3>
+<p lang="en">To see what happens to <code>count_</code>, we drop ROS and keep only the bug: two threads, one counter. <code>std::thread</code> starts a thread that runs the function you give it; <code>join()</code> waits for it to finish.</p>
+<p lang="zh-Hant">為了看清楚 <code>count_</code> 發生了什麼，我們把 ROS 拿掉，只留下 bug：兩個執行緒，一個計數器。<code>std::thread</code> 會開一個執行緒去跑你給它的函式；<code>join()</code> 等它跑完。</p>
+<pre data-lang="cpp">int counter = 0;
+
+void work() {
+  for (int i = 0; i &lt; 1000000; ++i) {
+    counter++;
+  }
+}
+
+int main() {
+  std::thread a(work), b(work);   // start two threads, both running work()
+  a.join();                       // wait for both to finish
+  b.join();
+  std::printf("expected 2000000, got %d\n", counter);
+}</pre>
+<pre class="term"><span class="ok"># ./race</span>
+<span class="b">expected 2000000, got 1478526</span>
+<span class="ok"># ./race</span>
+<span class="b">expected 2000000, got 1080466</span>
+<span class="ok"># ./race</span>
+<span class="b">expected 2000000, got 1098531</span></pre>
+
+<h3><span lang="en"><code>counter++</code> is three steps</span><span lang="zh-Hant"><code>counter++</code> 是三個步驟</span></h3>
+<p lang="en">The CPU can't add 1 to a number in RAM directly. It loads the number into a register, adds 1 there, and stores it back: three instructions. The walkthrough runs them on two cores side by side, with the real instructions from <code>race</code>:</p>
+<p lang="zh-Hant">CPU 沒辦法直接對 RAM 裡的數字加 1。它先把數字載入暫存器、在那裡加 1，再存回去：三個指令。逐步解說用 <code>race</code> 裡真正的指令，在兩個核心上並排跑給你看：</p>
+<div class="callout walk"><div class="glyph">W1</div><div>
+  <p lang="en"><a href="walk/counter-race.html"><b>Walkthrough 1: Where the points go</b></a>. Two threads take turns, then both load the same value and one update is lost, then a mutex makes them take turns again. Press E for each step's explanation.</p>
+  <p lang="zh-Hant"><a href="walk/counter-race.html"><b>逐步解說 1：那些點去哪了</b></a>。兩個執行緒先輪流，接著兩個都載入同一個值、掉了一次更新，最後 mutex 讓它們重新輪流。每一步按 E 看說明。</p>
+</div></div>
+<p lang="en">Two names for two different problems, which people often mix up:</p>
+<p lang="zh-Hant">兩個常被搞混的名字，指的是兩種不同的問題：</p>
+<ul>
+  <li lang="en">A <b>data race</b>: two threads use the same memory at the same time, at least one of them writing, with nothing making them take turns. In C++ the result is <i>undefined</i>: the language makes no promise at all, and the compiler may assume it never happens. <code>race.cpp</code> has one.</li>
+  <li lang="zh-Hant"><b>data race</b>：兩個執行緒同時用同一塊記憶體，至少一個在寫，而且沒有任何東西讓它們輪流。在 C++ 裡，結果是<i>未定義</i>的：語言完全不做保證，編譯器還可以假設它不會發生。<code>race.cpp</code> 就有一個。</li>
+  <li lang="en">A <b>race condition</b>: the result depends on which thread gets there first. It can happen even with no data race: if each thread locks, reads the counter, unlocks, then locks again to write "what it read + 1", every access is protected, yet updates are still lost. Course 05 meets this one on a blackboard.</li>
+  <li lang="zh-Hant"><b>race condition</b>：結果取決於哪個執行緒先到。就算沒有 data race 也可能發生：如果每個執行緒先上鎖、讀計數器、解鎖，再上鎖寫入「讀到的值 + 1」，每次存取都有保護，更新卻還是會掉。第 5 堂課會在 blackboard 上遇到它。</li>
+</ul>
+
+<h3><span lang="en">The mutex</span><span lang="zh-Hant">mutex</span></h3>
+<p lang="en">A <b>mutex</b> (mutual exclusion) is a lock with at most one owner. <code>std::lock_guard</code> locks it when it is created and unlocks it when it goes out of scope, at the closing brace, so you can't forget to unlock. Two lines change:</p>
+<p lang="zh-Hant"><b>mutex</b>（mutual exclusion，互斥）是一個同時最多只有一個主人的鎖。<code>std::lock_guard</code> 在建立時上鎖、離開範圍時（右大括號）解鎖，所以你不會忘記解鎖。改兩行：</p>
+<pre data-lang="cpp">int counter = 0;
+<span class="hl" data-note="One mutex, shared by both threads." data-note-zh="一個 mutex，兩個執行緒共用。">std::mutex m;</span>
+
+void work() {
+  for (int i = 0; i &lt; 1000000; ++i) {
+<span class="hl" data-note="Lock now; unlock at the closing brace of the loop body. The whole load-add-store is inside." data-note-zh="現在上鎖；到迴圈本體的右大括號解鎖。整個載入、加、存回都在裡面。">    std::lock_guard&lt;std::mutex&gt; lock(m);</span>
+    counter++;
+  }
+}</pre>
+<pre class="term"><span class="ok"># ./race_mutex</span>
+<span class="ok">expected 2000000, got 2000000</span>
+<span class="ok"># time ./race</span>
+<span class="b">expected 2000000, got 1095936</span>
+real	0m0.013s
+<span class="ok"># time ./race_mutex</span>
+<span class="ok">expected 2000000, got 2000000</span>
+real	0m0.147s</pre>
+<p lang="en">Correct every time, and about ten times slower: two million locks and unlocks, and the threads now mostly wait for each other. The rules:</p>
+<p lang="zh-Hant">每次都正確，但慢了大約十倍：兩百萬次上鎖和解鎖，而且兩個執行緒現在大部分時間都在等對方。規則：</p>
+<ol>
+  <li lang="en"><mark>The lock must cover the whole read-modify-write</mark>, not just the write.</li>
+  <li lang="zh-Hant"><mark>鎖必須包住整個「讀、改、寫」</mark>，不能只包寫的那一步。</li>
+  <li lang="en">Every thread that touches the data takes <b>the same mutex</b>, readers included.</li>
+  <li lang="zh-Hant">每個碰這份資料的執行緒都要拿<b>同一個 mutex</b>，讀的也算。</li>
+  <li lang="en">Hold it as briefly as you can.</li>
+  <li lang="zh-Hant">拿著它的時間越短越好。</li>
+</ol>
+
+<h3><span lang="en">Fix 2, in the node</span><span lang="zh-Hant">修法 2，用在 node 上</span></h3>
+<p lang="en">Back to the puzzle, keeping the two groups so the scans still run in parallel. <code>counter_mutex</code> puts a <code>lock_guard</code> around <code>count_++</code>, and <code>on_report()</code> takes it too before reading. <code>counter_local</code> follows rule 3: each scan counts into a local variable, which no other thread can see, and adds it to <code>count_</code> once:</p>
+<p lang="zh-Hant">回到謎題，保留兩個 group，讓兩份掃描還是平行跑。<code>counter_mutex</code> 在 <code>count_++</code> 外面加一個 <code>lock_guard</code>，<code>on_report()</code> 讀之前也要拿鎖。<code>counter_local</code> 照規則 3 做：每份掃描先數到一個區域變數裡（別的執行緒看不到它），最後才加進 <code>count_</code> 一次：</p>
+<pre data-lang="cpp">void on_scan(rclcpp::TimerBase::SharedPtr &amp; timer) {
+  timer-&gt;cancel();
+<span class="hl" data-note="Only this call of on_scan() can see mine: no lock needed." data-note-zh="只有這次 on_scan() 看得到 mine：不需要鎖。">  int mine = 0;
+  for (int i = 0; i &lt; 100000; ++i) {
+    mine++;
+  }</span>
+<span class="hl" data-note="One lock per scan, instead of one per point." data-note-zh="每份掃描鎖一次，而不是每個點鎖一次。">  std::lock_guard&lt;std::mutex&gt; lock(count_mutex_);
+  count_ += mine;</span>
+}</pre>
+<pre class="term"><span class="ok"># ros2 run os2_demo counter_mutex</span>
+<span class="ok">[INFO] [point_counter]: expected 200000, got 200000</span>
+<span class="ok"># ros2 run os2_demo counter_local</span>
+<span class="ok">[INFO] [point_counter]: expected 200000, got 200000</span></pre>
+
+<h3><span lang="en">Deadlock: a callback that waits</span><span lang="zh-Hant">deadlock：一個會等的 callback</span></h3>
+<p lang="en">Locks make threads wait for each other. If two of them each wait for the other, neither moves again: a <b>deadlock</b>. The one ROS members hit most has no mutex in it at all. <code>ask_blocking</code> is the recap's client written the "obvious" way: send the request, then wait for the reply right there, in the timer callback:</p>
+<p lang="zh-Hant">鎖會讓執行緒互相等待。如果兩個都在等對方，誰都動不了：這就是 <b>deadlock</b>（死結）。ROS 使用者最常遇到的那個，裡面根本沒有 mutex。<code>ask_blocking</code> 就是複習裡的 client 用「直覺」的寫法：送出 request，然後就在 timer callback 裡等回覆：</p>
+<pre data-lang="cpp">RCLCPP_INFO(get_logger(), "asking %ld + %ld", req-&gt;a, req-&gt;b);
+auto future = client_-&gt;async_send_request(req);
+<span class="hl" data-note="The bug: get() waits for the reply, inside a callback, on the executor's only thread." data-note-zh="bug：get() 在 callback 裡、在 executor 唯一的執行緒上等回覆。">auto reply = future.get();  // BUG: waits for the reply, inside a callback</span>
+RCLCPP_INFO(get_logger(), "got %ld", reply-&gt;sum);</pre>
+<pre class="term"><span class="m"># T1</span>
+<span class="ok"># ros2 run os2_demo add_server</span>
+<span class="b">[INFO] [add_server]: 1 + 2 = 3</span>
+<span class="m"># T2</span>
+<span class="ok"># ros2 run os2_demo ask_blocking</span>
+<span class="a">[INFO] [ask_blocking]: asking 1 + 2</span>
+<span class="m">(nothing more, ever)</span>
+<span class="m">^C</span>
+[INFO] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+<span class="m">(still running)</span>
+<span class="m"># T3</span>
+<span class="ok"># ps -o pid,stat,nlwp,pcpu,comm -p $(pgrep -x ask_blocking)</span>
+    PID STAT NLWP %CPU COMMAND
+     38 Sl     11  0.4 ask_blocking
+<span class="ok"># kill -KILL 38</span></pre>
+<p lang="en">The server answered at once. The client asked once and then froze: no second "asking", not even Ctrl+C works, and it uses almost no CPU (S: sleeping). It isn't busy; it is waiting. For what?</p>
+<p lang="zh-Hant">server 馬上就回答了。client 問了一次就凍住了：沒有第二個「asking」，連 Ctrl+C 都沒用，而且它幾乎不用 CPU（S：睡著）。它不是在忙，是在等。等什麼？</p>
+<ul>
+  <li lang="en">The reply arrived in the process. But the future is completed only when <b>the executor</b> takes the reply and handles it: that is executor work, like any callback (step 1 of the loop in Part 4).</li>
+  <li lang="zh-Hant">回覆已經到了這個 process。但 future 要等 <b>executor</b> 把回覆拿出來處理過才算完成：那是 executor 的工作，跟任何 callback 一樣（第 4 部分迴圈的第 1 步）。</li>
+  <li lang="en">The executor has one thread, and that thread is inside <code>on_timer()</code>, in <code>get()</code>, waiting for the future.</li>
+  <li lang="zh-Hant">executor 只有一個執行緒，而那個執行緒正在 <code>on_timer()</code> 裡的 <code>get()</code> 等這個 future。</li>
+</ul>
+<p lang="en"><mark>The thread waits for the reply to be handled; the reply waits for the thread.</mark> Neither can go first. Ctrl+C only asks ROS to shut down, and shutting down also needs that thread to come back from the callback (OS‑1: SIGKILL is the signal nobody can refuse).</p>
+<p lang="zh-Hant"><mark>執行緒在等回覆被處理；回覆在等執行緒。</mark>誰都沒辦法先動。Ctrl+C 只是請 ROS 關閉，而關閉也需要那個執行緒從 callback 回來（OS‑1：SIGKILL 才是誰都拒絕不了的 signal）。</p>
+<p lang="en"><b>The fix: never wait inside a callback.</b> Hand ROS a response callback instead, exactly as <code>add_client</code> in the recap does; its output above is the fixed program running. (The other way out: put the client in its own callback group and use a multi-threaded executor, so a second thread can handle the reply while the first one waits. It works, but every waiting callback ties up a thread.)</p>
+<p lang="zh-Hant"><b>修法：永遠不要在 callback 裡等。</b>改成交給 ROS 一個 response callback，就像複習裡的 <code>add_client</code> 那樣；上面它的輸出就是修好的程式在跑。（另一個出路：把 client 放進它自己的 callback group，再用 multi-threaded executor，這樣第一個執行緒在等的時候，第二個執行緒可以處理回覆。這樣可以動，但每個在等的 callback 都會佔住一個執行緒。）</p>
+
+<div class="quiz">
+  <button><span lang="en">Two callbacks in different groups both read and write <code>map_</code>. You add a mutex to the one that writes. Is it fixed?</span><span lang="zh-Hant">兩個在不同 group 的 callback 都會讀寫 <code>map_</code>。你在寫的那個加了 mutex。修好了嗎？</span><span class="ans"><span lang="en">No. Every thread that touches <code>map_</code> must take the same mutex, readers included; otherwise the reader can see it half-written.</span><span lang="zh-Hant">沒有。每個碰 <code>map_</code> 的執行緒都要拿同一個 mutex，讀的也算；不然讀的那邊可能看到寫到一半的東西。</span></span></button>
+  <button><span lang="en"><code>ask_blocking</code> runs on a multi-threaded executor, with everything in the default group. Does it still freeze?</span><span lang="zh-Hant"><code>ask_blocking</code> 改用 multi-threaded executor，所有東西都在預設 group。它還會凍住嗎？</span><span class="ans"><span lang="en">Yes. The reply's handling is in the same mutually exclusive default group as the waiting timer callback, so no other thread may take it. The client needs a group of its own.</span><span lang="zh-Hant">會。處理回覆的工作跟正在等的 timer callback 在同一個 mutually exclusive 的預設 group 裡，所以別的執行緒不能接手。client 需要自己的 group。</span></span></button>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="devices"><small><span lang="en">Part 6</span><span lang="zh-Hant">第 6 部分</span></small><span lang="en">Interrupts and devices</span><span lang="zh-Hant">中斷與裝置</span></h2>
+
+<h3><span lang="en">Three ways to wait for a parcel</span><span lang="zh-Hant">等包裹的三種方法</span></h3>
+<p lang="en">You are expecting a parcel. You can open the door every minute to check (<b>polling</b>). You can get on with your day and let the doorbell tell you (an <b>interrupt</b>). Or the courier can put it in a locker, and you collect a full locker later (<b>DMA</b>, direct memory access: the hardware copies the data into memory without the CPU). Computers use all three to get bytes from devices.</p>
+<p lang="zh-Hant">你在等一個包裹。你可以每分鐘開門看一次（<b>輪詢</b>，polling）。你也可以做自己的事，讓門鈴通知你（<b>中斷</b>，interrupt）。或者快遞把它放進置物櫃，你之後再一次拿滿滿一櫃（<b>DMA</b>，direct memory access：硬體不經過 CPU，直接把資料複製進記憶體）。電腦從裝置拿位元組時，這三種都會用。</p>
+
+<h3><span lang="en">Polling vs waiting, measured</span><span lang="zh-Hant">輪詢 vs 等待，量量看</span></h3>
+<p lang="en"><code>sender.sh</code> plays a sensor on a serial port: one short line every 0.1 s for 3 s, into a named pipe that stands in for the port. <code>reader.c</code> reads it two ways. With <code>poll</code>, <code>read()</code> never waits: it returns "nothing yet" at once, and the loop asks again. With <code>block</code>, <code>read()</code> puts the thread to sleep until bytes arrive:</p>
+<p lang="zh-Hant"><code>sender.sh</code> 扮演序列埠上的感測器：3 秒內每 0.1 秒送一行短短的資料，寫進一個代替序列埠的具名管道（named pipe）。<code>reader.c</code> 用兩種方式讀。<code>poll</code> 時，<code>read()</code> 從不等待：它馬上回「還沒有」，迴圈再問一次。<code>block</code> 時，<code>read()</code> 會讓執行緒睡著，直到有位元組到達：</p>
+<pre data-lang="cpp">for (;;) {
+  ssize_t n = read(fd, buf, sizeof buf);
+  asked++;
+  if (n &gt; 0) got += n;
+  else if (n == 0) break;                       // the sender closed the port
+  // polling: "nothing yet", so we loop and ask again at once
+}</pre>
+<pre class="term"><span class="ok"># ./sender.sh /tmp/port &amp; time ./reader poll /tmp/port</span>
+<span class="b">poll: got 261 bytes, called read() 6165943 times</span>
+real	0m3.070s
+user	0m0.517s
+sys	<span class="b">0m2.533s</span>
+<span class="ok"># ./sender.sh /tmp/port &amp; time ./reader block /tmp/port</span>
+<span class="ok">block: got 261 bytes, called read() 31 times</span>
+real	0m3.066s
+user	0m0.010s
+sys	<span class="ok">0m0.056s</span></pre>
+<p lang="en">Same 261 bytes, same 3 seconds. Polling asked six million times and kept a CPU busy the whole time (<code>user</code> + <code>sys</code> is the CPU time used). Waiting asked 31 times and used almost nothing. <mark>A blocked <code>read()</code> costs nothing while it waits: the <span class="who os">kernel</span> wakes the thread when data arrives.</mark> How does the kernel know data arrived? On real hardware, the device tells it, with an interrupt.</p>
+<p lang="zh-Hant">一樣是 261 個位元組，一樣是 3 秒。輪詢問了六百萬次，整段時間都佔著一個 CPU（<code>user</code> + <code>sys</code> 是用掉的 CPU 時間）。等待只問了 31 次，幾乎沒用 CPU。<mark>被擋住的 <code>read()</code> 在等的時候不花任何東西：資料到了，<span class="who os">核心</span>就會把執行緒叫醒。</mark>核心怎麼知道資料到了？在真的硬體上，是裝置用中斷告訴它的。</p>
+
+<h3><span lang="en">Interrupts</span><span lang="zh-Hant">中斷</span></h3>
+<p lang="en">An <b>interrupt</b> is a signal from a device to the CPU: "I have something". The CPU stops the instruction stream it is running, jumps to a small piece of kernel code for that device (the <b>interrupt handler</b>), and then goes back to where it was. The handler does as little as possible: take the bytes, put them in a buffer, wake whoever was waiting. The kernel counts every interrupt in <code>/proc/interrupts</code>. Docker hides that file in containers, so read it on your laptop itself, one second apart:</p>
+<p lang="zh-Hant"><b>中斷</b>是裝置送給 CPU 的訊號：「我有東西」。CPU 停下正在跑的指令，跳去執行這個裝置對應的一小段核心程式碼（<b>中斷處理常式</b>，interrupt handler），然後回到原來的地方。處理常式做得越少越好：拿走位元組、放進 buffer、叫醒在等的人。核心會在 <code>/proc/interrupts</code> 裡記下每一次中斷。Docker 在容器裡把這個檔案藏起來了，所以要在你的筆電本身上讀，隔一秒讀兩次：</p>
+<pre class="term"><span class="m"># on the laptop, not in the container; sums each line over all CPUs</span>
+<span class="ok">$ awk '/LOC|xhci/ {s=0; for(i=2; $i ~ /^[0-9]+$/; i++) s+=$i; print $1, s, $NF}' /proc/interrupts</span>
+43: 6108804 xhci_hcd
+52: 303868 xhci_hcd
+LOC: <span class="a">249404644</span> interrupts
+<span class="m"># one second later</span>
+43: 6108804 xhci_hcd
+52: 303868 xhci_hcd
+LOC: <span class="a">249411561</span> interrupts</pre>
+<p lang="en"><code>LOC</code> is the timer interrupt from Part 3: 6917 in one second, over 16 CPUs, about 430 per CPU. Each one gives the scheduler a chance to switch threads. <code>xhci_hcd</code> is the USB controller: a USB-serial adapter or a microcontroller plugged in by USB delivers its bytes through it. It didn't change in that second, because nothing on USB sent anything; plug in a device that sends data and watch it climb.</p>
+<p lang="zh-Hant"><code>LOC</code> 是第 3 部分說的 timer 中斷：一秒 6917 次，分在 16 個 CPU 上，每個 CPU 大約 430 次。每一次都讓排程器有機會換執行緒。<code>xhci_hcd</code> 是 USB 控制器：USB 轉序列的轉接器，或是用 USB 接上的微控制器，都是透過它送進位元組。那一秒它沒變，因為 USB 上沒有東西在送資料；接上一個會送資料的裝置，就能看到它往上跳。</p>
+<p lang="en">An <b>exception</b> is the same mechanism, started by the instruction itself instead of a device: the CPU stops, the kernel takes over. Part 2's segfault was one: the write to address 16 found no page, the CPU raised an exception, and the kernel answered with SIGSEGV.</p>
+<p lang="zh-Hant"><b>例外</b>（exception）是同一套機制，只是由指令本身觸發，而不是裝置：CPU 停下來，核心接手。第 2 部分的 segfault 就是一個：寫入位址 16 時找不到分頁，CPU 觸發例外，核心回應 SIGSEGV。</p>
+
+<h3><span lang="en">From the UART to your node</span><span lang="zh-Hant">從 UART 到你的 node</span></h3>
+<p lang="en">A <b>UART</b> is the simple serial port on a microcontroller: it sends and receives bytes one bit at a time over a wire. Here is the trip of one byte from a sensor on the microcontroller to a <code>read()</code> in your node:</p>
+<p lang="zh-Hant"><b>UART</b> 是微控制器上簡單的序列埠：用一條線，一次一個位元地收送位元組。這是一個位元組從微控制器上的感測器，到你 node 裡的 <code>read()</code> 的旅程：</p>
+<figure class="wide">
+<svg class="fig" role="img" viewBox="0 0 720 220" aria-label="The trip of one byte. On the microcontroller: the UART receives it, an interrupt or DMA puts it in a buffer, the firmware sends it on over USB. On the robot computer: the USB controller raises an interrupt, the kernel's driver puts the bytes in the serial port's buffer, and the read() in your node's thread wakes up with them.">
+  <style>.t1{font:700 12px var(--sans,system-ui)}.t2{font:11px var(--sans,system-ui)}.zz{font:700 11px var(--mono,monospace)}</style>
+  <rect x="6" y="20" width="300" height="190" rx="8" fill="#f6edd0" stroke="#8a6500" stroke-dasharray="5 4"/>
+  <text x="18" y="40" class="t1" fill="#8a6500" lang="en">microcontroller (firmware)</text><text x="18" y="40" class="t1" fill="#8a6500" lang="zh-Hant">微控制器（韌體）</text>
+  <rect x="380" y="20" width="334" height="190" rx="8" fill="#ecedef" stroke="#6b6f76" stroke-dasharray="5 4"/>
+  <text x="392" y="40" class="t1" fill="#6b6f76" lang="en">robot computer (Linux)</text><text x="392" y="40" class="t1" fill="#6b6f76" lang="zh-Hant">機器人電腦（Linux）</text>
+  <!-- boxes -->
+  <g fill="#fff" stroke="#8a6500"><rect x="20" y="60" width="80" height="54" rx="5"/><rect x="116" y="60" width="80" height="54" rx="5"/><rect x="212" y="60" width="80" height="54" rx="5"/></g>
+  <g fill="#fff" stroke="#6b6f76"><rect x="394" y="60" width="96" height="54" rx="5"/><rect x="504" y="60" width="96" height="54" rx="5"/></g>
+  <rect x="614" y="60" width="90" height="54" rx="5" fill="#e3edfb" stroke="#2266d3"/>
+  <g class="t2" text-anchor="middle">
+    <text x="60" y="84" lang="en">UART</text><text x="60" y="84" lang="zh-Hant">UART</text>
+    <text x="60" y="100" lang="en">gets a byte</text><text x="60" y="100" lang="zh-Hant">收到位元組</text>
+    <text x="156" y="84" lang="en">interrupt</text><text x="156" y="84" lang="zh-Hant">中斷</text>
+    <text x="156" y="100" lang="en">or DMA</text><text x="156" y="100" lang="zh-Hant">或 DMA</text>
+    <text x="252" y="84" lang="en">buffer →</text><text x="252" y="84" lang="zh-Hant">buffer →</text>
+    <text x="252" y="100" lang="en">firmware</text><text x="252" y="100" lang="zh-Hant">韌體</text>
+    <text x="442" y="84" lang="en">USB controller</text><text x="442" y="84" lang="zh-Hant">USB 控制器</text>
+    <text x="442" y="100" lang="en">interrupt</text><text x="442" y="100" lang="zh-Hant">中斷</text>
+    <text x="552" y="84" lang="en">driver: bytes</text><text x="552" y="84" lang="zh-Hant">driver：位元組</text>
+    <text x="552" y="100" lang="en">→ port buffer</text><text x="552" y="100" lang="zh-Hant">→ 埠的 buffer</text>
+    <text x="659" y="84" lang="en">your node</text><text x="659" y="84" lang="zh-Hant">你的 node</text>
+    <text x="659" y="100" lang="en">read() wakes</text><text x="659" y="100" lang="zh-Hant">read() 醒來</text>
+  </g>
+  <g stroke="#3d4a5c" stroke-width="2" fill="#3d4a5c"><path d="M100 87 H110" fill="none"/><polygon points="116,87 108,83 108,91"/><path d="M196 87 H206" fill="none"/><polygon points="212,87 204,83 204,91"/>
+    <path d="M292 87 H388" fill="none"/><polygon points="394,87 386,83 386,91"/><path d="M490 87 H498" fill="none"/><polygon points="504,87 496,83 496,91"/><path d="M600 87 H608" fill="none"/><polygon points="614,87 606,83 606,91"/></g>
+  <text x="343" y="80" class="t2" text-anchor="middle" fill="#5a6779">USB</text>
+  <g class="t2" fill="#5a6779">
+    <text x="20" y="150" lang="en">Every hop has a buffer, so a slow reader loses</text><text x="20" y="150" lang="zh-Hant">每一站都有 buffer，所以讀太慢的話，</text>
+    <text x="20" y="166" lang="en">bytes only when a buffer fills up.</text><text x="20" y="166" lang="zh-Hant">要等某個 buffer 滿了才會掉位元組。</text>
+    <text x="394" y="150" lang="en">Polling would replace the last box's sleep</text><text x="394" y="150" lang="zh-Hant">輪詢會把最後一格的「睡著等」</text>
+    <text x="394" y="166" lang="en">with six million questions.</text><text x="394" y="166" lang="zh-Hant">換成六百萬次發問。</text>
+  </g>
+</svg>
+</figure>
+<p lang="en">Interrupts and DMA appear twice: once on the microcontroller, once on the robot computer. The node at the end just calls <code>read()</code> in a thread of its own and sleeps; it never polls.</p>
+<p lang="zh-Hant">中斷和 DMA 出現了兩次：一次在微控制器上，一次在機器人電腦上。最後那個 node 只是在自己的一個執行緒裡呼叫 <code>read()</code> 然後睡著；它從不輪詢。</p>
+
+<div class="case">
+  <div class="case-h"><span lang="en">Beyond Linux</span><span lang="zh-Hant">Linux 之外</span></div>
+  <div class="case-t"><span lang="en">The same ideas on a microcontroller: an RTOS</span><span lang="zh-Hant">微控制器上的同一套想法：RTOS</span></div>
+  <p lang="en">Bigger firmware often runs a small real-time operating system such as FreeRTOS. It has <b>tasks</b> (its threads), each with a fixed <b>priority</b>, and the highest-priority ready task always runs: Part 3's priority scheme, with nothing fair about it. A <b>timer interrupt</b> (the tick, often every 1 ms) lets it switch tasks and wake sleeping ones on time. Interrupt handlers stay short: a UART handler puts the byte in a queue, and a task waiting on that queue wakes up and handles it, exactly like the blocked <code>read()</code> above. Because nothing else competes, a control loop here can run every millisecond, on time, every time.</p>
+  <p lang="zh-Hant">比較大的韌體常會跑一個小型的即時作業系統，例如 FreeRTOS。它有<b>任務</b>（task，相當於它的執行緒），每個都有固定的<b>優先權</b>，而且永遠是優先權最高的就緒任務在跑：就是第 3 部分的優先權排程，完全不講公平。<b>timer 中斷</b>（tick，通常每 1 ms 一次）讓它能切換任務，並準時叫醒睡著的任務。中斷處理常式都很短：UART 的處理常式把位元組放進一個 queue，在那個 queue 上等的任務醒來處理它，跟上面被擋住的 <code>read()</code> 一模一樣。因為沒有別人來搶，這裡的控制迴圈可以每毫秒準時跑一次，每一次都準時。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="deeper" class="deeper"><small><span lang="en">Part 7 · Go deeper</span><span lang="zh-Hant">第 7 部分 · 延伸</span></small><span lang="en">Tools and details for later</span><span lang="zh-Hant">之後再看的工具和細節</span></h2>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: where is a stuck program waiting? (gdb)</span><span lang="zh-Hant">延伸：卡住的程式在等什麼？（gdb）</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en">When a node freezes, as <code>ask_blocking</code> did, gdb can show where each thread is waiting. Start the container with <code>--cap-add SYS_PTRACE</code> (it lets gdb look inside another process), freeze the node, then attach to it and print the call stack of its first thread:</p>
+  <p lang="zh-Hant">node 凍住的時候（像 <code>ask_blocking</code> 那樣），gdb 可以告訴你每個執行緒在哪裡等。用 <code>--cap-add SYS_PTRACE</code> 啟動容器（它讓 gdb 能看進另一個 process 裡面），讓 node 凍住，然後連上它，印出它第一個執行緒的呼叫堆疊：</p>
+<pre class="term"><span class="ok"># gdb -p $(pgrep -x ask_blocking) -batch -ex "thread apply 1 bt"</span>   <span class="m"># shortened</span>
+Thread 1 (LWP 148) "ask_blocking":
+#0  syscall () from libc.so.6
+#4  std::__future_base::_State_baseV2::wait()
+#6  std::future&lt;...AddTwoInts_Response...&gt;::get()
+<span class="b">#8  AskBlocking::on_timer()</span>
+#11 rclcpp::GenericTimer&lt;...&gt;::execute_callback()
+#12 rclcpp::Executor::execute_any_executable(...)
+#13 rclcpp::executors::SingleThreadedExecutor::spin()
+#14 rclcpp::spin(...)</pre>
+  <p lang="en">Read it from the bottom: <code>spin()</code>, the executor runs a timer callback, <code>on_timer()</code> calls <code>get()</code> on a future, and the future waits. That is the whole deadlock in one stack. For Python nodes, <code>py-spy dump --pid PID</code> does the same.</p>
+  <p lang="zh-Hant">從下往上讀：<code>spin()</code>、executor 跑一個 timer callback、<code>on_timer()</code> 對一個 future 呼叫 <code>get()</code>、future 在等。整個 deadlock 就在這一個堆疊裡。Python 的 node 可以用 <code>py-spy dump --pid PID</code> 做同樣的事。</p>
+</details>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: <code>std::atomic</code>, a counter without a mutex</span><span lang="zh-Hant">延伸：<code>std::atomic</code>，不用 mutex 的計數器</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en">For a single number, C++ has <code>std::atomic&lt;int&gt;</code>. Its <code>++</code> becomes one indivisible instruction (on x86, an add with a <code>lock</code> prefix): the CPU makes sure no other core touches that memory in the middle. No lost updates and no mutex, but only for one variable at a time: as soon as two values must change together, you need a mutex again.</p>
+  <p lang="zh-Hant">如果只是一個數字，C++ 有 <code>std::atomic&lt;int&gt;</code>。它的 <code>++</code> 會變成一個不可分割的指令（在 x86 上是加了 <code>lock</code> 前綴的加法）：CPU 保證做到一半時，沒有別的核心能碰那塊記憶體。不會掉更新，也不用 mutex，但一次只能保護一個變數：只要有兩個值必須一起改，就又需要 mutex 了。</p>
+</details>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: deadlock with two mutexes, and priority inversion</span><span lang="zh-Hant">延伸：兩個 mutex 的 deadlock，以及優先權反轉</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en">Thread 1 locks <code>a</code> then <code>b</code>; thread 2 locks <code>b</code> then <code>a</code>. If each gets its first lock, each waits forever for the other's. The rule: always take locks in the same order (or take both at once with <code>std::scoped_lock lock(a, b);</code>).</p>
+  <p lang="zh-Hant">執行緒 1 先鎖 <code>a</code> 再鎖 <code>b</code>；執行緒 2 先鎖 <code>b</code> 再鎖 <code>a</code>。如果兩個都拿到了自己的第一個鎖，就會永遠等對方的。規則：永遠用同樣的順序拿鎖（或用 <code>std::scoped_lock lock(a, b);</code> 一次拿兩個）。</p>
+  <p lang="en"><b>Priority inversion</b>: a low-priority thread holds a mutex that a high-priority thread needs, and a medium-priority thread keeps the low one from running, so the high one waits behind the medium one. It famously reset the Mars Pathfinder lander in 1997. Real-time systems fix it with <i>priority inheritance</i>: while the low thread holds the lock, it borrows the high thread's priority.</p>
+  <p lang="zh-Hant"><b>優先權反轉</b>（priority inversion）：低優先權的執行緒拿著高優先權執行緒需要的 mutex，而中優先權的執行緒一直讓低的那個跑不到，結果高的那個反而排在中的後面。1997 年火星探路者號（Mars Pathfinder）就因為這個一直重開機，非常有名。即時系統用<i>優先權繼承</i>（priority inheritance）解決：低的執行緒拿著鎖的期間，借用高的那個的優先權。</p>
+</details>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: real-time Linux (PREEMPT_RT)</span><span lang="zh-Hant">延伸：即時 Linux（PREEMPT_RT）</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en"><code>chrt</code> gave us a 25 µs worst case on a quiet run, but ordinary Linux still has places where the kernel can't be interrupted for a while. The PREEMPT_RT version of the kernel removes most of them, so a real-time thread's worst case stays small even under heavy load. Robot arms and some legged robots run their control loops this way on a PC; ros2_control is built for it. Most mobile robots don't need it, because the hard loop is on the microcontroller.</p>
+  <p lang="zh-Hant"><code>chrt</code> 在安靜的情況下給了我們 25 µs 的最壞情況，但一般的 Linux 還是有些地方，核心會有一段時間不能被打斷。PREEMPT_RT 版本的核心拿掉了其中大部分，所以即使負載很重，即時執行緒的最壞情況也能保持很小。機械手臂和一些腿式機器人就是這樣在 PC 上跑控制迴圈；ros2_control 就是為此設計的。大部分移動機器人不需要，因為硬性的迴圈在微控制器上。</p>
+</details>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: cache lines and false sharing</span><span lang="zh-Hant">延伸：cache line 和 false sharing</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en">Caches (OS‑1, Part 2) move memory in blocks of 64 bytes called <b>cache lines</b>. When one core writes to a line, every other core's copy of that line becomes stale and must be fetched again. So two threads writing <i>different</i> variables that happen to sit in the same 64 bytes slow each other down, though they share no data: <b>false sharing</b>.</p>
+  <p lang="zh-Hant">快取（OS‑1 第 2 部分）以 64 位元組一塊搬運記憶體，這一塊叫 <b>cache line</b>。一個核心寫入某條 line 時，其他核心手上那條 line 的副本就過期了，得重新抓。所以兩個執行緒寫的是<i>不同</i>的變數，只是剛好在同一個 64 位元組裡，也會互相拖慢，雖然它們根本沒共用資料：這叫 <b>false sharing</b>。</p>
+</details>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: running out of memory</span><span lang="zh-Hant">延伸：記憶體用完了</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en">Linux hands out virtual pages freely and finds real RAM for a page only when it is first touched (a <b>page fault</b>, the same exception as the segfault, but this time the kernel fixes it and the program never notices). If RAM really runs out, the kernel's <b>OOM killer</b> picks a process, usually the biggest, and sends it SIGKILL. <code>dmesg</code> then shows "Out of memory: Killed process …". On a robot computer running a big model and a map, that is how a node can vanish without an error of its own.</p>
+  <p lang="zh-Hant">Linux 很大方地發虛擬分頁，等到某一頁第一次被碰到時，才幫它找真正的 RAM（<b>page fault</b>，跟 segfault 是同一種例外，只是這次核心處理好了，程式完全不會發現）。如果 RAM 真的用完，核心的 <b>OOM killer</b> 會挑一個 process（通常是最大的那個），送它 SIGKILL。這時 <code>dmesg</code> 會顯示 "Out of memory: Killed process …"。在跑著大模型和地圖的機器人電腦上，node 就是這樣在自己沒報任何錯的情況下消失的。</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="takehome"><small><span lang="en">Take home</span><span lang="zh-Hant">帶回家</span></small><span lang="en">What you can now explain</span><span lang="zh-Hant">你現在能解釋的事</span></h2>
+<p lang="en">Tick each one you could explain to a teammate without looking at this page.</p>
+<p lang="zh-Hant">不看這一頁也能跟隊友解釋清楚的，就打勾。</p>
+<ul class="goals">
+  <li><span lang="en">I can say what a thread is, and what threads of one process share that two processes don't.</span><span lang="zh-Hant">我能說出執行緒是什麼，以及同一個 process 的執行緒共用了什麼、兩個 process 之間卻沒有。</span></li>
+  <li><span lang="en">I can explain why one virtual address can hold two values in two processes, and why a bad pointer crashes only its own process.</span><span lang="zh-Hant">我能解釋為什麼同一個虛擬位址在兩個 process 裡可以是兩個值，以及為什麼壞指標只會讓它自己的 process 當掉。</span></li>
+  <li><span lang="en">I can compare first come first served, round robin and priority scheduling, and say what Linux's fair share and <code>chrt</code> do.</span><span lang="zh-Hant">我能比較先到先服務、輪流和優先權排程，並說出 Linux 的公平份額和 <code>chrt</code> 做了什麼。</span></li>
+  <li><span lang="en">I can explain why a timer callback is late on a busy computer.</span><span lang="zh-Hant">我能解釋為什麼在忙碌的電腦上，timer callback 會遲到。</span></li>
+  <li><span lang="en">I can say what the executor does, and why callback groups, not the number of threads, decide which callbacks may run at the same time.</span><span lang="zh-Hant">我能說出 executor 做了什麼，以及為什麼決定哪些 callback 能同時跑的是 callback group，而不是執行緒的數量。</span></li>
+  <li><span lang="en">I can explain why <code>count_++</code> loses updates in two threads, and fix it with one group or with <code>std::lock_guard</code>.</span><span lang="zh-Hant">我能解釋為什麼兩個執行緒裡的 <code>count_++</code> 會掉更新，並用一個 group 或 <code>std::lock_guard</code> 修好它。</span></li>
+  <li><span lang="en">I can explain why waiting for a service reply inside a callback deadlocks, and write the client so it doesn't.</span><span lang="zh-Hant">我能解釋為什麼在 callback 裡等 service 的回覆會 deadlock，並把 client 寫成不會這樣。</span></li>
+  <li><span lang="en">I can explain polling, interrupts and DMA, and trace a byte from a UART to a <code>read()</code> in a node.</span><span lang="zh-Hant">我能解釋輪詢、中斷和 DMA，並追蹤一個位元組從 UART 到 node 裡的 <code>read()</code>。</span></li>
+  <li class="deeper"><span lang="en">I can find where a stuck program is waiting with gdb.</span><span lang="zh-Hant">我能用 gdb 找出卡住的程式在等什麼。</span></li>
+</ul>
+
+<h2 id="credits" data-map="no"><small><span lang="en">Attribution</span><span lang="zh-Hant">出處</span></small><span lang="en">Credits</span><span lang="zh-Hant">致謝</span></h2>
+<ul class="credits">
+  <li><span lang="en">The code is in <code>code/</code>: the ROS 2 package <code>os2_demo/</code> and the plain C / C++ programs in <code>c/</code> (build them with <code>make</code>). Every example was run in <code>dit-course</code> (ROS 2 Humble on <code>ros:humble-ros-base-jammy</code>, Fast DDS) on 2026-12-10, on one Linux laptop with 16 CPUs, and the outputs above are from those runs. <code>/proc/interrupts</code> and the thread count were read on the laptop itself. ROS log timestamps were cut; long outputs were shortened where marked. PIDs, thread IDs, addresses, timings and the wrong totals differ between runs.</span><span lang="zh-Hant">程式碼在 <code>code/</code>：ROS 2 package <code>os2_demo/</code>，以及 <code>c/</code> 裡的純 C / C++ 程式（用 <code>make</code> 建置）。每個範例都在 2026-12-10 於一台有 16 個 CPU 的 Linux 筆電上的 <code>dit-course</code>（<code>ros:humble-ros-base-jammy</code> 上的 ROS 2 Humble，Fast DDS）跑過，上面的輸出都來自那些執行結果。<code>/proc/interrupts</code> 和執行緒數量是在筆電本身讀的。ROS log 的時間戳記已刪除；過長的輸出在標示處有縮短。每次執行的 PID、執行緒 ID、位址、時間和錯誤的總數都不一樣。</span></li>
+  <li><span lang="en">The three instructions of <code>counter++</code> are from <code>objdump -d -M intel</code> on <code>race</code>, built with <code>g++ -O0</code>.</span><span lang="zh-Hant"><code>counter++</code> 的三個指令來自對 <code>race</code>（用 <code>g++ -O0</code> 建置）做 <code>objdump -d -M intel</code>。</span></li>
+</ul>
+
+<footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101 · Course 02</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · 第 2 堂</span></footer>
+</div>
+<script src="../assets/worksheet.js"></script>
+</body>
+</html>

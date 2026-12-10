@@ -11,7 +11,7 @@ Course materials for the DIT robotics club. Read `README.md` (format and teachin
   `../recruit/candidate/EXAM_SPEC.md` already says publicly.
 - Every worksheet and walkthrough is in **English and Traditional Chinese**, side by side in the
   same file (`lang="en"` / `lang="zh-Hant"`, `T()` in scripts), with a switch button. English is
-  the main text. Write the Chinese like `ros2-basics/` does: Taiwanese usage, full-width
+  the main text. Write the Chinese like the basic ROS 2 tutorial (`../ros2-basics/`, its own repo) does: Taiwanese usage, full-width
   punctuation, ROS terms in English. See "Languages" in README.md.
 - **No times on any page.** The timetable goes in the course's `SESSION.md`, for the presenter.
 - The model is the NTHU OS26 worksheets (os26.sys-nthu.tw), adapted to a club: one 4-hour live

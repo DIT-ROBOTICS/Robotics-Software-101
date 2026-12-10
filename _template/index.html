@@ -319,8 +319,8 @@ KeyboardInterrupt</pre>
   <div class="case-t"><span lang="en">The warning was in the docs all along</span><span lang="zh-Hant">警告一直都寫在文件裡</span></div>
   <p lang="en">The first lines of <code>call()</code>'s own documentation say: <i>"Do not call this method in a callback or a deadlock may occur."</i> The C++ API has the same trap: <code>future.wait()</code> or <code>spin_until_future_complete()</code> inside a callback freezes the node in the same way. In our test, Ctrl+C could not stop the C++ version; it needed Ctrl+\ (SIGQUIT).</p>
   <p lang="zh-Hant"><code>call()</code> 自己的文件開頭就寫著：<i>"Do not call this method in a callback or a deadlock may occur."</i>（不要在 callback 裡呼叫這個方法，否則可能死結。）C++ API 也有一樣的陷阱：在 callback 裡 <code>future.wait()</code> 或 <code>spin_until_future_complete()</code> 會用同樣的方式卡住 node。我們測試時，C++ 版本按 Ctrl+C 停不下來，要按 Ctrl+\（SIGQUIT）。</p>
-  <p class="src" lang="en">Sources: <code>rclpy/client.py</code> in ROS 2 Humble, <code>Client.call</code>; the C++ test is in <code>ros2-basics/verify/README.md</code> in this repository.</p>
-  <p class="src" lang="zh-Hant">來源：ROS 2 Humble 的 <code>rclpy/client.py</code>，<code>Client.call</code>；C++ 的測試在本 repo 的 <code>ros2-basics/verify/README.md</code>。</p>
+  <p class="src" lang="en">Sources: <code>rclpy/client.py</code> in ROS 2 Humble, <code>Client.call</code>; the C++ test is in <code>verify/README.md</code> of the club's basic ROS 2 tutorial repository.</p>
+  <p class="src" lang="zh-Hant">來源：ROS 2 Humble 的 <code>rclpy/client.py</code>，<code>Client.call</code>；C++ 的測試在社團基礎 ROS 2 教學 repo 的 <code>verify/README.md</code>。</p>
 </div>
 
 <!-- ============================================================ -->

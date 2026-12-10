@@ -18,7 +18,7 @@ cd "$(git rev-parse --show-toplevel)"
 SRC=gh-pages
 DST=main
 # folders that hold a code/ folder but are not courses for members
-SKIP='^(ros2-basics|_template)$'
+SKIP='^(_template)$'
 
 git rev-parse --verify -q "$SRC" >/dev/null || { echo "no branch $SRC" >&2; exit 1; }
 

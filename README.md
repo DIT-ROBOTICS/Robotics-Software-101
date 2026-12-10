@@ -103,7 +103,6 @@ courses/
 │   ├── SESSION.md     the presenter's timetable (not shown to members)
 │   ├── walk/          its walkthroughs, one page each
 │   └── code/          every example, tested
-├── ros2-basics/       additions to the club's Notion ROS 2 tutorial (in 繁體中文, pasted into Notion)
 └── <course>/          one folder per course: index.html, SESSION.md, walk/, code/, img/
 ```
 
@@ -216,7 +215,7 @@ change both together.
 The repo is public and has two branches:
 
 - **`gh-pages`: author here.** Everything: the website, the notes (`PLAN.md`, `SESSION.md`,
-  `_template/`, `ros2-basics/`) and every course's `code/`. GitHub Pages serves this branch
+  `_template/`) and every course's `code/`. GitHub Pages serves this branch
   (Settings → Pages → deploy from a branch: `gh-pages`, root folder), so the site URL is
   unchanged. Notes on this branch are public too: anyone can read them on GitHub.
 - **`main`: what members clone.** Only `docker/`, `.gitignore`, every `<course>/code/` at the
@@ -231,7 +230,7 @@ tools/publish-code.sh            # rebuild main from gh-pages if the code change
 git push origin gh-pages main
 ```
 
-The script picks up every top-level folder with a `code/` folder, except `ros2-basics/` and
+The script picks up every top-level folder with a `code/` folder, except
 `_template/`. When a new course gets code, add its row to both `tools/main-README*.md` files.
 
 Exam material lives in the separate private `recruit` repo; never copy anything from its `staff/`

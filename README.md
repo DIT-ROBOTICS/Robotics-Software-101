@@ -1,14 +1,13 @@
-# DIT Robotics · Robotics Software 101 (軟體加深加廣)
+# DIT Robotics · Robotics Software 101
 
-The code for the course series. The worksheets are on the course website:
+This is the code for the Robotics Software 101 courses. The course pages are on the website:
 https://dit-robotics.github.io/Robotics-Software-101/
 
-課程系列的程式碼。學習單在課程網站上（連結如上）。
+中文說明請看 [README.zh-TW.md](README.zh-TW.md)。
 
-## Set up once / 設定一次
+## Setup (do this once)
 
-You need Docker and network. Build the image at home: it downloads ROS 2 (about 1 GB).
-需要 Docker 和網路。請在家裡建置：會下載 ROS 2（大約 1 GB）。
+You need Docker and an internet connection. Do this at home: the build downloads about 1 GB.
 
 ```sh
 git clone --single-branch https://github.com/DIT-ROBOTICS/Robotics-Software-101.git
@@ -16,18 +15,19 @@ cd Robotics-Software-101
 docker build -t dit-course docker/
 ```
 
-Before each course / 每堂課之前：`git pull`, and build again if `docker/Dockerfile` changed.
-如果 `docker/Dockerfile` 有改，就再建置一次。
+## Before each course
 
-## What is here / 內容
+Run `git pull` to get the new code. If `docker/Dockerfile` changed, run the `docker build` line
+again.
 
-| Folder | Course |
+## What is in this repo
+
+| Folder | What it is |
 |---|---|
-| `docker/` | the `dit-course` image every course uses / 每堂課共用的 image |
-| `os-1/code/` | 01 · OS‑1: Files and Processes |
-| `os-2/code/` | 02 · OS‑2: Memory, Concurrency and Devices |
-| `networking/code/` | 03 · Networking & Virtualization |
-| `state-estimation/code/` | 04 · State Estimation |
+| `docker/` | The container every course uses |
+| `os-1/code/` | Course 01: Files and Processes |
+| `os-2/code/` | Course 02: Memory, Concurrency and Devices |
+| `networking/code/` | Course 03: Networking and Virtualization |
+| `state-estimation/code/` | Course 04: State Estimation |
 
-Each worksheet starts with the one command that opens the container for that course.
-每份學習單一開始都會給你開啟這堂課容器的那一行指令。
+Each course page starts with the command that opens the container for that course.

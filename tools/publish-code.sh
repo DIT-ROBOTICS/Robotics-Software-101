@@ -22,7 +22,7 @@ SKIP='^(ros2-basics|_template)$'
 git rev-parse --verify -q "$SRC" >/dev/null || { echo "no branch $SRC" >&2; exit 1; }
 
 courses=$(git ls-tree -d --name-only "$SRC" | grep -Ev "$SKIP" | while read -r d; do
-  git ls-tree -d --name-only "$SRC" -- "$d/code" | grep -q . && echo "$d/code"; done)
+  if [ -n "$(git ls-tree -d --name-only "$SRC" -- "$d/code")" ]; then echo "$d/code"; fi; done)
 
 idx=$(mktemp); trap 'rm -f "$idx"' EXIT; rm -f "$idx"
 export GIT_INDEX_FILE=$idx

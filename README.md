@@ -1,7 +1,7 @@
 # DIT software courses
 
 Course materials for the DIT robotics club software team. The plan is in [`PLAN.md`](PLAN.md):
-eight introductory courses plus a debug clinic. This file is for whoever writes or teaches one.
+seven introductory courses. This file is for whoever writes or teaches one.
 
 Open any page directly in a browser. Nothing needs building, and the pages work offline.
 
@@ -107,7 +107,7 @@ courses/
 ```
 
 Course folders use the names from `PLAN.md`: `os-1`, `os-2`, `networking`, `state-estimation`,
-`control`, `decision-making`, `ml`, `landscape`, `debug-clinic`. Copying `_template/` to
+`decision-making`, `ml`, `landscape`. Copying `_template/` to
 `<course>/` keeps every relative path to `assets/` working.
 
 ## The look
@@ -115,15 +115,15 @@ Course folders use the names from `PLAN.md`: `os-1`, `os-2`, `networking`, `stat
 The teaching approach comes from the OS course; the look is our own. Keep it the same on every
 page, and change it only in `assets/`.
 
-- **Navy ink on cool paper, and one signal colour (teal).** Teal means "look here": the stroke
+- **Navy ink on lilac paper, and one signal colour (violet).** Violet means "look here": the stroke
   under a key sentence, the Part you are in, the current line of a walkthrough. To re-brand,
   change `--sig` and its tints at the top of `worksheet.css` and `walk.css`.
-- **A navy rail on the left** holds the session map and marks the Part the reader is in. On a
+- **A dark rail on the left** (navy leaning to violet, `--rail`) holds the session map and marks the Part the reader is in. On a
   narrow screen it becomes a card under the masthead.
 - **Questions are white cards with a navy outline**: "Before you read on" and "Think, then click". Dark fills are kept for the rail, the walkthrough header and
   terminal output, so a page never has many dark blocks at once.
 - **Labels are small, monospace and uppercase.** Boxes are flat, with a thin line and a colour
-  bar on the left: teal for "On a robot", green for "Try it", dashed purple for "Go deeper".
+  bar on the left: violet for "On a robot", green for "Try it", dashed cyan for "Go deeper".
 - **Actor colours are separate from all of this**, and never used for decoration.
 
 ## The worksheet page
@@ -179,7 +179,7 @@ Copy [`_template/walk/blocking-call.html`](_template/walk/blocking-call.html). T
 - `PARTS`: the sections of the story, keyed by the step's `part` (`A`, `B`, `C`, `R`). Each has
   a `title`, a `kind` and a one-line `intro`. Kinds: `before` (the normal run, before the bug
   shows up: the bug is already in the code), `bug`, `fix`, `recap`. The kind colours a
-  bar under the header (teal, red, green, navy), the progress bar and the header label, and the
+  bar under the header (violet, red, green, navy), the progress bar and the header label, and the
   bar flashes on the first step of a new section, so nobody misses the move from the bug to the
   fix. Say in the intro what changed: "same moment, new code".
 
@@ -196,6 +196,12 @@ Walkthroughs have no guess cards or other quiz widgets: they distract from the p
 belong to the presenter, and the hidden explanation (E) gives them the moment to ask.
 
 ## Code
+
+**How much code goes on the page.** At most one or two code blocks per section, each 15 lines or
+fewer. When a program changes, show only the changed lines, highlighted, with a one-sentence note
+on each (`<span class="hl" data-note=…>`). Full files live in `code/`. Members run larger
+programs and read their output; they read only the excerpt the idea needs. An idea gets one
+walkthrough in one course; later courses refer back to it instead of repeating it.
 
 Each course keeps its examples in `code/`. All courses share one image, `dit-course`, built from
 `docker/Dockerfile`; add a course's tools there rather than asking students to `apt-get` them.

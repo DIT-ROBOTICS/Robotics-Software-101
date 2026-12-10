@@ -1,16 +1,17 @@
 /* walk.css: the look of every DIT walkthrough page. walk.js builds the header and footer;
    the page gives <main> its own columns and panels.
-   Same identity as worksheet.css: navy ink, one teal signal colour for "look here".
+   Same identity as worksheet.css: navy ink, one violet signal colour for "look here".
    On a wide screen a walkthrough fills the window like an app (good on a projector).
    Below 900px the panels stack and the page scrolls; the header stays on top. */
 :root {
-  --bg: #f3f5f8; --panel: #fff; --ink: #0d1b2a; --ink-2: #1c2e44; --muted: #5a6779; --line: #d9dfe7; --soft: #e8ecf1;
-  --sig: #00a896; --sig-ink: #00695e; --sig-t: #dcf5f1; --sig-hl: #9eeadf; --sig-bright: #3ee0cc;
+  --bg: #f6f4fb; --panel: #fff; --ink: #0d1b2a; --ink-2: #1c2e44; --muted: #5a6779; --line: #dddae8; --soft: #ece9f4;
+  --rail: #1c1740;  /* the rail and the walkthrough header: navy leaning to violet */
+  --sig: #7c3aed; --sig-ink: #5b21b6; --sig-t: #efe8fd; --sig-hl: #d6c4fb; --sig-bright: #c9b3ff;
   --ok: #1e8e4f; --ok-t: #e4f4ea; --bad: #c2352b; --bad-t: #fdebe8;
   --a: #2266d3;    --a-t: #e3edfb;
   --b: #c4561c;    --b-t: #fde8da;
   --exec: #3d4a5c; --exec-t: #e6e9ee;
-  --mw: #7b3fe4;   --mw-t: #efe7fd;
+  --mw: #00897b;   --mw-t: #dcf3f0;
   --os: #6b6f76;   --os-t: #ecedef;
   --hw: #8a6500;   --hw-t: #f6edd0;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
@@ -31,7 +32,7 @@ code, .mono { font-family: var(--mono); }
 b { font-weight: 700; }
 
 /* ---------- header: navy, like the rail of a worksheet ---------- */
-body.walk > header { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .55rem 1.1rem .5rem; background: var(--ink); color: #fff; }
+body.walk > header { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .55rem 1.1rem .5rem; background: var(--rail); color: #fff; }
 header .back { font: .72rem var(--mono); text-transform: uppercase; letter-spacing: .1em; color: #b9c5d3; text-decoration: none; white-space: nowrap;
                border: 1px solid rgba(255,255,255,.25); border-radius: 4px; padding: .3rem .55rem; }
 header .back:hover { color: #fff; border-color: #fff; }
@@ -51,7 +52,7 @@ header nav button#explain { font-weight: 500; color: #cfd8e3; }
 header nav button.langswitch { font-weight: 600; color: #cfd8e3; }
 header nav button#explain[aria-pressed="true"] { background: #fff; border-color: #fff; color: var(--ink); font-weight: 700; }
 /* one segment per step; a wider gap where a new section starts; click a segment to jump */
-.progress { display: flex; gap: 3px; background: var(--ink); padding: 0 1.1rem .55rem; flex: none; }
+.progress { display: flex; gap: 3px; background: var(--rail); padding: 0 1.1rem .55rem; flex: none; }
 .progress i { flex: 1; height: 5px; border-radius: 2px; background: rgba(255,255,255,.2); cursor: pointer; transition: background .2s; }
 .progress i:hover { background: rgba(255,255,255,.45); }
 .progress i.done { background: var(--sig); }
@@ -59,7 +60,7 @@ header nav button#explain[aria-pressed="true"] { background: #fff; border-color:
 .progress i.sec { margin-left: 9px; }
 
 /* ---------- sections: what kind of part of the story this is ----------
-   before (the normal run, before the bug shows up): teal · bug: red · fix: green · recap: navy. walk.js sets the k-* classes from PARTS,
+   before (the normal run, before the bug shows up): violet · bug: red · fix: green · recap: navy. walk.js sets the k-* classes from PARTS,
    and body[data-kind] so a page can colour its own panels too. */
 .progress i.k-before { --kc: var(--sig); } .progress i.k-bug { --kc: #ff7a6e; }
 .progress i.k-fix { --kc: #5fd38d; } .progress i.k-recap { --kc: #9fb0c2; }
@@ -146,7 +147,7 @@ body.walk > main { flex: 1; display: grid; gap: 1.1rem; padding: .8rem 1.1rem; m
 .term .ln { display: grid; grid-template-columns: 3.2rem 1fr; }
 .term .t { color: #7f90a4; }
 .term .a { color: #8ab8ff; } .term .b { color: #ffab78; } .term .ok { color: var(--sig-bright); font-weight: 700; } .term .m { color: #9fb0c2; font-style: italic; }
-.term .ln.fresh { background: rgba(62,224,204,.13); box-shadow: -.75rem 0 0 rgba(62,224,204,.13), inset 0 0 0 0 transparent; }
+.term .ln.fresh { background: rgba(201,179,255,.13); box-shadow: -.75rem 0 0 rgba(201,179,255,.13), inset 0 0 0 0 transparent; }
 
 /* ---------- footer: the call line and the explanation ---------- */
 body.walk > footer { background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(13,27,42,.06); padding: .7rem 1.1rem .9rem; display: grid; gap: .5rem; min-height: 9rem; flex: none; max-height: 40vh; overflow-y: auto; }

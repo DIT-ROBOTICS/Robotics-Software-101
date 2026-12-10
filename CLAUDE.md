@@ -17,7 +17,7 @@ Course materials for the DIT robotics club. Read `README.md` (format and teachin
   bug to the fix is impossible to miss. The first section is "before the bug shows up", never
   "it works": the bug is already in the code.
 - The OS course is the model for **how we teach, not how the pages look**. The look is our own
-  (navy, one teal signal colour, a left rail; see "The look" in README.md). Do not drift back
+  (navy ink, one violet signal colour on lilac paper, a left rail; see "The look" in README.md). Do not drift back
   towards the OS site's look: no cream paper, yellow marker or thick black rules. Keep it calm:
   dark fills only for the rail, the walkthrough header and terminals.
 - No guess cards ("Your guess") or other quiz widgets in walkthroughs; the user finds them

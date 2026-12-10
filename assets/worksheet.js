@@ -37,13 +37,13 @@
     const rows = parts.map(({ h, subs }) => {
       const c = h.cloneNode(true); const sm = c.querySelector('small'); if (sm) sm.remove();
       const kick = h.querySelector('small') ? h.querySelector('small').textContent : '';
-      const m = /Part\s+(\d+)/i.exec(kick);
+      const m = /(?:Part|Course)\s+(\d+)/i.exec(kick);
       const no = m ? m[1].padStart(2, '0') : '–';
       const deeper = h.classList.contains('deeper');
       const sub = subs.length ? `<ol class="sub">${subs.map(s => `<li><a href="#${s.id}">${s.innerHTML.trim()}</a></li>`).join('')}</ol>` : '';
       return `<li class="${deeper ? 'deeper' : ''}"><a href="#${h.id}"><span class="mk">${no}</span><span>${c.innerHTML.trim()}</span><span class="tm">${deeper ? T2('Go deeper', '延伸') : ''}</span></a>${sub}</li>`;
     });
-    const home = nav.dataset.home ? `<a class="brand" href="${nav.dataset.home}"><b>DIT</b><span>Robotics<br>Software courses</span></a>` : '';
+    const home = nav.dataset.home ? `<a class="brand" href="${nav.dataset.home}"><b>DIT</b><span>Robotics<br><span lang="en">Robotics Software 101</span><span lang="zh-Hant">軟體加深加廣</span></span></a>` : '';
     const label = nav.dataset.label ? T2(nav.dataset.label, nav.dataset.labelZh || nav.dataset.label) : T2('Session map', '課程地圖');
     nav.innerHTML = `${home}<div class="mt">${label}</div><ol>${rows.join('')}</ol>`;
     document.body.classList.add('has-rail');

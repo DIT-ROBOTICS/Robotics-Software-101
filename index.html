@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- The course cards follow PLAN.md: the question is each course's through-line, the two lines at
+<!-- Series name (official): DIT Robotics · Robotics Software 101 / 軟體加深加廣.
+     Each course card has one recording row: <span class="yt soon"> until the video is up, then
+     <a class="yt" href="https://youtu.be/...">. One video per course.
+     The course cards follow PLAN.md: the question is each course's through-line, the two lines at
      the bottom are its "On our robot / Beyond our robot" row. Change them together. -->
-<title>DIT Software Courses</title>
+<title>DIT Robotics · Robotics Software 101</title>
 <script src="assets/lang.js"></script>
 <link rel="stylesheet" href="assets/worksheet.css">
 </head>
@@ -14,10 +17,13 @@
 
 <div class="masthead">
   <div>
-    <div class="kicker"><span lang="en">DIT Robotics · Software team</span><span lang="zh-Hant">DIT Robotics · 軟體組</span></div>
-    <h1><span lang="en">Software courses</span><span lang="zh-Hant">軟體課程</span></h1>
-    <p class="lead" lang="en">Eight introductory courses and one debug clinic. Each course is one live session of about 4 hours with one worksheet. Together they give you a map of the whole robot software stack: where each piece sits, what it assumes, and how it breaks. Every course starts from what our robots really do, then goes beyond them to the robotics knowledge behind it.</p>
-    <p class="lead" lang="zh-Hant">八堂入門課，加一場除錯工作坊。每堂課是一次約 4 小時的現場課程，配一份學習單。全部上完，你會有一張整個機器人軟體架構的地圖：每一塊在哪裡、它假設了什麼、它會怎麼壞掉。每堂課都從我們的機器人實際在做的事開始，再延伸到背後更廣的機器人知識。</p>
+    <h1><span class="series">DIT Robotics</span><span lang="en">Robotics Software 101</span><span lang="zh-Hant">軟體加深加廣</span></h1>
+    <p class="alias"><span lang="en">軟體加深加廣</span><span lang="zh-Hant">English name: Robotics Software 101</span></p>
+    <a class="tour" href="tour.html"><span lang="en">Take the tour: what you will learn, course by course →</span><span lang="zh-Hant">課程導覽：每堂課你會學到什麼 →</span></a>
+    <p class="lead" lang="en">Seven introductory courses, plus extended pages for self-study. Each course is one live session of about 4 hours with one worksheet. Together they give you a map of the whole robot software stack: where each piece sits, what it assumes, and how it breaks. Every course starts from what our robots really do, then goes beyond them to the robotics knowledge behind it.</p>
+    <p class="lead" lang="zh-Hant">七堂入門課，加上自學用的延伸頁面。每堂課是一次約 4 小時的現場課程，配一份學習單。全部上完，你會有一張整個機器人軟體架構的地圖：每一塊在哪裡、它假設了什麼、它會怎麼壞掉。每堂課都從我們的機器人實際在做的事開始，再延伸到背後更廣的機器人知識。</p>
+    <p class="howto" lang="en"><b>When.</b> Evening sessions, 18:30–22:30, from 28 Dec to 18 Feb: see the <a href="schedule.html">schedule</a>.</p>
+    <p class="howto" lang="zh-Hant"><b>時間。</b>晚上的課，18:30–22:30，從 12/28 到 2/18：見<a href="schedule.html">課程時間表</a>。</p>
     <p class="howto" lang="en"><b>How the worksheets work.</b> Each one opens with a puzzle: something goes wrong, you guess why, and the session explains it. The numbered Parts are what we do together. Boxes and Parts marked <b>Go deeper</b> are for after the session. Step-by-step walkthroughs open from the worksheet; use ← → and press E for the explanation. Every page has a <b>中文</b> button, or press L.</p>
     <p class="howto" lang="zh-Hant"><b>學習單怎麼用。</b>每份都從一個謎題開始：某件事出錯了，你先猜原因，課程再解釋它。有編號的部分是課堂上一起做的。標成<b>延伸</b>的方塊和部分是課後看的。逐步解說從學習單開啟，用 ← → 前後移動，按 E 看說明。每一頁都有 <b>English</b> 按鈕可以切換語言，也可以按 L。</p>
   </div>
@@ -25,16 +31,16 @@
 
 <nav class="map" aria-label="On this page" data-label="On this page" data-label-zh="這一頁" data-home="index.html"></nav>
 
-<h2 id="courses"><small><span lang="en">Courses</span><span lang="zh-Hant">課程</span></small><span lang="en">Eight courses</span><span lang="zh-Hant">八堂課</span></h2>
+<h2 id="courses"><small><span lang="en">Courses</span><span lang="zh-Hant">課程</span></small><span lang="en">Seven courses</span><span lang="zh-Hant">七堂課</span></h2>
 <div class="cgrid">
   <div class="ccard ready">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
 <rect x="20" y="14" width="74" height="22" rx="4" fill="#fff" stroke="#3d4a5c"/><text x="57" y="29" font-size="10" text-anchor="middle" fill="#0d1b2a">PID 1</text>
 <rect x="120" y="14" width="80" height="22" rx="4" fill="#fff" stroke="#c2352b" stroke-dasharray="4 3"/><text x="160" y="29" font-size="10" text-anchor="middle" fill="#c2352b">launch ✕</text>
-<path d="M57 36 V82 H118 M57 59 H118" fill="none" stroke="#00a896" stroke-width="1.8"/>
+<path d="M57 36 V82 H118 M57 59 H118" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
 <path d="M160 36 V48" stroke="#c3ccd8" stroke-dasharray="3 3"/>
-<rect x="120" y="48" width="70" height="20" rx="4" fill="#dcf5f1" stroke="#00a896"/><text x="155" y="62" font-size="9.5" text-anchor="middle" fill="#0d1b2a">driver</text>
-<rect x="120" y="72" width="70" height="20" rx="4" fill="#dcf5f1" stroke="#00a896"/><text x="155" y="86" font-size="9.5" text-anchor="middle" fill="#0d1b2a">monitor</text>
+<rect x="120" y="48" width="70" height="20" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="155" y="62" font-size="9.5" text-anchor="middle" fill="#0d1b2a">driver</text>
+<rect x="120" y="72" width="70" height="20" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="155" y="86" font-size="9.5" text-anchor="middle" fill="#0d1b2a">monitor</text>
 <path d="M226 25 l12 0 -6 10 10 0 -16 20 5 -14 -9 0 z" fill="#8a6500"/>
 <text x="250" y="45" font-size="10" fill="#3d4a5c">SIGTERM</text></svg>
     <div class="cno"><span lang="en">Course 01 · OS‑1: Files and Processes</span><span lang="zh-Hant">第 1 堂 · OS‑1：檔案與 process</span></div>
@@ -42,129 +48,161 @@
     <p class="q" lang="en">What happens between <code>ros2 launch</code> and the moment you try to stop it?</p><p class="q" lang="zh-Hant">從 <code>ros2 launch</code> 到你想把它停掉的那一刻，中間發生了什麼？</p>
     <p lang="en">Every node is a Linux process. Find out why a launch can leave its nodes running, why your work dies when SSH drops, and how permissions and shared libraries decide what a node may open and load.</p><p lang="zh-Hant">每個 node 都是一個 Linux process。你會知道為什麼 launch 可能讓它的 node 繼續跑、為什麼 SSH 一斷你的程式就死掉，以及權限和共享函式庫怎麼決定 node 能開什麼、能載入什麼。</p>
     <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">a launch that won't stop, a test run lost when SSH drops, a serial port you may not open, a container that takes 10&nbsp;s to stop</span><span lang="zh-Hant">停不下來的 launch、SSH 一斷就沒了的測試、沒權限開的序列埠、要等 10 秒才停的容器</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">any Linux system: servers, phones, cars</span><span lang="zh-Hant">任何 Linux 系統：伺服器、手機、車</span></span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
     <div class="st"><a href="os-1/index.html"><span lang="en">Open the worksheet →</span><span lang="zh-Hant">打開學習單 →</span></a> · <span lang="en">draft</span><span lang="zh-Hant">草稿</span></div>
   </div>
   <div class="ccard">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
-<rect x="22" y="26" width="48" height="48" rx="4" fill="#0d1b2a"/><rect x="34" y="38" width="24" height="24" rx="2" fill="#00a896"/>
-<path d="M32 20 V26 M32 74 V80" stroke="#3d4a5c" stroke-width="2"/><path d="M42 20 V26 M42 74 V80" stroke="#3d4a5c" stroke-width="2"/><path d="M52 20 V26 M52 74 V80" stroke="#3d4a5c" stroke-width="2"/><path d="M62 20 V26 M62 74 V80" stroke="#3d4a5c" stroke-width="2"/><path d="M16 36 H22 M70 36 H76" stroke="#3d4a5c" stroke-width="2"/><path d="M16 46 H22 M70 46 H76" stroke="#3d4a5c" stroke-width="2"/><path d="M16 56 H22 M70 56 H76" stroke="#3d4a5c" stroke-width="2"/><path d="M16 66 H22 M70 66 H76" stroke="#3d4a5c" stroke-width="2"/>
-<rect x="96" y="14" width="30" height="14" rx="2" fill="#00a896"/><rect x="96" y="32" width="66" height="14" rx="2" fill="#dcf5f1" stroke="#00a896"/>
-<rect x="96" y="50" width="122" height="14" rx="2" fill="#fff" stroke="#3d4a5c"/><rect x="96" y="68" width="186" height="14" rx="2" fill="#c3ccd8"/>
-<g font-size="9" fill="#0d1b2a"><text x="132" y="25">reg</text><text x="168" y="43">cache</text><text x="224" y="61">RAM</text><text x="250" y="79" text-anchor="end">SSD</text></g></svg>
+<rect x="14" y="14" width="80" height="26" rx="4" fill="#e3edfb" stroke="#2266d3"/><text x="54" y="31" font-size="10" text-anchor="middle" fill="#2266d3">thread A</text>
+<rect x="14" y="60" width="80" height="26" rx="4" fill="#fde8da" stroke="#c4561c"/><text x="54" y="77" font-size="10" text-anchor="middle" fill="#c4561c">thread B</text>
+<path d="M94 27 C112 27 112 44 128 46" fill="none" stroke="#2266d3" stroke-width="2"/><path d="M94 73 C112 73 112 56 128 54" fill="none" stroke="#c4561c" stroke-width="2"/>
+<text x="111" y="22" font-size="8" fill="#2266d3">++</text><text x="111" y="88" font-size="8" fill="#c4561c">++</text>
+<rect x="130" y="34" width="70" height="32" rx="4" fill="#0d1b2a"/><text x="165" y="54" font-size="11" text-anchor="middle" fill="#c9b3ff">count_</text>
+<path d="M200 50 H214" stroke="#3d4a5c" stroke-width="2"/>
+<text x="218" y="42" font-size="9" fill="#5a6779">expected</text><text x="218" y="54" font-size="11" fill="#0d1b2a">200000</text>
+<text x="218" y="72" font-size="9" fill="#5a6779">got</text><text x="236" y="72" font-size="11" fill="#c2352b">121097</text></svg>
     <div class="cno"><span lang="en">Course 02 · OS‑2: Memory, Concurrency and Devices</span><span lang="zh-Hant">第 2 堂 · OS‑2：記憶體、並行與裝置</span></div>
-    <h3><span lang="en">Below the Node: a Deep Dive into Memory, Threads and Devices</span><span lang="zh-Hant">node 之下：深入記憶體、執行緒與裝置</span></h3>
+    <h3><a href="os-2/index.html"><span lang="en">Below the Node: a Deep Dive into Memory, Threads and Devices</span><span lang="zh-Hant">node 之下：深入記憶體、執行緒與裝置</span></a></h3>
     <p class="q" lang="en">What is the computer really doing while your node runs?</p><p class="q" lang="zh-Hant">你的 node 在跑的時候，電腦到底在做什麼？</p>
-    <p lang="en">From registers and cache to RAM and the SSD; threads, the scheduler and executors; why a counter shared by two callbacks comes out wrong; and how bytes travel from a serial port into a node.</p><p lang="zh-Hant">從暫存器、快取到 RAM 和 SSD；執行緒、排程器和 executor；為什麼兩個 callback 共用的計數器會算錯；以及位元組怎麼從序列埠一路進到 node。</p>
-    <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">executors, firmware, the robot computer and its GPU</span><span lang="zh-Hant">executor、韌體、機器人電腦和它的 GPU</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">how any computer works, from a microcontroller to a data centre</span><span lang="zh-Hant">任何電腦怎麼運作，從微控制器到資料中心</span></span></div>
-    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
+    <p lang="en">Virtual memory; threads and how the scheduler takes turns; executors and callback groups; why a counter shared by two callbacks comes out wrong; and how bytes travel from a serial port into a node.</p><p lang="zh-Hant">虛擬記憶體；執行緒，以及排程器怎麼輪流分配；executor 和 callback group；為什麼兩個 callback 共用的計數器會算錯；以及位元組怎麼從序列埠一路進到 node。</p>
+    <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">executors, threads and firmware: why a callback is late or a count is wrong</span><span lang="zh-Hant">executor、執行緒和韌體：為什麼 callback 會遲到、數字會算錯</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">how any computer works, from a microcontroller to a data centre</span><span lang="zh-Hant">任何電腦怎麼運作，從微控制器到資料中心</span></span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
+    <div class="st"><a href="os-2/index.html"><span lang="en">Open the worksheet →</span><span lang="zh-Hant">打開學習單 →</span></a> · <span lang="en">draft</span><span lang="zh-Hant">草稿</span></div>
   </div>
   <div class="ccard">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
-<rect x="16" y="22" width="88" height="58" rx="6" fill="#fff" stroke="#3d4a5c"/><rect x="26" y="34" width="68" height="36" rx="4" fill="#dcf5f1" stroke="#00a896" stroke-dasharray="4 3"/>
-<circle cx="60" cy="52" r="9" fill="#00a896"/><text x="60" y="92" font-size="9" text-anchor="middle" fill="#3d4a5c">container</text>
+<rect x="16" y="22" width="88" height="58" rx="6" fill="#fff" stroke="#3d4a5c"/><rect x="26" y="34" width="68" height="36" rx="4" fill="#efe8fd" stroke="#7c3aed" stroke-dasharray="4 3"/>
+<circle cx="60" cy="52" r="9" fill="#7c3aed"/><text x="60" y="92" font-size="9" text-anchor="middle" fill="#3d4a5c">container</text>
 <rect x="196" y="22" width="88" height="58" rx="6" fill="#fff" stroke="#3d4a5c"/><circle cx="240" cy="51" r="9" fill="#0d1b2a"/>
 <path d="M104 51 H196" stroke="#c3ccd8" stroke-width="2" stroke-dasharray="2 5"/>
-<rect x="124" y="45" width="14" height="12" rx="2" fill="#00a896"/><rect x="150" y="45" width="14" height="12" rx="2" fill="#00a896" opacity=".6"/><rect x="176" y="45" width="10" height="12" rx="2" fill="#c2352b" opacity=".8"/>
+<rect x="124" y="45" width="14" height="12" rx="2" fill="#7c3aed"/><rect x="150" y="45" width="14" height="12" rx="2" fill="#7c3aed" opacity=".6"/><rect x="176" y="45" width="10" height="12" rx="2" fill="#c2352b" opacity=".8"/>
 <path d="M140 22 q10 -10 20 0 M145 27 q5 -5 10 0" fill="none" stroke="#3d4a5c" stroke-width="1.6"/></svg>
     <div class="cno"><span lang="en">Course 03 · Networking &amp; Virtualization</span><span lang="zh-Hant">第 3 堂 · 網路與虛擬化</span></div>
-    <h3><span lang="en">Where Did My Message Go? Networks, DDS and Containers</span><span lang="zh-Hant">我的 message 去哪了？網路、DDS 與容器</span></h3>
+    <h3><a href="networking/index.html"><span lang="en">Where Did My Message Go? Networks, DDS and Containers</span><span lang="zh-Hant">我的 message 去哪了？網路、DDS 與容器</span></a></h3>
     <p class="q" lang="en">How does a message get from one node to another, and what can stop it on the way?</p><p class="q" lang="zh-Hant">message 怎麼從一個 node 到另一個 node？路上有什麼會擋住它？</p>
     <p lang="en">Network layers, UDP and multicast, how DDS discovery and QoS work, then containers vs virtual machines and Docker networks. Why a topic you can see may still deliver nothing.</p><p lang="zh-Hant">網路分層、UDP 和 multicast、DDS 的 discovery 和 QoS 怎麼運作，接著是容器與虛擬機、Docker 網路。為什麼看得到的 topic 還是可能什麼都收不到。</p>
     <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">robots, laptops and containers talking over Wi‑Fi</span><span lang="zh-Hant">機器人、筆電和容器透過 Wi‑Fi 溝通</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">the internet's layers; containers and VMs in industry</span><span lang="zh-Hant">網際網路的分層；業界的容器和虛擬機</span></span></div>
-    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
+    <div class="st"><a href="networking/index.html"><span lang="en">Open the worksheet →</span><span lang="zh-Hant">打開學習單 →</span></a> · <span lang="en">draft</span><span lang="zh-Hant">草稿</span></div>
   </div>
   <div class="ccard">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
 <path d="M40 80 H140 V20 H40 Z" fill="none" stroke="#c3ccd8" stroke-width="2"/>
-<path d="M40 80 C80 82 130 84 145 78 C152 60 150 34 154 22 C120 14 70 12 52 18 C46 40 52 64 62 86" fill="none" stroke="#00a896" stroke-width="2"/>
-<ellipse cx="145" cy="78" rx="6" ry="4" fill="none" stroke="#00a896"/><ellipse cx="154" cy="22" rx="10" ry="6" fill="none" stroke="#00a896"/>
-<ellipse cx="52" cy="18" rx="14" ry="8" fill="none" stroke="#00a896"/><ellipse cx="62" cy="86" rx="18" ry="10" fill="#dcf5f1" fill-opacity=".6" stroke="#00a896"/>
+<path d="M40 80 C80 82 130 84 145 78 C152 60 150 34 154 22 C120 14 70 12 52 18 C46 40 52 64 62 86" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<ellipse cx="145" cy="78" rx="6" ry="4" fill="none" stroke="#7c3aed"/><ellipse cx="154" cy="22" rx="10" ry="6" fill="none" stroke="#7c3aed"/>
+<ellipse cx="52" cy="18" rx="14" ry="8" fill="none" stroke="#7c3aed"/><ellipse cx="62" cy="86" rx="18" ry="10" fill="#efe8fd" fill-opacity=".6" stroke="#7c3aed"/>
 <circle cx="40" cy="80" r="3.5" fill="#0d1b2a"/>
-<g font-size="9.5" fill="#3d4a5c"><text x="186" y="40">— true path</text><text x="186" y="56" fill="#00a896">— odometry</text><text x="186" y="72">◯ uncertainty</text></g></svg>
+<g font-size="9.5" fill="#3d4a5c"><text x="186" y="40">— true path</text><text x="186" y="56" fill="#7c3aed">— odometry</text><text x="186" y="72">◯ uncertainty</text></g></svg>
     <div class="cno"><span lang="en">Course 04 · State Estimation</span><span lang="zh-Hant">第 4 堂 · 狀態估測</span></div>
-    <h3><span lang="en">Stochastic Self‑Localization: Where Am I, Probably?</span><span lang="zh-Hant">隨機的自我定位：我「大概」在哪？</span></h3>
+    <h3><a href="state-estimation/index.html"><span lang="en">Stochastic Self‑Localization: Where Am I, Probably?</span><span lang="zh-Hant">隨機的自我定位：我「大概」在哪？</span></a></h3>
     <p class="q" lang="en">Where is the robot, and how wrong is that answer?</p><p class="q" lang="zh-Hant">機器人在哪裡？這個答案錯了多少？</p>
     <p lang="en">Frames and TF, odometry and why it drifts, uncertainty and the Kalman filter, and absolute fixes from beacons and camera markers. Every sensor is wrong in its own way; combining them is better.</p><p lang="zh-Hant">座標系和 TF、odometry 和它為什麼會飄、不確定性和 Kalman filter，以及從信標和相機標記得到的絕對定位。每個感測器都有自己的錯法；把它們合起來會更好。</p>
     <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">localization: beacons, odometry, IMU, cameras</span><span lang="zh-Hant">定位：信標、odometry、IMU、相機</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">GPS, SLAM, self-driving perception</span><span lang="zh-Hant">GPS、SLAM、自駕車感知</span></span></div>
-    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
-  </div>
-  <div class="ccard">
-    <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
-<path d="M24 86 H284 M24 86 V12" stroke="#c3ccd8" stroke-width="1.5"/>
-<path d="M24 34 H284" stroke="#0d1b2a" stroke-width="1.5" stroke-dasharray="6 4"/><text x="282" y="48" font-size="9.5" text-anchor="end" fill="#0d1b2a">setpoint</text>
-<path d="M24 86 C60 86 62 18 92 20 C116 22 112 44 136 40 C156 37 160 31 180 33 C210 35 230 34 284 34" fill="none" stroke="#00a896" stroke-width="2.4"/>
-<path d="M24 86 C70 86 50 6 84 10 C110 14 96 64 124 60 C150 56 140 12 170 16 C196 20 190 52 214 50 C240 48 236 22 262 24" fill="none" stroke="#c2352b" stroke-width="1.4" opacity=".55"/>
-<text x="30" y="98" font-size="9" fill="#3d4a5c">time →</text></svg>
-    <div class="cno"><span lang="en">Course 05 · Control Systems</span><span lang="zh-Hant">第 5 堂 · 控制系統</span></div>
-    <h3><span lang="en">Closing the Loop: Feedback Against a World That Pushes Back</span><span lang="zh-Hant">閉迴路：用回授對抗會反推的世界</span></h3>
-    <p class="q" lang="en">How does a wanted motion become motor commands, and stay right while the world pushes back?</p><p class="q" lang="zh-Hant">想要的動作怎麼變成馬達指令？外界干擾時怎麼維持正確？</p>
-    <p lang="en">Feedback and PID, control loops in discrete time and why a late loop shakes, kinematics for a robot base and a two-joint arm (and what IK solvers do for you), and following a path.</p><p lang="zh-Hant">回授和 PID、離散時間的控制迴圈以及遲到的迴圈為什麼會抖、機器人底盤和兩軸手臂的運動學（以及 IK solver 能幫你做什麼），還有路徑追蹤。</p>
-    <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">navigation's controllers, motor loops in firmware, mechanisms</span><span lang="zh-Hant">導航的 controller、韌體的馬達迴圈、機構</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">arms, drones, cars: feedback and kinematics everywhere</span><span lang="zh-Hant">手臂、無人機、車：到處都是回授和運動學</span></span></div>
-    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
+    <div class="st"><a href="state-estimation/index.html"><span lang="en">Open the worksheet →</span><span lang="zh-Hant">打開學習單 →</span></a> · <span lang="en">draft</span><span lang="zh-Hant">草稿</span></div>
   </div>
   <div class="ccard">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
 <rect x="136" y="8" width="28" height="22" rx="4" fill="#0d1b2a"/><text x="150" y="23" font-size="12" text-anchor="middle" fill="#fff">?</text>
 <path d="M150 30 V40 H80 V48 M150 40 H220 V48" fill="none" stroke="#3d4a5c" stroke-width="1.5"/>
 <rect x="66" y="48" width="28" height="22" rx="4" fill="#fff" stroke="#3d4a5c"/><text x="80" y="63" font-size="12" text-anchor="middle" fill="#0d1b2a">→</text>
-<rect x="196" y="48" width="48" height="22" rx="4" fill="#dcf5f1" stroke="#00a896"/><text x="220" y="63" font-size="9" text-anchor="middle" fill="#0d1b2a">retreat</text>
+<rect x="196" y="48" width="48" height="22" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="220" y="63" font-size="9" text-anchor="middle" fill="#0d1b2a">retreat</text>
 <path d="M80 70 V76 H34 V82 M80 76 H126 V82" fill="none" stroke="#3d4a5c" stroke-width="1.5"/>
-<rect x="10" y="82" width="48" height="16" rx="3" fill="#dcf5f1" stroke="#00a896"/><text x="34" y="94" font-size="8.5" text-anchor="middle" fill="#0d1b2a">go to</text>
+<rect x="10" y="82" width="48" height="16" rx="3" fill="#efe8fd" stroke="#7c3aed"/><text x="34" y="94" font-size="8.5" text-anchor="middle" fill="#0d1b2a">go to</text>
 <rect x="102" y="82" width="48" height="16" rx="3" fill="#fff" stroke="#c2352b"/><text x="126" y="94" font-size="8.5" text-anchor="middle" fill="#c2352b">grab ✕</text>
 <text x="252" y="20" font-size="9" fill="#3d4a5c">100 s</text><circle cx="270" cy="34" r="9" fill="none" stroke="#3d4a5c"/><path d="M270 34 V27 M270 34 L275 37" stroke="#3d4a5c"/></svg>
-    <div class="cno"><span lang="en">Course 06 · Decision-Making and Planning</span><span lang="zh-Hant">第 6 堂 · 決策與規劃</span></div>
-    <h3><span lang="en">From Goal to Path: Search, Behavior Trees and Strategy</span><span lang="zh-Hant">從目標到路徑：搜尋、行為樹與策略</span></h3>
-    <p class="q" lang="en">In a 100-second match, what should the robot do next, where should it go, and what if that fails?</p><p class="q" lang="zh-Hant">一場 100 秒的比賽，機器人下一步該做什麼、該去哪裡、失敗了怎麼辦？</p>
-    <p lang="en">State machines and behavior trees, stateless vs stateful code, ROS 2 actions and checking that they really worked, choosing tasks by score, and path planning from BFS to A*.</p><p lang="zh-Hant">狀態機和 behavior tree、stateless 與 stateful 的程式、ROS 2 action 以及確認它真的成功、依分數選擇任務，還有從 BFS 到 A* 的路徑規劃。</p>
-    <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">the match strategy; navigation's planner</span><span lang="zh-Hant">比賽策略；導航的 planner</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">task allocation in warehouses; planning in games and logistics</span><span lang="zh-Hant">倉儲的任務分配；遊戲和物流的規劃</span></span></div>
+    <div class="cno"><span lang="en">Course 05 · Decision-Making, Planning and Control</span><span lang="zh-Hant">第 5 堂 · 決策、規劃與控制</span></div>
+    <h3><span lang="en">From Goal to Motion: Strategy, Behavior Trees and Control</span><span lang="zh-Hant">從目標到動作：策略、行為樹與控制</span></h3>
+    <p class="q" lang="en">In a 100-second match, what should the robot do next, where should it go, how does it get there, and what if that fails?</p><p class="q" lang="zh-Hant">一場 100 秒的比賽，機器人下一步該做什麼、該去哪裡、怎麼過去、失敗了怎麼辦？</p>
+    <p lang="en">State machines and behavior trees, ROS 2 actions and checking that they really worked, choosing tasks by score, and path planning with A*. Then down to the wheels: following a path, the PI loop in our firmware, why a late loop shakes, and what cars and drones do beyond that.</p><p lang="zh-Hant">狀態機和 behavior tree、ROS 2 action 以及確認它真的成功、依分數選擇任務，還有用 A* 規劃路徑。接著一路往下到輪子：跟著路徑走、我們韌體裡的 PI 迴圈、為什麼遲到的迴圈會抖，以及汽車和無人機在這之上還做了什麼。</p>
+    <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">the match strategy; navigation's planner and controller; the firmware's wheel loop</span><span lang="zh-Hant">比賽策略；導航的 planner 和 controller；韌體的輪子迴圈</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">task allocation in warehouses; planning in logistics; feedback in cars and drones</span><span lang="zh-Hant">倉儲的任務分配；物流的規劃；汽車和無人機的回授控制</span></span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
     <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
   </div>
   <div class="ccard">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
 <rect x="16" y="12" width="110" height="78" rx="4" fill="#c3ccd8"/><circle cx="60" cy="56" r="16" fill="#8a6500" opacity=".75"/><rect x="88" y="34" width="22" height="30" rx="2" fill="#3d4a5c" opacity=".5"/>
-<rect x="40" y="36" width="40" height="40" fill="none" stroke="#00a896" stroke-width="2"/><rect x="40" y="27" width="40" height="10" fill="#00a896"/><text x="42" y="35" font-size="7.5" fill="#fff">0.93</text>
-<path d="M160 26 L210 20" stroke="#c3ccd8"/><path d="M160 26 L210 40" stroke="#c3ccd8"/><path d="M160 26 L210 60" stroke="#c3ccd8"/><path d="M160 26 L210 80" stroke="#c3ccd8"/><path d="M160 50 L210 20" stroke="#c3ccd8"/><path d="M160 50 L210 40" stroke="#c3ccd8"/><path d="M160 50 L210 60" stroke="#c3ccd8"/><path d="M160 50 L210 80" stroke="#c3ccd8"/><path d="M160 74 L210 20" stroke="#c3ccd8"/><path d="M160 74 L210 40" stroke="#c3ccd8"/><path d="M160 74 L210 60" stroke="#c3ccd8"/><path d="M160 74 L210 80" stroke="#c3ccd8"/><path d="M210 20 L260 36" stroke="#c3ccd8"/><path d="M210 20 L260 64" stroke="#c3ccd8"/><path d="M210 40 L260 36" stroke="#c3ccd8"/><path d="M210 40 L260 64" stroke="#c3ccd8"/><path d="M210 60 L260 36" stroke="#c3ccd8"/><path d="M210 60 L260 64" stroke="#c3ccd8"/><path d="M210 80 L260 36" stroke="#c3ccd8"/><path d="M210 80 L260 64" stroke="#c3ccd8"/><circle cx="160" cy="26" r="6" fill="#0d1b2a"/><circle cx="160" cy="50" r="6" fill="#0d1b2a"/><circle cx="160" cy="74" r="6" fill="#0d1b2a"/><circle cx="210" cy="20" r="6" fill="#00a896"/><circle cx="210" cy="40" r="6" fill="#00a896"/><circle cx="210" cy="60" r="6" fill="#00a896"/><circle cx="210" cy="80" r="6" fill="#00a896"/><circle cx="260" cy="36" r="6" fill="#0d1b2a"/><circle cx="260" cy="64" r="6" fill="#0d1b2a"/></svg>
-    <div class="cno"><span lang="en">Course 07 · Machine Learning with Robotics</span><span lang="zh-Hant">第 7 堂 · 機器學習與機器人</span></div>
+<rect x="40" y="36" width="40" height="40" fill="none" stroke="#7c3aed" stroke-width="2"/><rect x="40" y="27" width="40" height="10" fill="#7c3aed"/><text x="42" y="35" font-size="7.5" fill="#fff">0.93</text>
+<path d="M160 26 L210 20" stroke="#c3ccd8"/><path d="M160 26 L210 40" stroke="#c3ccd8"/><path d="M160 26 L210 60" stroke="#c3ccd8"/><path d="M160 26 L210 80" stroke="#c3ccd8"/><path d="M160 50 L210 20" stroke="#c3ccd8"/><path d="M160 50 L210 40" stroke="#c3ccd8"/><path d="M160 50 L210 60" stroke="#c3ccd8"/><path d="M160 50 L210 80" stroke="#c3ccd8"/><path d="M160 74 L210 20" stroke="#c3ccd8"/><path d="M160 74 L210 40" stroke="#c3ccd8"/><path d="M160 74 L210 60" stroke="#c3ccd8"/><path d="M160 74 L210 80" stroke="#c3ccd8"/><path d="M210 20 L260 36" stroke="#c3ccd8"/><path d="M210 20 L260 64" stroke="#c3ccd8"/><path d="M210 40 L260 36" stroke="#c3ccd8"/><path d="M210 40 L260 64" stroke="#c3ccd8"/><path d="M210 60 L260 36" stroke="#c3ccd8"/><path d="M210 60 L260 64" stroke="#c3ccd8"/><path d="M210 80 L260 36" stroke="#c3ccd8"/><path d="M210 80 L260 64" stroke="#c3ccd8"/><circle cx="160" cy="26" r="6" fill="#0d1b2a"/><circle cx="160" cy="50" r="6" fill="#0d1b2a"/><circle cx="160" cy="74" r="6" fill="#0d1b2a"/><circle cx="210" cy="20" r="6" fill="#7c3aed"/><circle cx="210" cy="40" r="6" fill="#7c3aed"/><circle cx="210" cy="60" r="6" fill="#7c3aed"/><circle cx="210" cy="80" r="6" fill="#7c3aed"/><circle cx="260" cy="36" r="6" fill="#0d1b2a"/><circle cx="260" cy="64" r="6" fill="#0d1b2a"/></svg>
+    <div class="cno"><span lang="en">Course 06 · Machine Learning with Robotics</span><span lang="zh-Hant">第 6 堂 · 機器學習與機器人</span></div>
     <h3><span lang="en">Gradient Descent into Robotics</span><span lang="zh-Hant">沿梯度墜入機器人</span></h3>
     <p class="q" lang="en">How do pixels become something the robot can act on, in time to use it?</p><p class="q" lang="zh-Hant">像素怎麼變成機器人能用的東西，而且來得及用？</p>
     <p lang="en">Neural networks and the training loop, CNNs and object detection, deploying a model on the robot computer (latency, not just accuracy), and where robot learning is going: RL, diffusion policies, VLAs.</p><p lang="zh-Hant">神經網路和訓練流程、CNN 和物件偵測、把模型部署到機器人電腦上（重點是延遲，不只是準確率），以及機器人學習的走向：RL、diffusion policy、VLA。</p>
     <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">vision's detectors on the robot computer</span><span lang="zh-Hant">視覺組在機器人電腦上跑的偵測模型</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">modern deep learning and robot learning</span><span lang="zh-Hant">現代深度學習和機器人學習</span></span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
     <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
   </div>
   <div class="ccard">
-    <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace"><rect x="12" y="30" width="48" height="24" rx="4" fill="#dcf5f1" stroke="#00a896"/><text x="36" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">sense</text><path d="M60 42 H70" stroke="#3d4a5c" stroke-width="1.5"/><rect x="70" y="30" width="48" height="24" rx="4" fill="#fff" stroke="#3d4a5c"/><text x="94" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">estimate</text><path d="M118 42 H128" stroke="#3d4a5c" stroke-width="1.5"/><rect x="128" y="30" width="48" height="24" rx="4" fill="#dcf5f1" stroke="#00a896"/><text x="152" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">decide</text><path d="M176 42 H186" stroke="#3d4a5c" stroke-width="1.5"/><rect x="186" y="30" width="48" height="24" rx="4" fill="#fff" stroke="#3d4a5c"/><text x="210" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">control</text><path d="M234 42 H244" stroke="#3d4a5c" stroke-width="1.5"/><rect x="244" y="30" width="48" height="24" rx="4" fill="#dcf5f1" stroke="#00a896"/><text x="268" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">act</text>
+    <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace"><rect x="12" y="30" width="48" height="24" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="36" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">sense</text><path d="M60 42 H70" stroke="#3d4a5c" stroke-width="1.5"/><rect x="70" y="30" width="48" height="24" rx="4" fill="#fff" stroke="#3d4a5c"/><text x="94" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">estimate</text><path d="M118 42 H128" stroke="#3d4a5c" stroke-width="1.5"/><rect x="128" y="30" width="48" height="24" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="152" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">decide</text><path d="M176 42 H186" stroke="#3d4a5c" stroke-width="1.5"/><rect x="186" y="30" width="48" height="24" rx="4" fill="#fff" stroke="#3d4a5c"/><text x="210" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">control</text><path d="M234 42 H244" stroke="#3d4a5c" stroke-width="1.5"/><rect x="244" y="30" width="48" height="24" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="268" y="46" font-size="8.5" text-anchor="middle" fill="#0d1b2a">act</text>
 <path d="M266 54 V78 H36 V58" fill="none" stroke="#c3ccd8" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M32 62 L36 54 L40 62" fill="none" stroke="#c3ccd8" stroke-width="1.5"/>
 <text x="150" y="92" font-size="9" text-anchor="middle" fill="#3d4a5c">the world</text>
 <rect x="12" y="8" width="160" height="14" rx="2" fill="none" stroke="#c3ccd8" stroke-dasharray="3 3"/><text x="92" y="18" font-size="8" text-anchor="middle" fill="#3d4a5c">robot computer</text>
 <rect x="186" y="8" width="102" height="14" rx="2" fill="#0d1b2a"/><text x="237" y="18" font-size="8" text-anchor="middle" fill="#fff">MCU</text></svg>
-    <div class="cno"><span lang="en">Course 08 · A View from Above the Stack</span><span lang="zh-Hant">第 8 堂 · 俯瞰整座 stack</span></div>
+    <div class="cno"><span lang="en">Course 07 · A View from Above the Stack</span><span lang="zh-Hant">第 7 堂 · 俯瞰整座 stack</span></div>
     <h3><span lang="en">Robot Software Landscape</span><span lang="zh-Hant">機器人軟體全貌</span></h3>
     <p class="q" lang="en">How does every part fit together, on our robot and in industry?</p><p class="q" lang="zh-Hant">每一塊怎麼拼在一起，在我們的機器人上和在業界？</p>
     <p lang="en">Follow one action from the sensor to the motor and back. Sensors and actuators, the firmware boundary and safety, simulation and data, and how industry builds robots now. Best taken last.</p><p lang="zh-Hant">跟著一個動作從感測器走到馬達再回來。感測器和致動器、韌體的邊界和安全、模擬和資料，以及業界現在怎麼做機器人。最適合最後上。</p>
     <div class="sides"><b><span lang="en">Our robots</span><span lang="zh-Hant">我們的機器人</span></b><span><span lang="en">how our groups fit together</span><span lang="zh-Hant">我們各組怎麼拼在一起</span></span><b><span lang="en">Beyond</span><span lang="zh-Hant">延伸到</span></b><span><span lang="en">how industry's robots are built</span><span lang="zh-Hant">業界的機器人怎麼做的</span></span></div>
+    <span class="yt soon"><span lang="en">Recording · coming after the session</span><span lang="zh-Hant">錄影 · 課後上傳</span></span>
     <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
   </div>
 </div>
 
-<h2 id="clinic"><small><span lang="en">Workshop</span><span lang="zh-Hant">工作坊</span></small><span lang="en">Practice the method</span><span lang="zh-Hant">練習方法</span></h2>
+<h2 id="extended"><small><span lang="en">Extended reading</span><span lang="zh-Hant">延伸閱讀</span></small><span lang="en">For after the courses</span><span lang="zh-Hant">上完課之後</span></h2>
+<p lang="en">Self-study pages in the same format, with no live session. Each one says which course it follows. Read them in any order, a Part at a time.</p>
+<p lang="zh-Hant">同樣格式的自學頁面，沒有現場課程。每一頁都會寫它接在哪堂課之後。順序不限，一次讀一個部分就好。</p>
 <div class="cgrid">
+  <div class="ccard">
+    <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
+<g fill="none" stroke="#c3ccd8"><path d="M30 20 Q95 12 160 20"/><path d="M30 50 H160"/><path d="M30 80 Q95 88 160 80"/><path d="M30 20 Q24 50 30 80"/><path d="M95 16 V84"/><path d="M160 20 Q166 50 160 80"/></g>
+<g fill="#0d1b2a"><rect x="36" y="24" width="14" height="14"/><rect x="64" y="24" width="14" height="14"/><rect x="50" y="38" width="14" height="14"/><rect x="36" y="52" width="14" height="14"/><rect x="64" y="52" width="14" height="14"/></g>
+<rect x="110" y="34" width="34" height="34" fill="#fff" stroke="#7c3aed" stroke-width="2"/><rect x="118" y="42" width="8" height="8" fill="#0d1b2a"/><rect x="128" y="50" width="8" height="8" fill="#0d1b2a"/>
+<g font-size="9.5" fill="#3d4a5c"><text x="186" y="40">▦ calibration</text><text x="186" y="56" fill="#7c3aed">▣ marker pose</text><text x="186" y="72">↔ depth</text></g></svg>
+    <div class="cno"><span lang="en">Extended · after course 04</span><span lang="zh-Hant">延伸 · 接在第 4 堂之後</span></div>
+    <h3><span lang="en">How a Camera Measures: Calibration, Markers and Depth</span><span lang="zh-Hant">相機怎麼量東西：校正、標記與深度</span></h3>
+    <p class="q" lang="en">Why is the marker's pose a few centimetres off near the edge of the image, and how does a camera measure distance at all?</p><p class="q" lang="zh-Hant">為什麼標記在畫面邊緣時，算出來的 pose 會差好幾公分？相機到底怎麼量距離？</p>
+    <p lang="en">Lens distortion and checkerboard calibration, markers and solvePnP run for real, stereo and depth cameras and where they fail, and turning a depth image into a point cloud.</p><p lang="zh-Hant">鏡頭畸變與棋盤格校正、實際跑標記辨識和 solvePnP、雙眼與深度相機以及它們在哪裡會失效，還有把深度影像變成點雲。</p>
+    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
+  </div>
+  <div class="ccard">
+    <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
+<path d="M30 14 H160 V88 H30 Z" fill="none" stroke="#0d1b2a" stroke-width="2"/>
+<path d="M36 18 H166 V92" fill="none" stroke="#c2352b" stroke-width="1.6" stroke-dasharray="4 3" opacity=".8"/>
+<circle cx="95" cy="56" r="5" fill="#7c3aed"/>
+<g stroke="#7c3aed" stroke-width="1" opacity=".55"><path d="M95 56 L30 30"/><path d="M95 56 L60 14"/><path d="M95 56 L130 14"/><path d="M95 56 L160 40"/><path d="M95 56 L160 76"/><path d="M95 56 L110 88"/><path d="M95 56 L40 88"/></g>
+<g font-size="9.5" fill="#3d4a5c"><text x="186" y="40">— map</text><text x="186" y="56" fill="#c2352b">- - loop not closed</text><text x="186" y="72" fill="#7c3aed">· lidar rays</text></g></svg>
+    <div class="cno"><span lang="en">Extended · after course 04</span><span lang="zh-Hant">延伸 · 接在第 4 堂之後</span></div>
+    <h3><span lang="en">Drawing the Map While Lost in It: SLAM</span><span lang="zh-Hant">邊迷路邊畫地圖：SLAM</span></h3>
+    <p class="q" lang="en">What if the robot has to build the map itself, while it doesn't yet know where it is?</p><p class="q" lang="zh-Hant">如果機器人得自己把地圖建出來，而它還不知道自己在哪呢？</p>
+    <p lang="en">Lidar scans and scan matching, occupancy grids and costmaps, and SLAM: why a map drawn while driving bends, how closing the loop fixes it, and the tools that do it (slam_toolbox, Cartographer).</p><p lang="zh-Hant">光達掃描與掃描比對、佔據網格地圖與 costmap，還有 SLAM：為什麼邊走邊畫的地圖會彎掉，「閉合迴圈」怎麼把它修好，以及實際在用的工具（slam_toolbox、Cartographer）。</p>
+    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
+  </div>
+  <div class="ccard">
+    <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
+<g fill="#efe8fd" stroke="#7c3aed"><rect x="18" y="16" width="34" height="26" rx="3"/><rect x="58" y="16" width="34" height="26" rx="3"/><rect x="98" y="16" width="34" height="26" rx="3"/><rect x="18" y="50" width="34" height="26" rx="3"/><rect x="58" y="50" width="34" height="26" rx="3" fill="#fff" stroke="#c2352b"/><rect x="98" y="50" width="34" height="26" rx="3"/></g>
+<text x="75" y="92" font-size="9" text-anchor="middle" fill="#3d4a5c">data</text>
+<path d="M150 46 H176" stroke="#3d4a5c" stroke-width="1.6"/><path d="M172 41 L178 46 L172 51" fill="none" stroke="#3d4a5c" stroke-width="1.6"/>
+<path d="M190 80 C214 78 222 40 246 30 C258 25 270 24 284 24" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+<path d="M190 80 H284 M190 80 V14" stroke="#c3ccd8" stroke-width="1.2"/><text x="236" y="94" font-size="9" text-anchor="middle" fill="#3d4a5c">mAP</text></svg>
+    <div class="cno"><span lang="en">Extended · after course 06</span><span lang="zh-Hant">延伸 · 接在第 6 堂之後</span></div>
+    <h3><span lang="en">More Gradient Descent: What the ML Session Left Out</span><span lang="zh-Hant">再往下降一點：ML 課沒講完的</span></h3>
+    <p class="q" lang="en">The detector runs on the robot. How do you make it good, and what else can a robot learn?</p><p class="q" lang="zh-Hant">偵測模型已經在機器人上跑了。怎麼讓它變好？機器人還能學什麼？</p>
+    <p lang="en">Collecting and labelling data, measuring a model honestly, segmentation and keypoints, transformers in more depth, learning to act hands-on, and adapting big models with LoRA.</p><p lang="zh-Hant">收集和標註資料、誠實地評估模型、分割與關鍵點、更深入的 transformer、動手做「學會動作」，以及用 LoRA 調整大模型。</p>
+    <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
+  </div>
   <div class="ccard clinic">
     <svg class="art" viewBox="0 0 300 100" aria-hidden="true" font-family="ui-monospace, monospace">
 <rect x="20" y="12" width="170" height="78" rx="6" fill="#0d1b2a"/>
-<g stroke-width="5" stroke-linecap="round"><path d="M34 30 H120" stroke="#00a896"/><path d="M34 44 H150" stroke="#5a6779"/><path d="M34 58 H140" stroke="#c2352b"/><path d="M34 72 H96" stroke="#5a6779"/></g>
-<circle cx="200" cy="56" r="26" fill="#fff" fill-opacity=".25" stroke="#00a896" stroke-width="4"/><path d="M219 75 L246 96" stroke="#00a896" stroke-width="7" stroke-linecap="round"/>
+<g stroke-width="5" stroke-linecap="round"><path d="M34 30 H120" stroke="#7c3aed"/><path d="M34 44 H150" stroke="#5a6779"/><path d="M34 58 H140" stroke="#c2352b"/><path d="M34 72 H96" stroke="#5a6779"/></g>
+<circle cx="200" cy="56" r="26" fill="#fff" fill-opacity=".25" stroke="#7c3aed" stroke-width="4"/><path d="M219 75 L246 96" stroke="#7c3aed" stroke-width="7" stroke-linecap="round"/>
 <g font-size="9" fill="#3d4a5c"><text x="244" y="22">reproduce</text><text x="244" y="36">read</text><text x="244" y="50">narrow</text></g></svg>
-    <div class="cno"><span lang="en">Workshop</span><span lang="zh-Hant">工作坊</span></div>
+    <div class="cno"><span lang="en">Extended · any time after course 02</span><span lang="zh-Hant">延伸 · 第 2 堂之後隨時</span></div>
     <h3><span lang="en">Debug Clinic: the Scientific Method for Broken Robots</span><span lang="zh-Hant">除錯診所：修壞掉機器人的科學方法</span></h3>
     <p class="q" lang="en">Can you fix a broken workspace by yourself?</p><p class="q" lang="zh-Hant">你能自己修好一個壞掉的 workspace 嗎？</p>
-    <p lang="en">Hands-on, not a lecture. Each pair gets a broken ROS 2 workspace (build errors, wrong QoS, a frozen executor, a node that won't stop) and fixes it with a method: reproduce, read the error, narrow it down, check one assumption at a time. Any time after OS‑2.</p><p lang="zh-Hant">動手做，不是講課。每組拿到一個壞掉的 ROS 2 workspace（編譯錯誤、QoS 不對、卡住的 executor、停不下來的 node），用一套方法修好它：重現問題、讀錯誤訊息、縮小範圍、一次檢查一個假設。上完 OS‑2 之後隨時可以參加。</p>
+    <p lang="en">Self-guided cases: a broken ROS 2 workspace each (build errors, wrong QoS, a frozen executor, a node that won't stop), with hints that open one at a time. Fix it with a method: reproduce, read the error, narrow it down, check one assumption at a time.</p><p lang="zh-Hant">自己動手的案例：每個案例是一個壞掉的 ROS 2 workspace（編譯錯誤、QoS 不對、卡住的 executor、停不下來的 node），提示一次打開一個。用方法修好它：重現問題、讀錯誤訊息、縮小範圍、一次檢查一個假設。</p>
     <div class="st"><span lang="en">in preparation</span><span lang="zh-Hant">準備中</span></div>
   </div>
 </div>
-
-<h2 id="example"><small><span lang="en">Example</span><span lang="zh-Hant">範例</span></small><span lang="en">See what a worksheet looks like</span><span lang="zh-Hant">學習單長什麼樣子</span></h2>
-<p lang="en"><a href="_template/index.html"><b>Waiting inside a callback</b></a>: a short example worksheet, and the template for every course. A node freezes when it waits for a service reply inside a callback; you find out why, and fix it two ways.</p>
-<p lang="zh-Hant"><a href="_template/index.html"><b>在 callback 裡等待</b></a>：一份短的範例學習單，也是每堂課的範本。一個 node 在 callback 裡等 service 的回覆，結果整個卡住；你會搞懂原因，並用兩種方法修好。</p>
 
 <h2 id="before"><small><span lang="en">Before you start</span><span lang="zh-Hant">開始之前</span></small><span lang="en">The basics</span><span lang="zh-Hant">基礎</span></h2>
 <p lang="en">The courses assume you have worked through the club's tutorials:</p>
@@ -178,17 +216,12 @@
 <p lang="en">Every example in every course runs in one container: ROS 2 Humble plus the tools the worksheets use. Each course's example code is in its <code>code/</code> folder in this repository. On a laptop with Docker and network, do this once:</p>
 <p lang="zh-Hant">每堂課的每個範例都在同一個容器裡跑：ROS 2 Humble，加上學習單會用到的工具。每堂課的範例程式碼放在這個 repository 裡該課的 <code>code/</code> 資料夾。在有 Docker、有網路的筆電上做一次：</p>
 <pre data-lang="sh">git clone https://github.com/DIT-ROBOTICS/Robotics-Software-101.git
-# or, if your SSH key is on GitHub:
-git clone git@github.com:DIT-ROBOTICS/Robotics-Software-101.git
-
 cd Robotics-Software-101
 docker build -t dit-course docker/</pre>
-<p lang="en">No SSH key on GitHub yet? <a href="https://docs.github.com/en/authentication/connecting-to-github-with-ssh">GitHub's guide</a> shows how to make one and add it.</p>
-<p lang="zh-Hant">GitHub 上還沒有 SSH key？<a href="https://docs.github.com/en/authentication/connecting-to-github-with-ssh">GitHub 的說明</a>教你怎麼產生一把並加上去。</p>
 <p lang="en">The build downloads ROS 2 (about 1 GB), so do it at home, not on the room's Wi‑Fi. Before each course, <code>git pull</code> to get its code, and build again if <code>docker/Dockerfile</code> changed. Each worksheet starts with the one command that opens its container.</p>
 <p lang="zh-Hant">建置時會下載 ROS 2（大約 1 GB），請在家裡做，不要用教室的 Wi‑Fi。每堂課之前先 <code>git pull</code> 拿到這堂課的程式碼；如果 <code>docker/Dockerfile</code> 有改，就再建置一次。每份學習單一開始都會給你開啟容器的那一行指令。</p>
 
-<footer class="ws-foot"><span lang="en">DIT Robotics · Software courses</span><span lang="zh-Hant">DIT Robotics · 軟體課程</span></footer>
+<footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣</span></footer>
 </div>
 <script src="assets/worksheet.js"></script>
 </body>

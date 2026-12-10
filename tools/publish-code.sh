@@ -4,7 +4,8 @@
 # The repo has two branches:
 #   gh-pages  everything: the website GitHub Pages serves, the notes, and the course code.
 #             Author here.
-#   main      what members clone: tools/main-README.md as README.md, docker/, .gitignore, and
+#   main      what members clone: tools/main-README*.md as README*.md (English, 中文), docker/,
+#             .gitignore, and
 #             every <course>/code/ folder, at the same paths as on gh-pages so the worksheets'
 #             commands work unchanged. Never edit main by hand.
 #
@@ -29,7 +30,7 @@ export GIT_INDEX_FILE=$idx
 git read-tree --empty
 # shellcheck disable=SC2086
 git ls-tree -r "$SRC" -- docker .gitignore $courses | git update-index --index-info
-git ls-tree "$SRC" -- tools/main-README.md | sed 's|\ttools/main-README.md$|\tREADME.md|' | git update-index --index-info
+git ls-tree "$SRC" -- tools/main-README.md tools/main-README.zh-TW.md | sed 's|\ttools/main-README|\tREADME|' | git update-index --index-info
 tree=$(git write-tree)
 unset GIT_INDEX_FILE
 

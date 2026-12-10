@@ -97,7 +97,7 @@ courses/
 │   ├── walk.css       walk.js          the walkthrough engine
 │   └── laser.css      laser.js         the laser pointer, K (loaded by the two above)
 ├── docker/            the dit-course image every course runs its examples in
-├── tools/             publish-code.sh builds the members' main branch; main-README.md is its README
+├── tools/             publish-code.sh builds the members' main branch; main-README*.md are its READMEs (English, 中文)
 ├── _template/         a complete example course: copy it to start one
 │   ├── index.html     the worksheet
 │   ├── SESSION.md     the presenter's timetable (not shown to members)
@@ -220,8 +220,8 @@ The repo is public and has two branches:
   (Settings → Pages → deploy from a branch: `gh-pages`, root folder), so the site URL is
   unchanged. Notes on this branch are public too: anyone can read them on GitHub.
 - **`main`: what members clone.** Only `docker/`, `.gitignore`, every `<course>/code/` at the
-  same path as on `gh-pages` (so the worksheets' commands work unchanged) and a short README
-  (`tools/main-README.md`). It is the default branch, and the home page tells members to
+  same path as on `gh-pages` (so the worksheets' commands work unchanged) and a short README in English
+  and Chinese (`tools/main-README.md`, `tools/main-README.zh-TW.md`). It is the default branch, and the home page tells members to
   `git clone --single-branch`, so they never download the website. **Never edit `main` by hand.**
 
 After committing on `gh-pages`:
@@ -232,7 +232,7 @@ git push origin gh-pages main
 ```
 
 The script picks up every top-level folder with a `code/` folder, except `ros2-basics/` and
-`_template/`. When a new course gets code, add its row to `tools/main-README.md`.
+`_template/`. When a new course gets code, add its row to both `tools/main-README*.md` files.
 
 Exam material lives in the separate private `recruit` repo; never copy anything from its `staff/`
 folder here.

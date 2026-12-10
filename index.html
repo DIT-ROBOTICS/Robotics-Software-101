@@ -215,7 +215,7 @@
 <h3><span lang="en">Set up once, for every course</span><span lang="zh-Hant">設定一次，所有課程通用</span></h3>
 <p lang="en">Every example in every course runs in one container: ROS 2 Humble plus the tools the worksheets use. Each course's example code is in its <code>code/</code> folder in this repository. On a laptop with Docker and network, do this once:</p>
 <p lang="zh-Hant">每堂課的每個範例都在同一個容器裡跑：ROS 2 Humble，加上學習單會用到的工具。每堂課的範例程式碼放在這個 repository 裡該課的 <code>code/</code> 資料夾。在有 Docker、有網路的筆電上做一次：</p>
-<pre data-lang="sh">git clone https://github.com/DIT-ROBOTICS/Robotics-Software-101.git
+<pre data-lang="sh">git clone --single-branch https://github.com/DIT-ROBOTICS/Robotics-Software-101.git
 cd Robotics-Software-101
 docker build -t dit-course docker/</pre>
 <p lang="en">The build downloads ROS 2 (about 1 GB), so do it at home, not on the room's Wi‑Fi. Before each course, <code>git pull</code> to get its code, and build again if <code>docker/Dockerfile</code> changed. Each worksheet starts with the one command that opens its container.</p>

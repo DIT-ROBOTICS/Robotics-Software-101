@@ -3,6 +3,9 @@
 Course materials for the DIT robotics club. Read `README.md` (format and teaching approach) and
 `PLAN.md` (what each course covers) first.
 
+- **Two branches** (see "Publishing" in README.md): work on `gh-pages` (site, notes, code; Pages
+  serves it). `main` is the clean code members clone, built only by `tools/publish-code.sh`;
+  never edit or commit on `main` directly.
 - This repo is meant to be **public**. Never copy anything from `../recruit/staff/` (exam answer
   keys, hidden scenarios, seeded bugs) into it, and do not describe the exam beyond what
   `../recruit/candidate/EXAM_SPEC.md` already says publicly.

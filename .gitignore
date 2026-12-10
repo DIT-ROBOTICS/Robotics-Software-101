@@ -5,3 +5,10 @@ install/
 log/
 os-1/code/tiny_shell
 os-1/code/heartbeat
+state-estimation/code/out/
+os-2/code/c/addr
+os-2/code/c/crash
+os-2/code/c/late
+os-2/code/c/race
+os-2/code/c/race_mutex
+os-2/code/c/reader

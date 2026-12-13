@@ -24,15 +24,19 @@
   </div>
 </div>
 
+<figure class="archmap" data-map="series">
+<figcaption><span lang="en">The robot software stack, and the course that teaches each layer. Data flows down, from the sensors to the motors, and what the robot does changes what its sensors see next. Every layer runs on the three bands at the bottom, so the series starts there: courses 01 to 03 build the foundation, 04 to 06 the layers on top, and 07 puts them together. Each course below has a small copy of this map with its own layer marked.</span><span lang="zh-Hant">機器人軟體 stack，以及每一層由哪一堂課教。資料由上往下流，從感測器到馬達；機器人做了什麼，又會改變感測器下一刻看到的東西。每一層都跑在最下面三條之上，所以系列從那裡開始：第 1 到 3 堂打地基，第 4 到 6 堂教上面的各層，第 7 堂把它們拼起來。下面每一堂課都有這張圖的縮小版，標出它所在的那一層。</span></figcaption>
+</figure>
+
 <div class="outline">
   <div class="outline-h"><span lang="en">The seven courses</span><span lang="zh-Hant">七堂課</span></div>
   <ol>
     <li><span class="no">01</span><div><a href="#c1"><span lang="en">Ctrl+C Is Not Enough</span><span lang="zh-Hant">Ctrl+C 不夠用</span></a><p lang="en">How your software actually runs on Linux, and how to stop it.</p><p lang="zh-Hant">你的程式在 Linux 上到底怎麼跑，以及怎麼把它停掉。</p></div></li>
     <li><span class="no">02</span><div><a href="#c2"><span lang="en">Below the Node</span><span lang="zh-Hant">node 之下</span></a><p lang="en">Memory, threads and devices: what the computer does while your node runs.</p><p lang="zh-Hant">記憶體、執行緒與裝置：你的 node 在跑的時候，電腦在做什麼。</p></div></li>
     <li><span class="no">03</span><div><a href="#c3"><span lang="en">Where Did My Message Go?</span><span lang="zh-Hant">我的 message 去哪了？</span></a><p lang="en">Networks, DDS and containers: the trip a message takes between nodes.</p><p lang="zh-Hant">網路、DDS 與容器：message 在 node 之間走的路。</p></div></li>
-    <li><span class="no">04</span><div><a href="#c4"><span lang="en">Where Am I, Probably?</span><span lang="zh-Hant">我「大概」在哪？</span></a><p lang="en">Frames, odometry, uncertainty and the Kalman filter.</p><p lang="zh-Hant">座標系、odometry、不確定性與 Kalman filter。</p></div></li>
+    <li><span class="no">04</span><div><a href="#c4"><span lang="en">Where Am I, Probably?</span><span lang="zh-Hant">我「大概」在哪？</span></a><p lang="en">The localization system, relative and absolute sensors, uncertainty, the Kalman filter, and TF on ROS.</p><p lang="zh-Hant">整個定位系統、相對與絕對感測器、不確定性、Kalman filter，以及 ROS 上的 TF。</p></div></li>
     <li><span class="no">05</span><div><a href="#c5"><span lang="en">From Goal to Motion</span><span lang="zh-Hant">從目標到動作</span></a><p lang="en">Deciding what to do, planning where to go, and controlling the wheels.</p><p lang="zh-Hant">決定做什麼、規劃去哪裡、控制輪子。</p></div></li>
-    <li><span class="no">06</span><div><a href="#c6"><span lang="en">Gradient Descent into Robotics</span><span lang="zh-Hant">沿梯度墜入機器人</span></a><p lang="en">From pixels to detections the robot can trust, in time to use them.</p><p lang="zh-Hant">從像素到機器人信得過、來得及用的偵測結果。</p></div></li>
+    <li><span class="no">06</span><div><a href="#c6"><span lang="en">Gradient Descent into Robotics</span><span lang="zh-Hant">沿梯度墜入機器人</span></a><p lang="en">Curve fitting, probability, neural networks and backprop, architectures, generative models and RL.</p><p lang="zh-Hant">曲線擬合、機率、神經網路與 backprop、主流架構、生成模型與強化學習。</p></div></li>
     <li><span class="no">07</span><div><a href="#c7"><span lang="en">Robot Software Landscape</span><span lang="zh-Hant">機器人軟體全貌</span></a><p lang="en">Every layer on one map, on our robot and in industry.</p><p lang="zh-Hant">把每一層放到同一張地圖上，在我們的機器人上，也在業界。</p></div></li>
   </ol>
 </div>
@@ -40,14 +44,15 @@
 <nav class="map" aria-label="On this page" data-label="The tour" data-label-zh="課程導覽" data-home="index.html"></nav>
 
 <h2 id="how"><small><span lang="en">Before the tour</span><span lang="zh-Hant">導覽之前</span></small><span lang="en">How the series works</span><span lang="zh-Hant">這系列怎麼上</span></h2>
-<p lang="en">Each course is one evening session of about four hours, with one worksheet. Every worksheet opens with a puzzle: something goes wrong in a small program, you guess why, and the rest of the session explains it. The examples are small programs of our own, and they all run in one Docker container you build once.</p>
-<p lang="zh-Hant">每堂課是一個晚上、大約四小時，配一份學習單。每份學習單都從一個謎題開始：一個小程式出錯了，你先猜原因，剩下的課程再解釋它。範例都是我們自己寫的小程式，全部在同一個 Docker 容器裡跑，容器只要建一次。</p>
+<p lang="en">Each course is one evening session, with one worksheet. Early courses open with a broken program you guess the cause of; later ones start from a map of the system or build the subject step by step. The examples are small programs of our own, and they all run in one Docker container you build once.</p>
+<p lang="zh-Hant">每堂課是一個晚上的現場課程，配一份學習單。前面的課從一個出錯的小程式開始，你先猜原因再拆解；後面的課先畫出整個系統的地圖，或一步一步把觀念建起來。範例都是我們自己寫的小程式，全部在同一個 Docker 容器裡跑，容器只要建一次。</p>
 <p lang="en">Every course has two sides. It starts from what a competition robot really does, so you see why it matters, then <mark>goes beyond our robots to the robotics knowledge behind it</mark>, so it still makes sense on any robot or in industry. The goal is a map of the whole stack, not mastery of one part: after the series you know where each piece sits, what it assumes, and how it breaks.</p>
 <p lang="zh-Hant">每堂課都有兩面。先從比賽機器人實際在做的事開始，讓你知道它為什麼重要；再<mark>延伸到背後更廣的機器人知識</mark>，讓它換到任何機器人、任何業界場景都還說得通。目標是整座 stack 的地圖，而不是精通其中一塊：上完之後，你知道每一塊在哪裡、它假設了什麼、它會怎麼壞掉。</p>
 <p lang="en">Take them in order: each course uses words the earlier ones taught. Before the first one, work through the club's ROS 2 and Docker tutorials (links on the <a href="index.html#before">home page</a>).</p>
 <p lang="zh-Hant">請照順序上：每堂課都會用到前面教過的詞。第一堂之前，先做完社團的 ROS 2 和 Docker 教學（連結在<a href="index.html#before">首頁</a>）。</p>
 
 <h2 id="c1"><small><span lang="en">Course 01 · OS‑1: Files and Processes</span><span lang="zh-Hant">第 1 堂 · OS‑1：檔案與 process</span></small><span lang="en">Ctrl+C Is Not Enough: the Life and Death of a Process</span><span lang="zh-Hant">Ctrl+C 不夠用：process 的生與死</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c1"><figcaption><span lang="en">Where course 01 sits in the stack.</span><span lang="zh-Hant">第 1 堂在 stack 的哪一層。</span></figcaption></figure>
 <p class="lead" lang="en"><b>The question:</b> what happens between <code>ros2 launch</code> and the moment you try to stop it?</p>
 <p class="lead" lang="zh-Hant"><b>問題：</b>從 <code>ros2 launch</code> 到你想把它停掉的那一刻，中間發生了什麼？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
@@ -65,6 +70,7 @@
 <p class="muted" lang="zh-Hant"><b>為什麼值得：</b>停不掉的 node、SSH 一斷就消失的工作、權限錯誤、「在我電腦上可以跑」：這些最常卡住新成員，而它們全都是作業系統的問題，不是 ROS 的問題。</p>
 
 <h2 id="c2"><small><span lang="en">Course 02 · OS‑2: Memory, Concurrency and Devices</span><span lang="zh-Hant">第 2 堂 · OS‑2：記憶體、並行與裝置</span></small><span lang="en">Below the Node: a Deep Dive into Memory, Threads and Devices</span><span lang="zh-Hant">node 之下：深入記憶體、執行緒與裝置</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c2"><figcaption><span lang="en">Where course 02 sits in the stack.</span><span lang="zh-Hant">第 2 堂在 stack 的哪一層。</span></figcaption></figure>
 <p class="lead" lang="en"><b>The question:</b> what is the computer really doing while your node runs?</p>
 <p class="lead" lang="zh-Hant"><b>問題：</b>你的 node 在跑的時候，電腦到底在做什麼？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
@@ -82,6 +88,7 @@
 <p class="muted" lang="zh-Hant"><b>為什麼值得：</b>卡死的 executor、永遠不會執行的 callback、「為什麼我的 loop 會遲到？」，沒有這個模型很難想清楚。它也是通往韌體的橋：中斷和裝置 I/O 就是 Linux 和微控制器相遇的地方。</p>
 
 <h2 id="c3"><small><span lang="en">Course 03 · Networking &amp; Virtualization</span><span lang="zh-Hant">第 3 堂 · 網路與虛擬化</span></small><span lang="en">Where Did My Message Go? Networks, DDS and Containers</span><span lang="zh-Hant">我的 message 去哪了？網路、DDS 與容器</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c3"><figcaption><span lang="en">Where course 03 sits in the stack.</span><span lang="zh-Hant">第 3 堂在 stack 的哪一層。</span></figcaption></figure>
 <p class="lead" lang="en"><b>The question:</b> how does a message get from one node to another, and what can stop it on the way?</p>
 <p class="lead" lang="zh-Hant"><b>問題：</b>message 怎麼從一個 node 到另一個 node？路上有什麼會擋住它？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
@@ -99,23 +106,25 @@
 <p class="muted" lang="zh-Hant"><b>為什麼值得：</b>機器人透過 Wi‑Fi 和筆電溝通，整個開發環境都跑在 Docker 裡。「看不到 topic」是你一定會遇到的網路問題，而它靠猜是解決不了的。</p>
 
 <h2 id="c4"><small><span lang="en">Course 04 · State Estimation</span><span lang="zh-Hant">第 4 堂 · 狀態估測</span></small><span lang="en">Stochastic Self‑Localization: Where Am I, Probably?</span><span lang="zh-Hant">隨機的自我定位：我「大概」在哪？</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c4"><figcaption><span lang="en">Where course 04 sits in the stack.</span><span lang="zh-Hant">第 4 堂在 stack 的哪一層。</span></figcaption></figure>
 <p class="lead" lang="en"><b>The question:</b> where is the robot, and how wrong is that answer?</p>
 <p class="lead" lang="zh-Hant"><b>問題：</b>機器人在哪裡？這個答案錯了多少？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
 <ul>
-  <li lang="en">describe a pose, compose transforms, and read a TF tree;</li>
-  <li lang="zh-Hant">描述一個 pose、組合座標轉換，並看懂 TF tree；</li>
-  <li lang="en">explain why odometry drifts, and why the error only grows;</li>
-  <li lang="zh-Hant">說明 odometry 為什麼會飄，以及為什麼誤差只會越來越大；</li>
-  <li lang="en">draw uncertainty as an ellipse, and run a Kalman filter by hand in one dimension;</li>
-  <li lang="zh-Hant">把不確定性畫成一個橢圓，並且在一維上用手跑一次 Kalman filter；</li>
-  <li lang="en">correct drift with absolute fixes: distances to beacons, and a marker seen by a camera.</li>
-  <li lang="zh-Hant">用絕對定位修正漂移：到信標的距離，以及相機看到的標記。</li>
+  <li lang="en">trace the whole localization system on one page, from sensors through a filter to TF;</li>
+  <li lang="zh-Hant">在一頁上走完整個定位系統，從感測器、濾波器一路到 TF；</li>
+  <li lang="en">explain why relative sensors (wheels and gyro) drift, and how absolute sensors (LiDAR beacons and camera markers) fix it;</li>
+  <li lang="zh-Hant">說明相對感測器（輪子和陀螺儀）為什麼會飄，以及絕對感測器（光達信標和相機標記）怎麼修正它；</li>
+  <li lang="en">draw uncertainty as an ellipse, and fuse measurements with a Kalman filter (1D by hand, and the EKF equations);</li>
+  <li lang="zh-Hant">把不確定性畫成橢圓，並用 Kalman filter 融合量測（一維手算，以及 EKF 方程式）；</li>
+  <li lang="en">read a TF tree and a quaternion, and see how <code>robot_localization</code> runs the system on a ROS robot.</li>
+  <li lang="zh-Hant">看懂 TF tree 和 quaternion，並知道 <code>robot_localization</code> 怎麼在 ROS 機器人上跑這套系統。</li>
 </ul>
 <p class="muted" lang="en"><b>Why it is worth it:</b> every part downstream (navigation, strategy) trusts the pose estimate, and computer science courses rarely teach this. Without it, TF and localization settings are copy and paste.</p>
 <p class="muted" lang="zh-Hant"><b>為什麼值得：</b>下游的每一塊（導航、策略）都相信這個位置估測，而資工的課很少教這個。沒有它，TF 和定位的設定就只能複製貼上。</p>
 
 <h2 id="c5"><small><span lang="en">Course 05 · Decision-Making, Planning and Control</span><span lang="zh-Hant">第 5 堂 · 決策、規劃與控制</span></small><span lang="en">From Goal to Motion: Strategy, Behavior Trees and Control</span><span lang="zh-Hant">從目標到動作：策略、行為樹與控制</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c5"><figcaption><span lang="en">Where course 05 sits in the stack.</span><span lang="zh-Hant">第 5 堂在 stack 的哪一層。</span></figcaption></figure>
 <p class="lead" lang="en"><b>The question:</b> in a 100-second match, what should the robot do next, where should it go, how does it get there, and what if that fails?</p>
 <p class="lead" lang="zh-Hant"><b>問題：</b>一場 100 秒的比賽，機器人下一步該做什麼、該去哪裡、怎麼過去、失敗了怎麼辦？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
@@ -132,24 +141,26 @@
 <p class="muted" lang="en"><b>Why it is worth it:</b> this is where every subsystem's failure lands, so it decides whether the robot still scores when something goes wrong mid-match. It also joins the path follower and the wheel loop, which you usually meet separately.</p>
 <p class="muted" lang="zh-Hant"><b>為什麼值得：</b>每個子系統的失敗最後都落在這裡，所以它決定了比賽中途出錯時，機器人還能不能得分。它也把路徑追蹤和輪子的迴路接在一起，這兩個你通常是分開碰到的。</p>
 
-<h2 id="c6"><small><span lang="en">Course 06 · Machine Learning with Robotics</span><span lang="zh-Hant">第 6 堂 · 機器學習與機器人</span></small><span lang="en">Gradient Descent into Robotics</span><span lang="zh-Hant">沿梯度墜入機器人</span></h2>
-<p class="lead" lang="en"><b>The question:</b> how do pixels become something the robot can act on, in time to use it?</p>
-<p class="lead" lang="zh-Hant"><b>問題：</b>像素怎麼變成機器人能用的東西，而且來得及用？</p>
+<h2 id="c6"><small><span lang="en">Course 06 · Machine Learning</span><span lang="zh-Hant">第 6 堂 · 機器學習</span></small><span lang="en">Gradient Descent into Robotics</span><span lang="zh-Hant">沿梯度墜入機器人</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c6"><figcaption><span lang="en">Where course 06 sits in the stack.</span><span lang="zh-Hant">第 6 堂在 stack 的哪一層。</span></figcaption></figure>
+<p class="lead" lang="en"><b>The question:</b> what does a neural network actually learn, and how?</p>
+<p class="lead" lang="zh-Hant"><b>問題：</b>神經網路到底學到了什麼？又是怎麼學的？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
 <ul>
-  <li lang="en">explain the training loop: loss, gradients, and why train, validation and test are kept apart;</li>
-  <li lang="zh-Hant">說明訓練流程：loss、梯度，以及為什麼訓練、驗證、測試資料要分開；</li>
-  <li lang="en">read what an object detector outputs: boxes, scores and non-max suppression;</li>
-  <li lang="zh-Hant">看懂物件偵測模型的輸出：框、分數和 non-max suppression；</li>
-  <li lang="en">judge a model on the robot by its latency, not only its accuracy;</li>
-  <li lang="zh-Hant">在機器人上評估模型時看延遲，而不只看準確率；</li>
-  <li lang="en">place transformers, reinforcement learning, diffusion policies and VLAs on the map of where robot learning is going.</li>
-  <li lang="zh-Hant">把 transformer、強化學習、diffusion policy 和 VLA 放到機器人學習的發展地圖上。</li>
+  <li lang="en">explain overfitting, gradients, Bayes' theorem, cross-entropy, KL divergence, and why losses come from maximum likelihood and MAP;</li>
+  <li lang="zh-Hant">說明過擬合、梯度、貝氏定理、cross-entropy、KL divergence，以及為什麼常見的 loss 來自最大概似與 MAP；</li>
+  <li lang="en">derive backprop by hand on a three-layer neural network and check the gradients against numbers;</li>
+  <li lang="zh-Hant">親手在三層神經網路上推導 backprop，並用數字驗證梯度；</li>
+  <li lang="en">say what CNNs, RNNs and Transformers each assume about their input and where each one fits;</li>
+  <li lang="zh-Hant">說出 CNN、RNN 和 Transformer 各自對輸入做了什麼假設，以及各自適合用在哪裡；</li>
+  <li lang="en">place self-supervised learning, generative models (VAE, flow matching, diffusion) and reinforcement learning on one map.</li>
+  <li lang="zh-Hant">把自監督學習、生成模型（VAE、flow matching、diffusion）和強化學習放到同一張地圖上。</li>
 </ul>
-<p class="muted" lang="en"><b>Why it is worth it:</b> learning is where the field moves fastest, and deployment, the part that decides whether a model is usable on a robot, is rarely taught.</p>
-<p class="muted" lang="zh-Hant"><b>為什麼值得：</b>學習是這個領域變化最快的地方，而部署這一塊，也就是決定模型能不能在機器人上用的那一塊，很少有人教。</p>
+<p class="muted" lang="en"><b>Why it is worth it:</b> deep learning is where robotics moves fastest, and its words appear in every paper and tool. This course gives you the vocabulary, intuition and core math to read further on your own.</p>
+<p class="muted" lang="zh-Hant"><b>為什麼值得：</b>深度學習是機器人領域變化最快的地方，它的詞彙出現在每篇論文和工具裡。這堂課給你語彙、直覺和核心數學，讓你之後能自己往下讀。</p>
 
 <h2 id="c7"><small><span lang="en">Course 07 · A View from Above the Stack</span><span lang="zh-Hant">第 7 堂 · 俯瞰整座 stack</span></small><span lang="en">Robot Software Landscape</span><span lang="zh-Hant">機器人軟體全貌</span></h2>
+<figure class="archmap mini" data-map="series" data-here="c7"><figcaption><span lang="en">Course 07 ties every layer together.</span><span lang="zh-Hant">第 7 堂把每一層串起來。</span></figcaption></figure>
 <p class="lead" lang="en"><b>The question:</b> how does every part fit together, on our robot and in industry?</p>
 <p class="lead" lang="zh-Hant"><b>問題：</b>每一塊怎麼拼在一起，在我們的機器人上和在業界？</p>
 <p lang="en">After this course you can:</p><p lang="zh-Hant">上完這堂課，你可以：</p>
@@ -172,6 +183,7 @@
 
 <footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101 · Tour</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · 課程導覽</span></footer>
 </div>
+<script src="assets/archmap.js"></script>
 <script src="assets/worksheet.js"></script>
 </body>
 </html>

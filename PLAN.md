@@ -17,7 +17,7 @@ code. The robot repos are private and this site is public, so worksheets never q
 | Networking & Virtualization | robots, laptops and containers talking over Wi‑Fi | the internet's layers; containers and VMs in industry |
 | State Estimation | localization (beacons, odometry, IMU, cameras); vision's poses | GPS, SLAM, self-driving perception |
 | Decision-Making, Planning and Control | main's strategy, nav's planner and controller, the firmware's wheel loop | task allocation in warehouses; planning in games and logistics; feedback in cars and drones |
-| ML with Robotics | vision's detectors on the robot computer | modern deep learning and robot learning |
+| ML with Robotics | not tied to club work (detectors on the robot: extended page X3) | deep learning from the ground up: classic ML, probability, networks, generative models, RL |
 | Robot Software Landscape | how our groups fit together | how industry's robots are built |
 
 Suggested order: OS‑1 → OS‑2 → Networking & Virtualization → State Estimation → Decision-Making,
@@ -35,15 +35,33 @@ Every course below has the same five pieces:
 - **Through-line:** one question the whole session answers. Every Part moves it forward; if a
   Part doesn't, it belongs in Go deeper.
 - **Running example:** one small program or setup of our own that every Part comes back to.
-- **Core:** six Parts, about 3 hours (OS‑1 has seven: it opens with a short computer-architecture
-  intro that every later course relies on; Decision-Making, Planning and Control has seven: its
-  last Part is control). Part 1 is always a puzzle: something goes wrong in the
+- **Core:** six Parts, about 3.5 hours (OS‑1 has seven: it opens with a short computer-architecture
+  intro that every later course relies on). Part 1 is always a puzzle: something goes wrong in the
   running example, members guess why, and the rest of the session explains it. Puzzles stay
   candidates until they are reproduced in the container.
 - **Go deeper:** ideas that take longer to sink in, for after the session.
 - **Why it matters:** why a member should spend 4 hours on it.
 
 And every course keeps the balance above: at least one Part or box that goes beyond our robots.
+
+**Exception: course 06 (ML).** It teaches deep learning itself, which the club's current work
+doesn't use much, so it has no through-line, no running example and no puzzle. Its Parts follow
+the subject in order, each building on the one before.
+
+**Exception: course 05 (Decision-Making).** No puzzle (decided 2026-12-12): the toy match
+needed too much context before the problem made sense. The toy match stays as a plain example
+that the Parts use, and the core opens on what Main is for.
+
+**Exception: course 04 (State Estimation).** No puzzle (decided 2026-12-12): the 4-lap drift is
+shown in Part 1 as motivation, not a mystery, and Part 1 draws the whole localization system once
+before the other Parts fill in its boxes.
+
+**Exception: course 07 (Landscape).** No puzzle and no running example (decided 2026-12-12). It
+is about the robot as one system and robotics as a field, not about one program, so a mystery or a
+toy robot would only add context to learn first. Every Part comes back to one picture instead: the
+stack map of Part 1. The examples are three small standalone demos (message age, a watchdog,
+rosbag), each understandable on its own. It assumes the other courses: it never re-teaches a layer,
+and it doesn't teach sensor or actuator basics (members already know them).
 
 ---
 
@@ -224,78 +242,138 @@ solved by guessing.
 
 **Title:** Stochastic Self‑Localization: Where Am I, Probably? (隨機的自我定位：我「大概」在哪？)
 
-**Through-line:** where is the robot? Every sensor gives a wrong answer, each in its own way;
-combining them gives a better one, and knowing *how* wrong is half the job.
+**Restructured 2026-12-13:** the club already knows the breadth (what localization is for, which
+sensors we use, how the pipeline is wired, TF). What members of other groups lack is the theory
+underneath: what "how sure" means, what an EKF does, and what to do with the confidence it
+publishes. So this course is about **uncertainty and estimation**, and our robot is only the
+running example. The step-by-step tour of our pipeline, the beacon pipeline and the ROS/TF
+mechanics leave the core; the deep material goes to Go deeper. The drafted page
+(`state-estimation/`) predates this and must be reworked to match. Cameras keep a full core
+Part, and a short closing Part asks why we don't use SLAM.
 
-**Running example:** a 2D robot simulated in a short Python script, with wheel odometry, an IMU,
-range readings to fixed beacons and a camera that sees a marker, plotted against the true path.
+**Through-line:** every pose the robot publishes is a guess with an error bar. Where does the
+error come from, how does a filter shrink it, and what should the rest of the robot do with it?
+
+**Before the session:** a five-question form to gauge the room (read the localization code? know
+what a covariance is? can say what an EKF does? tuned a filter? use the pose covariance in your own
+code?). Pitch the core at the median answer; Go deeper serves the rest.
+
+**Running example:** a 2D robot simulated by us (`state-estimation/figs/gen_figs.py`) on the
+3 × 2 m field: wheel odometry, a MEMS gyro, a 2D LiDAR seeing beacons, a camera seeing a marker,
+against the true path. Members read its results and stated assumptions; they don't run it.
+
+**Opening puzzle:** the pose nav receives jumps 15 cm sideways in one message. Bug, or the filter
+doing its job? And two pose messages give the same position with very different covariances:
+should nav treat them the same? Answered by the end.
 
 **Core:**
-1. **Puzzle:** the robot drives a square and stops where it started, but odometry says it is
-   43 cm away after four laps, and every lap is worse.
-2. **Frames and transforms:** a 2D pose; rotating and translating; composing transforms; what TF
-   computes and why frames form a tree (map, odom, base, sensors, camera). Quaternions only as
-   far as reading them.
-3. **Odometry:** dead reckoning from wheels and the IMU; why small errors grow without bound.
-   Odometry is forward kinematics (wheel speeds → robot motion); the inverse, from `cmd_vel` to
-   wheel speeds, is in the club's STM32 tutorial.
-4. **Uncertainty:** noise, the Gaussian, covariance drawn as an ellipse; the Bayes filter idea:
-   predict (uncertainty grows), then update (it shrinks).
-5. **Kalman filter:** worked through in 1D; then the EKF as the same idea for the 2D pose,
-   fusing odometry, IMU and beacons (the idea and the robot_localization-style setup, not the
-   matrix algebra).
-6. **Absolute fixes: beacons and cameras:** finding the robot from beacon distances
-   (trilateration, the same idea as GPS); a camera as a sensor: the pinhole model, intrinsics and
-   calibration, and a known marker (ArUco) giving a pose through solvePnP. Each fix goes into
-   the filter from Part 5.
+1. **Why no sensor is enough** (short): dead reckoning drifts without bound (four laps of a 1 m
+   square end 28 cm and −24° off, one figure); systematic vs random error in one table; absolute
+   fixes don't drift but are noisy, intermittent and sometimes wrong. So we need to combine them,
+   and to combine them we need to know how wrong each one is.
+2. **How wrong? Uncertainty as a shape:** noise and the Gaussian; covariance drawn as an ellipse;
+   how uncertainty moves through motion (the ellipse grows, and heading uncertainty stretches it
+   sideways as the robot drives); the Bayes filter loop: predict (grows), update (shrinks).
+3. **What a sensor really measures:** the measurement model, z = h(x) + noise, on the LiDAR
+   beacon (range and bearing to a known post). One-shot fixes (trilateration) vs feeding
+   measurements to a filter. Short: it sets up the camera Part and the filter.
+4. **Cameras: from pixels to a pose:** the pinhole model and the intrinsics; calibration (what
+   the checkerboard is for, what a bad calibration does); lens distortion in one picture; markers
+   (ArUco) and why they are easy to find; **homography vs `solvePnP`** (a flat-floor shortcut vs a
+   full 3D pose: what each needs, when each fails, the side-by-side figure); the camera's noise
+   shape (sideways error small, depth error large and growing with distance), which is what the
+   filter needs to know. Where learned detectors fit, pointing to course 06.
+5. **The Kalman filter in 1D:** two guesses weighed by their variances; predict, gain, update in
+   three equations; the gain as a trade-off between trusting the model and trusting the sensor;
+   Walkthrough 1 (one 1D Kalman filter, step by step).
+6. **The Extended Kalman Filter:** the 2D state and covariance; curved models and the tangent-line
+   linearization; the EKF predict/update equations in matrix form, side by side with their 1D
+   counterparts, and a table of what x, P, F, Q, H, R and K are for our robot; the covariance
+   ellipses figure; the simulated 4-lap comparison (wheels only, wheels and gyro, global filter,
+   with and without a 10 cm push) with a short assumptions table.
+7. **Using the confidence:** the Part members of other groups need most.
+   - Reading the covariance in a pose message: which entries matter, units, a 2σ ellipse.
+   - Outliers: gating a measurement by how surprising it is given the current uncertainty
+     (Mahalanobis distance in words); what happens without a gate.
+   - Tuning Q and R: an overconfident filter (Q, R too small) ignores good fixes, then jumps; an
+     underconfident one is noisy. How to tell from logs (are errors inside the ellipse about as
+     often as they should be?).
+   - Jumps: why the `map → odom` correction makes the pose jump, and why that is the filter working.
+   - What the consumers should do: nav slowing down or waiting for a fix when the ellipse is
+     large, Main not starting a precise task on a poor pose. Back to the opening puzzle.
+8. **Why don't we use SLAM?** (short, a discussion): SLAM estimates the map and the pose together
+   (landmarks, loop closure, the idea in one figure). Why a competition robot on a known field
+   doesn't need it: the field and beacon positions are given by the rules, the pose must be in
+   the game's own frame (SLAM's map frame is arbitrary), the field is small, symmetric and
+   featureless, other robots move and block the view, and a known map turns the hard problem into
+   the easier one this course solved. When SLAM is the right tool (unknown or changing places:
+   warehouses, homes, outdoors), and the middle ground: localizing against a prebuilt map (AMCL
+   on a SLAM-made map). Members argue the trade-off before the answer.
 
-**Go deeper:** a particle filter as the other approach (AMCL is one); depth cameras and lidar
-scan matching (extended pages X1 and X2); tracking another robot (motion models and switching between them: IMM, the
-idea); rejecting outliers (gating); sensor timing and synchronisation; SLAM, the idea not the
-math.
+Timing: eight Parts fit the core only if Parts 1, 3 and 8 stay short; the budget goes to 2, 4, 6
+and 7. Set it in `SESSION.md` when the page is reworked.
 
-**Built:** `state-estimation/` (2026-12-05), one seeded Python simulator (`code/sim.py`, numpy
-only) behind every number and figure. The puzzle is 4 laps of a 1 m square: odometry ends 43 cm
-and 29° off (2% track-width error plus random slip). Part 5 fuses wheels and gyro (the
-`robot_localization` setup); beacons and the camera go into the same filter in Part 6, where the
-answer to the puzzle is shown. The camera is taught with the pinhole model and a marker of known
-size (`camera.py`); ArUco and solvePnP are explained, not run (no OpenCV in the image). Go deeper
-adds running the real `robot_localization` on the simulator. Walkthrough: one 1D Kalman filter,
-step by step.
+**Go deeper** (several items are full boxes, moved out of the core): the EKF Jacobian derivations
+($\mathbf{F}, \mathbf{H}$) and a worked numeric step; Mahalanobis gating and outlier rejection, the maths;
+the LiDAR beacon pipeline in full (gating blobs against predicted posts, geometry check,
+trilateration by least squares with a 2-beacon fallback, heading from bearings, motion
+compensation); homography and `solvePnP` projection equations
+($\mathbf{H} \sim \mathbf{K}[\mathbf{r}_1\ \mathbf{r}_2\ \mathbf{t}]$) and how calibration
+estimates $\mathbf{K}$ and distortion; on a ROS robot: the TF tree, quaternions, `map → odom → base_link`, the
+`robot_localization` config with two EKFs, common practical failures; beyond EKF (Joseph form,
+UKF); the particle filter (AMCL); filter consistency checks (NEES); depth cameras and lidar scan
+matching (extended pages X1 and X2); tracking another robot (motion models, IMM, the idea); sensor
+timing and synchronisation; SLAM in more depth (pose graphs and factor graphs, loop-closure
+detection, lidar SLAM like Cartographer and slam_toolbox, visual SLAM like ORB-SLAM).
 
-**Why it matters:** this is the theory behind the localization group, and the biggest gap in a CS
-background: CS courses rarely teach it. Without it, TF and Nav2 configuration is copy-paste.
-Everything downstream (nav, main) trusts the pose estimate.
+**Built:** `state-estimation/` (2026-12-05; revised 2026-12-13). It still follows the old
+structure (system tour Part 1, beacon pipeline Part 3, TF Part 6) and must be reworked to the
+structure above. Reusable as is: the simulator and its figures (`figs/gen_figs.py`, every path
+inside the 3 × 2 m field), the 1D Kalman material and Walkthrough 1, the EKF matrix equations and
+symbol table, the tangent-line figure, and the Go deeper boxes. Optional scripts stay in `code/`
+(`beacon_assoc.py`, `trilat.py`, `cam_pose.py`, `kf1d.py`, `ekf_odom.yaml`); the page does not
+depend on running them. Simulated results on 4 laps of a 1 m square: wheel odometry ends 28.4 cm
+and −23.5° off; wheels+gyro EKF 6.4 cm (15.2 cm after a 10 cm push); global EKF under 1 cm.
+
+**Why it matters:** everything downstream (nav, Main) trusts the pose estimate, and almost nobody
+outside the localization group knows what its error bar means or what to do with it. This is also
+the biggest gap in a CS background: CS courses rarely teach estimation. Without it, TF and filter
+configuration is copy-paste.
 
 ## 5. Decision-Making, Planning and Control
 
 **Title:** From Goal to Motion: Strategy, Behavior Trees and Control (從目標到動作：策略、行為樹與控制)
 
+**Restructured 2026-12-13:** the club already knows where Main sits and what it talks to. The
+value of this course is the theory under it that nobody outside Main (and few inside) has studied:
+concurrency on a shared world model, behavior-tree semantics, actions and cancel, planning and
+control. The tour of Main's parts shrinks to a short opening, and the page describes general
+competition-robot structure, not how our Main is built. The drafted page (`decision-making/`)
+needs its Part 1 cut down and its Main-specific wording generalized.
+
 **Through-line:** a match lasts 100 seconds: what should the robot do next, where should it go,
-how does it actually get there, and what should it do when that fails? Answered by taking apart
-how our main group's software is built, then following the path down to the wheels, then going
-beyond both.
+how does it actually get there, and what should it do when that fails? Answered with the theory
+behind each question, on a toy match small enough to run, then going beyond competition robots.
+
+**Before the session:** a short form to gauge the room (used a mutex? read a BT XML? written a BT
+node? know A*? tuned a PID?). Pitch the core at the median answer.
 
 **Running example:** a toy match in simulation, written by us: a start signal, a match timer,
 tasks worth points spread over a field, a rival robot, and actions that sometimes fail or never
-return, run by a behavior tree (BehaviorTree.CPP). Its shape copies Main's (startup, receivers
-feeding a blackboard, a decision node, one subtree per task), but no Main code, file names or
-parameter values appear: diagrams and trees are simplified and drawn by us.
+return, run by a behavior tree (BehaviorTree.CPP). It has the shape most competition robots share
+(receivers feeding a blackboard, a decision node, one subtree per task); no club code, file
+names or parameter values appear.
 
 **Core:**
-1. **Puzzle:** a grab fails, but the step that checks it returns success when its timeout runs
-   out, so the robot "delivers" something it never picked up, and keeps going as if all is well.
-   (A real failure mode: a check that ends on a timer is not a check.) Answered in Part 5.
-2. **What Main is for:** the integrator. One diagram of its parts: a startup node, the BT
-   engine, receivers (camera, localization, firmware, game info) writing to the blackboard as the
-   world model, a decision node, and task subtrees. The contracts with nav, vision and firmware
-   (actions, services, topics), and why Main is where every group's failures land.
-   **Threads inside Main, and `std::lock_guard<std::mutex>`** (Main 2026 uses it often). OS‑2
+1. **Opening: four questions, one toy match** (short): what to do next, where, how, and did it
+   work. One diagram of the generic shape (receivers → blackboard → tree → actions to other
+   nodes), stated as known, not taught; the toy match introduced. Straight on to Part 2.
+2. **Threads and the blackboard: `std::lock_guard<std::mutex>`.** OS‑2
    Part 5 already taught the mechanism on a counter (data race vs race condition, `lock_guard`,
    "the lock covers the whole read-modify-write", deadlock): recap it in two minutes, don't
    re-teach it. New here: the same rule at the scale of a shared world model. Each receiver spins
    its own executor on a background thread and writes the blackboard, while the tree ticks on
-   another thread, so two threads touch the same data (one diagram of Main's threads).
+   another thread, so two threads touch the same data (one diagram of the threads).
    - *Why give each receiver its own thread:* the tick loop (sleep, tick, repeat) holds the main
      thread for the whole match, and ROS callbacks run only when something spins their
      executor. Anything spun only from the main thread freezes once the match starts (show it
@@ -303,9 +381,9 @@ parameter values appear: diagrams and trees are simplified and drawn by us.
      match). Three ways to keep data fresh, as a trade-off, not one right answer:
      | Option | Data | Locks | Cost |
      |---|---|---|---|
-     | `spin_some` inside the tick loop, one thread | at most one tick old | none | a slow callback delays the tick, and the reverse |
+     | `spin_some` inside the tick loop, one thread | one tick old with a queue of 1 (`spin_some` takes one waiting message per subscription per call, so a deeper queue lags further) | none | a slow callback delays the tick, and the reverse |
      | one multi-threaded executor for all receivers | live | yes | harder to see what runs where |
-     | one thread per receiver (Main's choice) | live | yes | isolation; the blackboard becomes shared, so the rest of this note |
+     | one thread per receiver | live | yes | isolation; the blackboard becomes shared, so the rest of this note |
      Threads buy fresh data and isolation; the price is locking. The first option avoids the
      race entirely and may be enough at 100 Hz.
    - *Where the lock belongs:* with the data, shared by everyone who touches it. A mutex inside
@@ -349,22 +427,28 @@ parameter values appear: diagrams and trees are simplified and drawn by us.
      rare events (a task finishing, a timeout), so two threads almost never meet inside it; when
      they do, it looks like a sensor glitch, not a bug. Rare and misattributed is not the same as
      correct, which is why the demo widens the window until it fails every run.
-3. **Startup as a state machine:** INIT → READY → START → END / ERROR; choosing a plan (with a
-   default when the plan source is down); the readiness handshake (every subsystem answers "are
-   you ready?"); waiting for the start signal; the match timer and stopping everything. ROS 2
-   Where state machines work (a few fixed phases) and why they explode when used for the
-   strategy itself.
-4. **Behavior trees:** ticks; Success / Failure / Running; sequence, fallback, reactive nodes,
+3. **Behavior trees:** start with the simple idea and let it fail: the strategy as a state
+   machine. It works for a few fixed phases (INIT → READY → START → END / ERROR), but every task,
+   failure and check of the clock adds states and transitions until nobody can read it. The
+   behavior tree is the answer. Then: ticks; Success / Failure / Running; sequence, fallback, reactive nodes,
    decorators (Repeat, Retry, Timeout); the blackboard; subtrees, and one tree per plan,
-   starting side or robot (two robots with different jobs run different trees). Read a simplified version of Main's mission loop (repeat: decide → take →
-   decide → flip → decide → put; each task a subtree: dock → command the firmware → check), then
-   ask what it is missing: recovery (fallbacks, retries, a timeout that means failure) and
+   starting side or robot (two robots with different jobs run different trees). Read the toy's mission loop (repeat: decide → do a task; each task a subtree:
+   go there → command the mechanism → check), then ask what it is missing: recovery (fallbacks, retries, a timeout that means failure) and
    reacting to the match clock.
-5. **Asking another node to do something, and knowing if it worked:** ROS 2 actions (goal,
-   feedback, result, cancel) wrapped as BT action nodes; halting a running node; waiting a fixed
-   time vs checking with a sensor (the puzzle's answer); timeouts, retries, fallbacks. Testing
-   the tree against mock subsystems before the real robot exists.
-6. **Choosing where to go:** a decision node scores every candidate target and picks the best
+   - *On a robot box: the match timer.* When the time is up, everything stops: the tree, nav and
+     the wheels. A robot that keeps moving after the end costs points.
+4. **Asking another node to do something, and knowing if it worked** (kept short: one concept,
+   one bug, one fix):
+   - Why a topic is not enough (one paragraph, no section of its own); ROS 2 actions: goal,
+     feedback, result, cancel, in one figure. No action-server or BT action node code in the core.
+   - The bug: a grab check that returns success when its timeout runs out lets the robot
+     "deliver" something it never picked up. A check that ends on a timer is not a check. One
+     short tree excerpt and the toy's score, no second code block.
+   - The fix in the tree: fail honestly, retry, then skip the task; one figure and a 3–5 line XML
+     change.
+   - Moved to Go deeper: writing a BT action node around a ROS 2 action (`RosActionNode`, ~10
+     lines), cooperative cancel in detail, and testing the tree against mock subsystems.
+5. **Choosing where to go:** a decision node scores every candidate target and picks the best
    (a priority queue). The course writes its own score in the toy, e.g. a distance term
    (exponential, L1 or L2), a preference for one side of the field, a rival penalty that falls
    off with distance (e.g. a Gaussian), and a hard cutoff when the rival is too close. Why
@@ -372,8 +456,8 @@ parameter values appear: diagrams and trees are simplified and drawn by us.
    sequence vs planning a few steps ahead; replanning as the clock runs down. Beyond our robot:
    two robots sharing one field, and task allocation in a warehouse fleet (assignment, auctions).
    Then, briefly, how nav gets there ("Main picks the goal, nav plans the path"): the field as a
-   graph, A* in one picture, costmaps and inflation. Part 7 follows that path.
-7. **Following the path: control** (short, intuition first; no transfer functions):
+   graph, A* in one picture, costmaps and inflation. Part 6 follows that path.
+6. **Following the path: control** (short, intuition first; no transfer functions):
    - *What members already know:* the club's STM32 tutorial teaches encoders, PID and mecanum
      kinematics. Our chassis firmware runs a **PI** loop on each wheel (P plus a clamped
      integral, no D) at 1 kHz from a timer interrupt, following the wheel speeds that inverse
@@ -382,9 +466,8 @@ parameter values appear: diagrams and trees are simplified and drawn by us.
      noise).
    - *Following a path:* nav's controller turns the planned path into `cmd_vel` many times a
      second. Pure pursuit: chase a point a fixed distance ahead; too short a look-ahead weaves,
-     too long cuts corners. Where Nav2's controller plugins fit, and why Main may switch the
-     controller between a fast and a careful profile depending on the task (back to Part 4: the
-     choice goes through the blackboard).
+     too long cuts corners. Where Nav2's controller plugins fit, and why a robot may switch the
+     controller between a fast and a careful profile depending on the task.
    - *A loop that runs late:* the same gains at a slower or jittery rate overshoot and shake
      (a small simulation; back to the scheduler in OS‑2).
    - *Beyond our robot:* cascaded loops (position → speed → current, the outer loop slower than
@@ -396,101 +479,193 @@ parameter values appear: diagrams and trees are simplified and drawn by us.
 its output, and the page shows only excerpts. The tree's XML is the main code they read. Threads:
 one small program in three versions, each shown as a 3–5 line highlighted change (locked
 `get`/`set` → `getAnyLocked` → the game-logic rule), plus a printed trace; no new walkthrough
-(OS‑2 has the interleaving one). Actions: one BT action node (~10 lines). Scoring: the score
+(OS‑2 has the interleaving one). Actions: one short XML change in the core; the BT action node (~10 lines) in Go deeper. Scoring: the score
 function (~10 lines). Control: a Python simulation with plots; on the page only the PI loop
 (5 lines) and pure pursuit's look-ahead (5 lines).
 
-**Go deeper:** A* and costmaps in full (BFS → Dijkstra → A*, heuristics); sampling-based planners
+**Go deeper:** writing a BT action node around a ROS 2 action (`RosActionNode`), cooperative
+cancel in detail, and testing the tree against mock subsystems (moved from Part 4); draining a deeper queue on one thread with `Executor::spin_all()` (inline box in Part 2); A* and costmaps in full (BFS → Dijkstra → A*, heuristics); sampling-based planners
 (RRT) for arms and large spaces; goal-oriented and HTN planning (plans a solver finds vs trees
 written by hand); inside Nav2's BT navigator; real-time scheduling (earliest deadline first,
-rate-monotonic); stateless vs stateful code (where state belongs, where it hides); ROS 2
+rate-monotonic); startup as a state machine (choosing a plan, with a default when the plan
+source is down; the readiness handshake, where every subsystem answers "are you ready?";
+waiting for the start signal); stateless vs stateful code (where state belongs, where it hides); ROS 2
 lifecycle nodes; control in more depth: stability and why some gains oscillate, MPC, arm IK
 with more joints (numerical solvers, MoveIt), ros2_control, system identification.
 
-**Why it matters:** this is the main group's subject, and no other course covers it. Main is
-where every subsystem's failures land, so it decides whether the robot scores when something
-goes wrong mid-match. Members of other groups learn what Main expects from them; members of Main
-see their own structure from above, and what a stronger version would add. The control Part
+**Built so far (2026-12-13, `decision-making/`; before the restructure above):** Parts 1–4 built with runnable C++ demos (`match_demo`) and verified against BehaviorTree.CPP 4.11.1 and Humble `rclcpp`. Part 2 includes the inline Go deeper box on `Executor::spin_all()`. Parts 5 and 6 (with mini series maps, conceptual SVGs for A*/costmap and pure pursuit, and TODO boxes for the scoring snapshot, late-loop simulation and arm IK sketch) and Part 7's Go deeper list are rough-drafted; worksheet extras (quizzes, Try-it, scoring/control code & plots, Take home, `SESSION.md` timings for Parts 5–6) wait for review and polish.
+
+**Why it matters:** the decision layer is where every subsystem's failures land, so it decides
+whether the robot scores when something goes wrong mid-match. Its hard parts (shared state across
+threads, halting and cancel, checks that really check) are theory no other course covers, and
+bugs there look like sensor glitches. The control Part
 links the nav group's controller with the firmware's wheel loop, which members usually meet
 separately.
 
-## 6. Machine Learning with Robotics
+## 6. Machine Learning
 
 **Title:** Gradient Descent into Robotics (沿梯度墜入機器人)
 
-Basic terms and intuition; sources: CS231n and beyond.
-
-**Through-line:** from pixels to something the robot can act on: a detection it can trust, in
-time to use it, and where learning goes beyond detection.
-
-**Running example:** a small object detector: fine-tune it, run it on camera images, and time the
-whole chain. (Turning a detection into a position in the world is camera geometry, taught in
-State Estimation.)
+A deep learning course, from the ground up. Its material is not what the club's groups use day to
+day; it is what every member should have seen once. No through-line, running example or puzzle
+(see "How each course is planned"). Basic terms and intuition, with real math where it pays off;
+sources: CS231n and beyond. The research frontier (VLAs, world action models, continual learning)
+is the last Part of course 07, which builds on this one.
 
 **Core:**
-1. **Puzzle:** the model scores 95 % on its validation set but misses the object on the robot,
-   or finds it after the robot has already moved on.
-2. **Neural networks and the training loop:** loss, gradients, train / validation / test;
-   overfitting, and why the puzzle's 95 % lied.
-3. **CNNs and detection:** convolution; what YOLO outputs (boxes, scores, non-max suppression).
-4. **Deployment:** ONNX / TensorRT, quantization, CPU vs GPU (taught here: OS‑2 has no hardware Part) and why a
-   robot carries a Jetson-class computer; latency vs FPS: why a
-   30 FPS model with 200 ms latency is a problem in a control loop.
-5. **Beyond CNNs:** Transformers; one slide each on RNN, self-supervised learning, generative
-   models (autoregressive, diffusion).
-6. **Learning to act:** robot learning now: reinforcement learning, diffusion policy, VLAs (π0,
-   Gemini Robotics, GR00T); world (action) models, pixel vs latent space, JEPA. Then **adapting a
-   big pretrained model to your robot**, compared side by side on what is trained, GPU memory,
-   data needed and risk:
+1. **Classic ML:** linear regression fitted by least squares (and logistic regression in one
+   line, as the bridge to a neuron in Part 4). The gradient introduced here: the vector of
+   partial derivatives, one per weight, pointing uphill. Train / validation / test; overfitting
+   and the bias–variance trade-off. (k-means and PCA are in Go deeper, to keep the Part short.) Open on something members can see: a curve fit
+   that gets better on the training points and worse on new ones.
+2. **The math deep learning speaks:** random variables and distributions, the Gaussian above
+   all; expectation is an average (weighted by probability); variance; joint, marginal and
+   conditional probability; Bayes' theorem with prior, likelihood and posterior (one worked
+   example). Information in three steps: entropy (average surprise), cross-entropy (average
+   surprise when you assume q but the truth is p), and KL divergence as the gap between them
+   (not symmetric; never negative).
+3. **Probabilistic models:** a model as a distribution over data. Maximum likelihood (ML): pick
+   the parameters that make the data most likely; why the usual losses are negative
+   log-likelihoods (squared error = Gaussian noise, cross-entropy = a categorical output).
+   Maximum a posteriori (MAP): add a prior, and the prior is regularization (a Gaussian prior on
+   the weights = L2 weight decay, shown in 2-weight space and on Part 1's degree-11 curve). Latent variables, with a mixture
+   of Gaussians as the first example. Part 6 stands on this Part.
+4. **Neural networks and backprop:** the neuron, layers and activations; softmax for classes;
+   the network as one function with many parameters; gradient descent, mini-batches, learning
+   rate and epochs. Backprop taught at **intuition level** in the core: the chain rule as "how
+   much does nudging this weight change the loss" passed backward layer by layer, the error
+   signal δ flowing backward through the same weights transposed (shown in a conceptual flow
+   figure), the one-line recurrence in words plus the two compact equations, and why one backward
+   pass gives every partial at roughly the cost of one forward pass. Vanishing gradients (ReLU vs
+   sigmoid) and regularization in practice: weight decay, dropout, early stopping. Two-moons
+   decision boundary (1-layer linear vs 3-layer ReLU). The full three-layer derivation and tiny
+   numeric finite-difference check live in Go deeper.
+5. **CNNs, RNNs and Transformers:** what each assumes about its input and why. CNN: convolution,
+   weight sharing, pooling; image classification and detection (boxes, scores, non-max
+   suppression). RNN: a hidden state carried through a sequence, and why long sequences are hard
+   (vanishing gradients). Transformer: tokens and embeddings, attention as a weighted average
+   whose weights come from the data, positions, and residual connections (why deep stacks still
+   train); language models, and the vision transformer (an image as a sequence of patches). The
+   basics of each and its major uses; no architecture zoo.
+6. **Learning without labels: self-supervised and generative models:** encoder and decoder
+   intuition (squeeze to a latent, rebuild from it); the autoencoder.
+   - *Self-supervised learning in vision:* make the labels from the data itself. Contrastive
+     learning (two views of one image should agree, other images should not: SimCLR); masked
+     image modelling (hide most patches, rebuild them: MAE); self-distillation (DINO); and
+     image–text contrast (CLIP), the bridge to the vision-language models of course 07. Why
+     pretrained backbones beat training from scratch when labels are few.
+   - *Generative models:* the VAE (Parts 2–3 pay off: a latent distribution and a KL term);
+     autoregressive models in one line (GPT predicts the next token); flow matching (learn a
+     velocity field that moves noise to data along straight paths) and diffusion (add noise step
+     by step, learn to remove it), and how the two are related.
+7. **Reinforcement learning, then deep RL:** start from Markov: a Markov chain (the next state
+   depends only on the current one), then the Markov decision process (states, actions,
+   transition probabilities, rewards). Return and discount; policy and value; the Bellman
+   equation as intuition (a state's value = reward now + discounted value of where you go next);
+   exploration vs exploitation; tabular Q-learning on a small grid. Then **deep RL**: when the
+   table is too big, a network replaces it (DQN); policy gradient as "do more of what scored
+   well", PPO by name. Imitation learning (behavior cloning) as the contrast: learn from
+   demonstrations instead of rewards, which most of course 07's robot models do. Where RL works in
+   robotics (legged locomotion trained in simulation, sim-to-real) and why it is hard (reward
+   design, sample cost).
+
+Seven Parts: the core will be tight even at 3.5 hours, so every Part stays at intuition level
+(the full three-layer backprop derivation and numeric check live in Go deeper). If the draft runs
+long, RNNs, self-distillation and policy gradient are the first candidates for Go deeper.
+
+**Code shown (course 06):** small numpy scripts in `code/` that draw the figures (as State
+Estimation does) and that members can rerun: the overfitting curve fit with and without an L2
+penalty (ML vs MAP), Bayes and KL on two distributions, a three-layer network with hand-written
+backprop checked against finite differences, convolution and attention on tiny arrays, 2D flow
+matching or diffusion moving points from noise to a shape, value iteration and Q-learning on a
+grid. Nothing that needs a GPU or a download; no detector is trained.
+
+**Go deeper:** unsupervised classics: k-means and PCA; full three-layer backprop derivation and
+finite-difference check; optimizers in full (momentum, Adam); normalization layers; GANs; the math of
+diffusion in full (score functions, the noise schedule); actor-critic and PPO in full;
+model-based RL; evaluation metrics. The club-facing side (detectors on the robot, deployment, data) is extended
+page X3.
+
+**Built so far (2026-12-13, `ml/`):** Parts 1–4 drafted (~87 min total in `SESSION.md`, leaving ~2 h 03 min for Parts 5–7), plus Walkthrough 1 (`walk/backprop.html`, 16 steps on the `net.py --check` 2→2→2→2 network: forward pass, loss, backward pass with δ and weight gradients, update, and 5-step loss drop, linked from Part 4). Parts 5–7 (CNNs/RNNs/Transformers, self-supervised & generative models including flow matching and diffusion, and RL/deep RL/imitation learning) and the remaining Part 8 Go deeper topics (GANs, diffusion math, actor–critic/PPO, model-based RL, metrics, X3) are rough-drafted with one conceptual SVG per Part and TODO boxes for the polish-pass numpy figures; worksheet extras (Take home additions, `SESSION.md` timings for Parts 5–7, numpy scripts for Parts 5–7) wait for review and polish. Native MathML throughout, no code/Try-it/"On a robot" boxes on the page. Scripts in `code/`: `fit.py`, `prob.py`, `models.py`, `net.py` (`8.69e-11` finite-difference check + two-moons 88.2% vs 98.5% test accuracy + 1-step/5-step GD check), `kmeans.py`, `pca.py`, plus the SVG pipeline (`svgplot.py`, `figures.py`, `put_figures.py`).
+
+**Why it matters:** deep learning is where robotics is moving fastest, and members meet its terms
+everywhere: in papers, in tools, in the next job. This course gives them the vocabulary and the
+intuition, with enough math to read further on their own. Course 07's frontier Part assumes it.
+
+## 7. Robot Software Landscape
+
+**Title:** Robot Software Landscape (機器人軟體全貌); label: A View from Above the Stack (俯瞰整座 stack)
+
+**Purpose (revised 2026-12-12):** courses 01–06 each go deep into one layer. This one gives what
+none of them can: the robot as one system (what happens between the layers: timing, the firmware
+boundary, safety, and the simulation and data tools around the stack) and robotics as a field (how
+industry builds robots now, and where research is taking the stack). Members leave able to place
+any robot, ours or industry's, on one map, to judge a system-level design choice, and to read
+robot-learning news knowing what is new and what it costs.
+
+**Through-line:** what happens between the layers, and where the whole stack is going.
+
+**Running example:** none (see the exception above). The stack map from Part 1 is the picture
+every Part returns to. The series-wide architecture diagram can serve as that map.
+
+**Core** (six Parts, about 3.5 hours):
+1. **The map, in one picture:** the shared series map (Sensors → Perception / State estimation →
+   Decision → Planning → Control → Actuators), what runs under it (ROS 2 communication, Operating
+   system, Computer hardware) and beside it (simulation, data, tooling), each box labelled with the
+   course that taught it. A recap, not re-teaching. Different robots fill the boxes differently (a
+   factory arm, a car, a single learned model).
+2. **Between the layers: timing.** (Contracts between groups are course 05's.) A message carries
+   the time it was measured; its age when it is used is what matters. Rate vs age (a topic can
+   arrive at a steady 20 Hz and still carry data 0.37 s old); queues that make data
+   stale, and keeping only the latest; what delay costs in centimetres; using the pose at the
+   time of the measurement; clocks on two computers. Demo: a camera → detector → controller chain,
+   measured with header stamps and `ros2 topic delay`, with a deep queue and with depth 1.
+3. **The firmware boundary and safety:** MCU vs Linux computer (hard real-time loop vs soft timing),
+   main loop vs RTOS, UART/CAN as protocols; serial bridge vs micro-ROS (a node on the MCU, an agent
+   on the computer). What happens when the link drops or a node dies: watchdogs, stopping on silence,
+   fail-safe defaults, and the hardware emergency stop. Demo: a fake MCU that stops the wheels after
+   0.2 s without `cmd_vel`, with and without the watchdog.
+4. **Simulation:** what a simulator gives you and leaves out (Gazebo and Isaac Sim by name);
+   the sim-to-real gap and domain randomization; data as the bottleneck (with one sentence noting
+   that a recorded bag lets you replay a bug; rosbag itself is dropped since members already know
+   it), leading into Parts 5 and 6.
+5. **Industry now:** how real companies fill Part 1's map (factory robot arms, warehouse AMRs,
+   self-driving cars, humanoids), the shift from modular stacks to hybrid learned end-to-end
+   parts, trends (data as the bottleneck, teleop data collection, sim-to-real RL), and what this
+   means for a student's skills. Exercise: draw the stack of a real robot, guess its failure
+   modes, map job roles to layers.
+
+6. **The research frontier** (builds on course 06): robot foundation models and VLAs
+   (vision-language-action: π0, Gemini Robotics, GR00T); world models and world action models
+   (WAM: predict what happens next, then act), in pixel vs latent space (JEPA); continual
+   learning (keep learning after deployment without forgetting what was learned before). Then
+   **adapting a big pretrained model to your robot**, compared side by side on what is trained,
+   GPU memory, data needed and risk:
    - *Use it as is* (zero-shot, or just prompting a VLA).
    - *Freeze the backbone*, train only a new head (linear probing): cheapest, least flexible.
    - *Parameter-efficient fine-tuning*, mainly **LoRA**: the original weights stay frozen, and a
      small low-rank update (a few % of the weights) is learned beside them; also adapters. Close
      to full fine-tuning at a fraction of the memory; the adapter is a small file you can swap.
    - *Full fine-tuning*: every weight trained; the most flexible and the most expensive, and it
-     can forget what the model knew before (catastrophic forgetting).
+     can forget what the model knew before (catastrophic forgetting, the problem continual
+     learning works on).
    Rule of thumb: little data or a small GPU → freeze or LoRA; lots of data and compute → full
-   fine-tuning. (The detector in the running example is small enough to fine-tune fully.)
+   fine-tuning. Like Part 5, this goes stale fastest: check every name against the latest
+   papers before each session.
 
-**Go deeper:** collecting and labelling data; augmentation; evaluation metrics (mAP); training
-on simulated data. These grow into the extended page X3.
+**Code shown (course 07):** two small standalone demos in `code/`, run in `dit-course`:
+`pipeline.launch.py` (message age through a camera → detector → controller chain) and the watchdog
+pair (`driver.py`, `fake_mcu.py`).
 
-**Why it matters:** the vision group uses detection models directly, and learning is where the
-field is moving fastest. Deployment is the part that decides whether a model is usable on the
-robot, and it's rarely taught.
+**Go deeper:** a reading list per layer; the standard ROS 2 frameworks per layer (Nav2,
+ros2_control, MoveIt, robot_localization).
 
-## 7. Robot Software Landscape
+**Built so far (2026-12-13, `landscape/`):** Parts 1–5 complete (with the shared series map in Part 1 only, Parts 3–5 aligned to the series map's box names, and `得分物件` in Chinese). Part 6 (VLAs, world models/WAMs with pixel vs latent JEPA SVG, continual learning, four adaptation methods including LoRA + TODO box for the adaptation figure) and Part 7 Go deeper (standard ROS 2 frameworks per layer + reading list per layer) are rough-drafted; worksheet extras (Part 6 quizzes, polish figure for LoRA/adaptation, final `SESSION.md` timings) wait for review and polish.
 
-**Title:** Robot Software Landscape (機器人軟體全貌); label: A View from Above the Stack (俯瞰整座 stack)
-
-**Through-line:** one robot, end to end: follow one action from the sensor reading to the motor
-and back, then place every part (and industry's robots) on the same map.
-
-**Running example:** a typical competition robot drawn layer by layer, and the trace of one
-scoring action through it.
-
-**Core:**
-1. **Puzzle:** the robot misses one scoring action. Five layers could be to blame: which one, and
-   how would you tell?
-2. **Anatomy of a robot stack:** sense → perceive → estimate → decide → plan → control →
-   actuate, plus middleware, simulation, data and tooling. The hardware at each end: sensors
-   (encoders, IMU, lidar, cameras) and actuators (DC and brushless motors, servos, steppers,
-   motor drivers), and what each is good and bad at.
-3. **Each layer in turn:** the problem, inputs and outputs, classical vs learned methods,
-   failure modes, standard tools; which earlier course covered it.
-4. **The firmware boundary and safety:** MCU vs Linux computer, main loop vs RTOS, UART/CAN as
-   protocols; micro-ROS: a node on the MCU, an agent on the computer. What happens when the link
-   drops or a node dies: watchdogs, stopping on silence, the emergency stop.
-5. **Simulation and data:** simulation and sim-to-real; logging and replaying runs (rosbag).
-6. **The real world now:** self-driving (modular vs end-to-end), warehouse AMRs, humanoids, robot
-   foundation models; trends (data as the bottleneck, teleop data collection, sim-to-real).
-   Exercise: draw the stack of a real robot, guess its failure modes, map job roles to layers.
-
-**Go deeper:** a reading list per layer.
-
-**Why it matters:** this is the course that ties the others together. Afterwards a member can
-place any subsystem, ours or industry's, on one map and see where their work fits. Best taught
-last. The industry section goes stale fastest: refresh it each year.
+**Why it matters:** the system view and the field view that no single-layer course gives.
+Afterwards a member can place any subsystem, ours or industry's, on one map, see where their work
+fits, and follow where the field is going. Best taught last. Parts 5 and 6 go stale fastest:
+refresh them each year.
 
 ---
 
@@ -562,18 +737,19 @@ Gaussian splats).
 
 **Title:** More Gradient Descent: What the ML Session Left Out (再往下降一點：ML 課沒講完的)
 
-**Through-line:** the live session gets a detector onto the robot. This page is what comes next:
-making it good, and the other kinds of model a robot uses. Final list of Parts to be fixed when
-course 06 is planned in detail, so the two don't overlap.
+**Through-line:** course 06 teaches deep learning in general. This page is the part the club
+uses: getting a detector onto the robot, in time to act on it, and making it good.
 
 **Candidate Parts:**
-1. **Data:** collecting and labelling; train / validation / test splits that don't leak;
+1. **A detector on the robot:** a small detector run on camera images; deployment with ONNX /
+   TensorRT, quantization, CPU vs GPU and why a robot carries a Jetson-class computer; latency vs
+   FPS: why a 30 FPS model with 200 ms latency is a problem in a control loop. (Turning a
+   detection into a position in the world is camera geometry, taught in State Estimation.)
+2. **Data:** collecting and labelling; train / validation / test splits that don't leak;
    augmentation; training on simulated data.
-2. **Measuring a model:** precision, recall, mAP; confusion matrices; finding what it fails on.
-3. **Beyond boxes:** segmentation, keypoints and pose, depth from one image.
-4. **Transformers in more depth:** attention by hand on a tiny example; vision transformers.
-5. **Learning to act, hands-on:** reinforcement learning on a tiny problem; imitation learning;
-   diffusion policy, the idea in pictures.
+3. **Measuring a model:** precision, recall, mAP; confusion matrices; finding what it fails on.
+4. **Beyond boxes:** segmentation, keypoints and pose, depth from one image.
+5. **Learning to act, hands-on:** imitation learning; diffusion policy, the idea in pictures.
 6. **Adapting big models in practice:** LoRA on a small model, and what it costs.
 
 ### X4. Debug Clinic, self-guided (any time after OS‑2)

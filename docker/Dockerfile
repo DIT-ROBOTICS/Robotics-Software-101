@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       iproute2 iputils-ping tcpdump netcat-openbsd iptables \
       # state estimation: the simulator (it draws its own plots as SVG)
       python3-numpy \
+      # decision-making: behavior trees (BehaviorTree.CPP 4)
+      ros-humble-behaviortree-cpp \
       # message and action types the ROS 2 examples use
       ros-humble-example-interfaces ros-humble-action-tutorials-interfaces \
     && rm -rf /var/lib/apt/lists/*

@@ -26,6 +26,10 @@
 
 <nav class="map" aria-label="Session map" data-home="../index.html"></nav>
 
+<figure class="archmap" data-map="series" data-here="c2">
+<figcaption><span lang="en">Where OS‑2 sits: the same operating system and hardware layers as OS‑1, below ROS 2 communication and the robot stack, now looking inside processes, memory, scheduling and devices.</span><span lang="zh-Hant">OS‑2 所在的位置：和 OS‑1 一樣在最底下的作業系統與硬體層，在 ROS 2 通訊和整座機器人 stack 之下，這次往 process 內部、記憶體、排程和裝置看進去。</span></figcaption>
+</figure>
+
 <div class="outline" id="outline">
   <div class="outline-h"><span lang="en">In this session</span><span lang="zh-Hant">這堂課的大綱</span></div>
   <ol>
@@ -226,6 +230,10 @@ fast_ = create_wall_timer(200ms, [this] { fast(); }, fast_group_);</span>
 <!-- ============================================================ -->
 <h2 id="puzzle"><small><span lang="en">Part 1</span><span lang="zh-Hant">第 1 部分</span></small><span lang="en">Made faster, now it counts wrong</span><span lang="zh-Hant">變快了，卻數錯了</span></h2>
 
+<figure class="archmap" data-map="os" data-parts="os-2">
+<figcaption><span lang="en">The same computer map from OS‑1, now marked with OS‑2's Parts: threads and the executor inside a process, virtual memory and RAM, the scheduler and CPU, and interrupts from hardware devices.</span><span lang="zh-Hant">沿用 OS‑1 的電腦分層圖，這次標上 OS‑2 的各個部分：process 裡的執行緒與 executor、虛擬記憶體與 RAM、排程器與 CPU，以及硬體裝置的中斷。</span></figcaption>
+</figure>
+
 <h3><span lang="en">First: what is a thread?</span><span lang="zh-Hant">先問：執行緒是什麼？</span></h3>
 <p lang="en">In OS‑1, a process was a program running: like cooking a dish from a recipe. A kitchen can have several cooks working on the same dish at once, sharing one fridge and one counter top. <mark>A <b>thread</b> is one cook: one stream of instructions running inside a process.</mark> A process starts with one thread and can start more. All the threads of a process share its memory, so they all see the same variables.</p>
 <p lang="zh-Hant">在 OS‑1，process 是一個正在跑的程式：像照著食譜在做一道菜。一個廚房可以有好幾個廚師同時做同一道菜，共用一台冰箱、一張料理台。<mark><b>執行緒</b>（thread）就是一個廚師：process 裡面一串正在執行的指令。</mark>process 一開始有一個執行緒，之後可以再開更多。同一個 process 的所有執行緒共用它的記憶體，所以它們都看得到同樣的變數。</p>
@@ -288,6 +296,7 @@ rear_  = create_wall_timer(10ms, [this] { on_scan(rear_); }, rear_group_);</span
 
 <!-- ============================================================ -->
 <h2 id="vm"><small><span lang="en">Part 2</span><span lang="zh-Hant">第 2 部分</span></small><span lang="en">Virtual memory</span><span lang="zh-Hant">虛擬記憶體</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os2-p2"><figcaption><span lang="en">Part 2: the kernel's virtual memory mapping onto RAM.</span><span lang="zh-Hant">第 2 部分：核心把虛擬記憶體對應到 RAM。</span></figcaption></figure>
 
 <p lang="en">Part 1 said threads share their process's memory. Processes don't: each one gets memory of its own. This Part shows how the kernel does that, because the same trick explains crashes, and how DDS moves big messages between nodes.</p>
 <p lang="zh-Hant">第 1 部分說過，執行緒共用它的 process 的記憶體。process 之間則不共用：每個 process 都有自己的記憶體。這個部分說明核心怎麼做到這件事，因為同一招也能解釋程式為什麼會當掉，以及 DDS 怎麼在 node 之間傳大的 message。</p>
@@ -382,6 +391,7 @@ writing to 0x10 ...
 
 <!-- ============================================================ -->
 <h2 id="sched"><small><span lang="en">Part 3</span><span lang="zh-Hant">第 3 部分</span></small><span lang="en">Threads and the scheduler</span><span lang="zh-Hant">執行緒與排程器</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os2-p3"><figcaption><span lang="en">Part 3: threads, the kernel scheduler and CPU cores.</span><span lang="zh-Hant">第 3 部分：執行緒、核心排程器與 CPU 核心。</span></figcaption></figure>
 
 <h3><span lang="en">More threads than cores</span><span lang="zh-Hant">執行緒比核心多</span></h3>
 <p lang="en">The laptop we ran this course on has 16 CPUs. At the moment we counted, it had 559 processes with 3230 threads (<code>ps -eL | wc -l</code>, on the laptop itself). Most of them are asleep, waiting for something: a timer, a key press, a network packet. The rest are <b>ready</b>: they could run right now, if they had a CPU.</p>
@@ -491,6 +501,7 @@ average late 0.006 ms, worst <span class="ok">0.025 ms</span>
 
 <!-- ============================================================ -->
 <h2 id="executors"><small><span lang="en">Part 4</span><span lang="zh-Hant">第 4 部分</span></small><span lang="en">The executor: a scheduler inside your node</span><span lang="zh-Hant">executor：node 裡面的排程器</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os2-p4"><figcaption><span lang="en">Part 4: the executor and threads inside one process.</span><span lang="zh-Hant">第 4 部分：單一 process 裡面的 executor 與執行緒。</span></figcaption></figure>
 
 <h3><span lang="en">Two schedulers, one above the other</span><span lang="zh-Hant">兩個排程器，一個疊在另一個上面</span></h3>
 <p lang="en">The <span class="who os">kernel</span> decides which <i>thread</i> runs on which CPU. Inside your process, the <span class="who exec">executor</span> decides which <i>callback</i> runs on which of its threads. <mark>The executor is a second scheduler, and it is a simple one</mark>: it has no time slices. Once a callback starts, it runs until it returns. That is the first-come-first-served problem from Part 3: one slow callback holds its thread, as the recap's <code>slow</code> timer did.</p>
@@ -586,6 +597,7 @@ void on_timer() {
 
 <!-- ============================================================ -->
 <h2 id="sync"><small><span lang="en">Part 5</span><span lang="zh-Hant">第 5 部分</span></small><span lang="en">Sharing memory safely</span><span lang="zh-Hant">安全地共用記憶體</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os2-p5"><figcaption><span lang="en">Part 5: threads inside one process sharing memory.</span><span lang="zh-Hant">第 5 部分：同一個 process 裡的執行緒共用記憶體。</span></figcaption></figure>
 
 <h3><span lang="en">The same bug, without ROS</span><span lang="zh-Hant">同一個 bug，不用 ROS</span></h3>
 <p lang="en">To see what happens to <code>count_</code>, we drop ROS and keep only the bug: two threads, one counter. <code>std::thread</code> starts a thread that runs the function you give it; <code>join()</code> waits for it to finish.</p>
@@ -717,6 +729,7 @@ RCLCPP_INFO(get_logger(), "got %ld", reply-&gt;sum);</pre>
 
 <!-- ============================================================ -->
 <h2 id="devices"><small><span lang="en">Part 6</span><span lang="zh-Hant">第 6 部分</span></small><span lang="en">Interrupts and devices</span><span lang="zh-Hant">中斷與裝置</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os2-p6"><figcaption><span lang="en">Part 6: hardware devices, kernel drivers, system calls and your node.</span><span lang="zh-Hant">第 6 部分：硬體裝置、核心 driver、system call 與你的 node。</span></figcaption></figure>
 
 <h3><span lang="en">Three ways to wait for a parcel</span><span lang="zh-Hant">等包裹的三種方法</span></h3>
 <p lang="en">You are expecting a parcel. You can open the door every minute to check (<b>polling</b>). You can get on with your day and let the doorbell tell you (an <b>interrupt</b>). Or the courier can put it in a locker, and you collect a full locker later (<b>DMA</b>, direct memory access: the hardware copies the data into memory without the CPU). Computers use all three to get bytes from devices.</p>
@@ -888,6 +901,7 @@ Thread 1 (LWP 148) "ask_blocking":
 
 <footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101 · Course 02</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · 第 2 堂</span></footer>
 </div>
+<script src="../assets/archmap.js"></script>
 <script src="../assets/worksheet.js"></script>
 </body>
 </html>

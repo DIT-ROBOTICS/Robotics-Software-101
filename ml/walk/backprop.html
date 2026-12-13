@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walkthrough 1: One forward pass, one backward pass</title>
+<script src="../../assets/lang.js"></script>
+<link rel="stylesheet" href="../../assets/walk.css">
+<style>
+  main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .net svg { display: block; width: 100%; height: auto; }
+  .net svg text { font-family: var(--sans); }
+  .net svg text.m { font-family: var(--mono); }
+  .net .narrow { display: none; }
+  @media (max-width: 600px) { .net .wide { display: none; } .net .narrow { display: block; } }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .85rem; color: var(--muted); margin-top: .35rem; }
+  .legend b { font-family: var(--mono); }
+  .lay { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 0 4px 4px 0; padding: .35rem .6rem; background: #fafbfc; }
+  .lay.on-f { border-left-color: var(--a); } .lay.on-b { border-left-color: var(--b); } .lay.on-u { border-left-color: var(--ok); }
+  .lay .lh { font: 700 .66rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .25rem; }
+  .mxs { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: flex-end; }
+  .mx .k { font: 600 .78rem var(--sans); color: var(--muted); margin-bottom: .1rem; }
+  .mx table { border-collapse: collapse; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); font: 700 .86rem var(--mono); }
+  .mx td { padding: .05rem .4rem; text-align: right; min-width: 3.6em; }
+  .mx.g table { color: var(--b); border-color: var(--b); } .mx.n table { color: var(--ok); border-color: var(--ok); }
+  .mx td.zero { color: var(--muted); font-weight: 400; }
+  .row { font: .82rem var(--mono); margin-top: .3rem; color: var(--ink); }
+  .row .b { color: var(--b); font-weight: 700; } .row .n { color: var(--ok); font-weight: 700; } .row .f { color: var(--a); font-weight: 700; }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: .2rem .6rem; align-items: center; font: .84rem var(--mono); }
+  .bars .bar { height: .8rem; background: var(--a); border-radius: 2px; }
+  .bars .bar.first { background: var(--bad); }
+  .bars .h { color: var(--muted); }
+</style>
+</head>
+<body class="walk" data-title="Walkthrough 1: One forward pass, one backward pass" data-title-zh="逐步解說 1：一次前向傳播，一次反向傳播"
+      data-sub="net.py --check · 2 → 2 → 2 → 2 · one example" data-sub-zh="net.py --check · 2 → 2 → 2 → 2 · 一筆資料" data-back="../index.html#backprop-walk">
+<script src="../../assets/walk.js"></script>
+
+<main>
+  <section class="col">
+    <h2><span lang="en">The network</span><span lang="zh-Hant">網路</span> <small><span lang="en">numbers on the lines are weights</span><span lang="zh-Hant">線上的數字是權重</span></small></h2>
+    <div id="left"></div>
+  </section>
+  <section class="col">
+    <h2><span lang="en">The numbers</span><span lang="zh-Hant">數字</span> <small><span lang="en">real output of net.py --check, 4 decimals</span><span lang="zh-Hant">net.py --check 的真實輸出，取 4 位小數</span></small></h2>
+    <div id="right"></div>
+  </section>
+</main>
+
+<script>
+/* MODEL. Every number is from `python3 net.py --check` in dit-course, 2026-12-13.
+   W[l][j][i] is the weight from neuron i of layer l-1 to neuron j of layer l (z = W a + b). */
+const X = [1, -0.5];                                       // true class 0
+const W = { 1: [[0.5, -1], [-0.5, 0.5]], 2: [[0.5, 0.5], [1, -0.5]], 3: [[1, 0], [-0.5, 1]] };
+const Z = { 1: [1, -0.75], 2: [0.5, 1], 3: [0.5, 0.75] };
+const A = { 0: X, 1: [1, 0], 2: [0.5, 1], 3: [0.4378, 0.5622] };   // A[3] is y_hat
+const L0 = 0.8259;
+const D = { 3: [-0.5622, 0.5622], 2: [-0.8433, 0.5622], 1: [0.1405, 0] };
+const G = { 1: [[0.1405, -0.0703], [0, 0]], 2: [[-0.8433, 0], [0.5622, 0]], 3: [[-0.2811, -0.5622], [0.2811, 0.5622]] };
+const NW = { 1: [[0.4297, -0.9649], [-0.5, 0.5]], 2: [[0.9216, 0.5], [0.7189, -0.5]], 3: [[1.1405, 0.2811], [-0.6405, 0.7189]] };
+const NB = { 1: [-0.0703, 0], 2: [0.4216, -0.2811], 3: [0.2811, -0.2811] };
+const Z2 = { 1: [0.8419, -0.75], 2: [1.1975, 0.3242], 3: [1.7381, -0.8151] };     // forward again, new weights
+const A2 = { 0: X, 1: [0.8419, 0], 2: [1.1975, 0.3242], 3: [0.9278, 0.0722] };
+const LOSSES = [0.8259, 0.0750, 0.0433, 0.0290, 0.0213, 0.0165];
+const ETA = 0.5;
+
+function initialState() {
+  return { lit: -1, loss: false, delta: [], grad: [], upd: false, again: false, nsteps: 0, focus: null };
+}
+
+/* ---------- drawing ---------- */
+const ST = (en, zh) => `<tspan lang="en">${en}</tspan><tspan lang="zh-Hant">${zh}</tspan>`;   // T() for inside SVG <text>
+const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−');
+const f4 = (v) => (Math.abs(v) < 0.00005 ? 0 : v).toFixed(4).replace('-', '−');
+const halo = 'paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round"';
+
+/* Two layouts of the same drawing: layers left to right (wide), or top to bottom (narrow, phones).
+   u runs along the layers, v across them; P() turns (u, v) into (x, y). */
+const WIDE = { id: 'w', W: 760, H: 330, U: [52, 226, 400, 574], V: [112, 254], LU: 694, LV: 183, LW: 116, LH: 92, wide: true };
+const NARR = { id: 'n', W: 390, H: 780, U: [64, 236, 408, 580], V: [110, 280], LU: 712, LV: 195, LW: 160, LH: 84, wide: false };
+const NODE_W = 86, NODE_H = 48;
+const P = (g, u, v) => g.wide ? [u, v] : [v, u];
+const HU = (g) => g.wide ? NODE_W / 2 : NODE_H / 2;          // half the node along u
+
+function nodeVals(s, l, i) {
+  const pass = s.again ? { Z: Z2, A: A2 } : { Z, A };
+  if (l > s.lit) return null;
+  if (l === 0) return { small: `x${i ? '₂' : '₁'}`, big: f2(X[i]), off: false };
+  if (l === 3) return { small: `z ${f2(pass.Z[3][i])}`, big: `ŷ ${f2(pass.A[3][i])}`, off: false };
+  return { small: `z ${f2(pass.Z[l][i])}`, big: `a ${f2(pass.A[l][i])}`, off: pass.Z[l][i] <= 0 };
+}
+
+function drawNet(s, g) {
+  const fc = s.focus || {};
+  let out = '';
+  const col = { f: 'var(--a)', b: 'var(--b)', u: 'var(--ok)' };
+  // markers
+  out += `<defs>${['a', 'b', 'ok'].map(c => `<marker id="m${c}-${g.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--${c})"/></marker>`).join('')}</defs>`;
+  // the layer being worked on: a lilac band behind it
+  if (fc.layer != null) {
+    const l = fc.layer;
+    if (g.wide) out += `<rect x="${l === 4 ? g.LU - 66 : g.U[l] - 62}" y="52" width="${l === 4 ? 132 : 124}" height="${g.H - 56}" rx="8" fill="var(--sig-t)"/>`;
+    else out += `<rect x="6" y="${l === 4 ? g.LU - 54 : g.U[l] - 40}" width="${g.W - 12}" height="${l === 4 ? 108 : 80}" rx="8" fill="var(--sig-t)"/>`;
+  }
+  // headers
+  const HD = [[ST('input', '輸入'), 'x'], [ST('layer 1', '第 1 層'), 'ReLU'], [ST('layer 2', '第 2 層'), 'ReLU'], [ST('output', '輸出'), 'softmax']];
+  HD.forEach(([name, sub], l) => {
+    const [x, y] = g.wide ? [g.U[l], 24] : [g.W / 2, g.U[l] - 3];
+    out += `<text x="${x}" y="${y}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">${name}</text>`;
+    out += `<text x="${x}" y="${y + 17}" font-size="13" fill="var(--muted)" text-anchor="middle">${sub}</text>`;
+  });
+  // edges between layers, with weight (and gradient) labels
+  const labels = [];
+  for (let l = 1; l <= 3; l++) {
+    const fwdOn = fc.kind === 'f' && fc.layer === l, bwdOn = fc.kind === 'b' && fc.layer === l, updOn = fc.kind === 'u';
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const [x0, y0] = P(g, g.U[l - 1] + HU(g), g.V[i]), [x1, y1] = P(g, g.U[l] - HU(g), g.V[j]);
+      let stroke = '#c3c9d6', w = 1.6, mk = '', d = `M${x0} ${y0} L${x1} ${y1}`;
+      if (fwdOn) { stroke = col.f; w = 2.6; mk = `marker-end="url(#ma-${g.id})"`; }
+      if (bwdOn) { stroke = col.b; w = 2.6; mk = `marker-end="url(#mb-${g.id})"`; d = `M${x1} ${y1} L${x0} ${y0}`; }
+      out += `<path d="${d}" stroke="${stroke}" stroke-width="${w}" fill="none" ${mk}/>`;
+      const t = i === j ? 0.5 : 0.3, px = x0 + t * (x1 - x0), py = y0 + t * (y1 - y0);
+      const wv = s.upd ? NW[l][j][i] : W[l][j][i];
+      const wc = s.upd && G[l][j][i] !== 0 ? col.u : 'var(--ink)';
+      let lab = `<text class="m" x="${px}" y="${py - 4}" font-size="14" font-weight="700" fill="${wc}" text-anchor="middle" ${halo}>${f2(wv)}</text>`;
+      if (s.grad.includes(l) && !s.again) {
+        const gv = G[l][j][i];
+        lab += `<text class="m" x="${px}" y="${py + 13}" font-size="13" font-weight="700" fill="${gv === 0 ? 'var(--muted)' : col.b}" text-anchor="middle" ${halo}>∂ ${f2(gv)}</text>`;
+      }
+      labels.push(lab);
+    }
+  }
+  // output to loss box
+  const [lx, ly] = P(g, g.LU, g.LV);
+  for (let i = 0; i < 2; i++) {
+    const [x0, y0] = P(g, g.U[3] + HU(g), g.V[i]);
+    const [x1, y1] = g.wide ? [lx - g.LW / 2, ly + (i ? 14 : -14)] : [lx + (i ? 20 : -20), ly - g.LH / 2];
+    const on = s.loss && fc.layer === 4;
+    out += `<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${on ? 'var(--bad)' : '#c3c9d6'}" stroke-width="${on ? 2.4 : 1.6}" fill="none"/>`;
+  }
+  out += labels.join('');
+  // nodes
+  for (let l = 0; l <= 3; l++) for (let i = 0; i < 2; i++) {
+    const [cx, cy] = P(g, g.U[l], g.V[i]);
+    const nv = nodeVals(s, l, i);
+    const isNew = fc.kind === 'f' && fc.layer === l;
+    let fill = '#fff', stroke = 'var(--line)', dash = '';
+    if (nv) { fill = 'var(--a-t)'; stroke = 'var(--a)'; }
+    if (nv && nv.off) { fill = '#eef0f3'; stroke = 'var(--os)'; dash = 'stroke-dasharray="5 3"'; }
+    out += `<rect x="${cx - NODE_W / 2}" y="${cy - NODE_H / 2}" width="${NODE_W}" height="${NODE_H}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${isNew ? 3 : 1.6}" ${dash}/>`;
+    if (nv) {
+      out += `<text class="m" x="${cx}" y="${cy - 6}" font-size="13" fill="var(--muted)" text-anchor="middle">${nv.small}</text>`;
+      out += `<text class="m" x="${cx}" y="${cy + 15}" font-size="15" font-weight="700" fill="${nv.off ? 'var(--os)' : 'var(--a)'}" text-anchor="middle">${nv.big}</text>`;
+    } else {
+      out += `<text class="m" x="${cx}" y="${cy + 5}" font-size="15" fill="var(--muted)" text-anchor="middle">·</text>`;
+    }
+    // the error signal delta, next to the node
+    if (l >= 1 && s.delta.includes(l) && !s.again) {
+      const dv = D[l][i];
+      const [dx, dy] = g.wide ? [cx, cy + NODE_H / 2 + 19] : [cx + (i ? 1 : -1) * (NODE_W / 2 + 34), cy + 5];
+      out += `<text class="m" x="${dx}" y="${dy}" font-size="14" font-weight="700" fill="${dv === 0 ? 'var(--muted)' : col.b}" text-anchor="middle" ${halo}>δ ${f2(dv)}</text>`;
+    }
+  }
+  // loss box
+  const lossOn = s.loss;
+  out += `<rect x="${lx - g.LW / 2}" y="${ly - g.LH / 2}" width="${g.LW}" height="${g.LH}" rx="10" fill="${lossOn ? 'var(--bad-t)' : '#fff'}" stroke="${lossOn ? 'var(--bad)' : 'var(--line)'}" stroke-width="${fc.layer === 4 ? 3 : 1.6}"/>`;
+  out += `<text x="${lx}" y="${ly - g.LH / 2 + 22}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">${ST('loss L', 'loss L')}</text>`;
+  const lv = !lossOn ? '·' : f4(s.again ? LOSSES[1] : L0);
+  out += `<text class="m" x="${lx}" y="${ly + 7}" font-size="17" font-weight="700" fill="${lossOn ? 'var(--bad)' : 'var(--muted)'}" text-anchor="middle">${lv}</text>`;
+  out += `<text x="${lx}" y="${ly + g.LH / 2 - 12}" font-size="13" fill="var(--muted)" text-anchor="middle">${ST('true class: 0', '正確類別：0')}</text>`;
+  return `<svg class="${g.wide ? 'wide' : 'narrow'}" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="A 2-2-2-2 network: two inputs, two hidden layers of two ReLU neurons, two outputs and a loss box; weights on every line. 一個 2-2-2-2 網路：兩個輸入、兩層各兩個 ReLU 神經元、兩個輸出和一個 loss 方塊，每條線上標著權重。">${out}</svg>`;
+}
+
+function mx(label, M, cls) {
+  const rows = M.map(r => `<tr>${r.map(v => `<td class="${v === 0 && cls === 'g' ? 'zero' : ''}">${f4(v)}</td>`).join('')}</tr>`).join('');
+  return `<div class="mx ${cls}"><div class="k">${label}</div><table>${rows}</table></div>`;
+}
+const vec = (v) => `(${v.map(f4).join(', ')})`;
+const SUP = ['⁰', '⁽¹⁾', '⁽²⁾', '⁽³⁾'];
+
+function renderPanels(s) {
+  const fc = s.focus || {};
+  const shown = !s.loss ? [] : LOSSES.slice(0, (s.again ? s.nsteps : 0) + 1);
+  const bars = shown.length
+    ? `<div class="bars">${shown.map((v, k) => `<span class="h">${T('step', '第')} ${k}${T('', ' 步')}</span><div><div class="bar ${k === 0 ? 'first' : ''}" style="width:${(100 * v / L0).toFixed(1)}%"></div></div><span>${f4(v)}</span>`).join('')}</div>`
+    : `<div class="empty">${T('no loss yet: run the forward pass first', '還沒有 loss：先跑前向傳播')}</div>`;
+  $('left').innerHTML =
+    panel('netp', T('Forward values in blue, the error signal in orange', '藍色是前向的值，橘色是誤差訊號'), '',
+      `<div class="net">${drawNet(s, WIDE)}${drawNet(s, NARR)}</div>
+       <div class="legend"><span><b>z</b> ${T('weighted sum', '加權總和')}</span><span><b>a</b> ${T('after ReLU', '經過 ReLU')}</span><span><b>δ</b> ${T('error signal ∂L/∂z', '誤差訊號 ∂L/∂z')}</span><span><b>∂</b> ${T('gradient ∂L/∂w of that weight', '那個權重的梯度 ∂L/∂w')}</span><span>${T('dashed grey node: ReLU off', '灰色虛線節點：ReLU 關閉')}</span></div>`) +
+    panel('lossp', T('The loss after each update', '每次更新後的 loss'), T('one example, true class 0', '一筆資料，正確類別 0'), bars);
+  let right = '';
+  for (let l = 1; l <= 3; l++) {
+    const on = fc.layer === l ? (fc.kind === 'f' ? 'on-f' : fc.kind === 'b' ? 'on-b' : '') : (fc.kind === 'u' ? 'on-u' : '');
+    let m = mx(`W${SUP[l]}`, W[l], 'w');
+    if (s.grad.includes(l)) m += mx(`∂L/∂W${SUP[l]}`, G[l], 'g');
+    if (s.upd) m += mx(T(`new W${SUP[l]}`, `新的 W${SUP[l]}`), NW[l], 'n');
+    let rows = `<div class="row">b${SUP[l]} = (0, 0)`;
+    if (s.grad.includes(l)) rows += ` · ∂L/∂b = δ = <span class="b">${vec(D[l])}</span>`;
+    if (s.upd) rows += ` · ${T('new', '新的')} b = <span class="n">${vec(NB[l])}</span>`;
+    rows += `</div>`;
+    if (s.lit >= l) {
+      const pass = s.again ? { Z: Z2, A: A2 } : { Z, A };
+      rows += `<div class="row">z${SUP[l]} = <span class="f">${vec(pass.Z[l])}</span> · ${l === 3 ? 'ŷ' : 'a' + SUP[l]} = <span class="f">${vec(pass.A[l])}</span></div>`;
+    }
+    const name = l === 3 ? T('Layer 3 (output)', '第 3 層（輸出）') : T(`Layer ${l} (hidden)`, `第 ${l} 層（隱藏）`);
+    right += `<div class="lay ${on}" id="lay-${l}"><div class="lh">${name}</div><div class="mxs">${m}</div>${rows}</div>`;
+  }
+  $('right').innerHTML = `<div class="panel" id="layers"><div class="ph">${T('Weights and gradients, layer by layer', '每一層的權重與梯度')}<small>η = ${ETA}</small></div><div class="pb" style="display:flex;flex-direction:column;gap:.5rem">${right}</div></div>`;
+}
+
+/* ---------- steps ---------- */
+const PARTS = {
+  A: { title: T('Forward pass', '前向傳播'), kind: 'before', tag: T('Forward', '前向'),
+       intro: T('Values flow left to right. Each layer computes z = W a + b, then a = ReLU(z), and keeps both.', '值由左往右流。每一層算 z = W a + b，再算 a = ReLU(z)，兩個都留著。') },
+  B: { title: T('How wrong is it?', '錯得多離譜？'), kind: 'bug', tag: T('The loss', 'Loss'),
+       intro: T('The network made its guess. One number now scores it.', '網路猜完了。現在用一個數字幫它打分數。') },
+  C: { title: T('Backward pass', '反向傳播'), kind: 'fix', tag: T('Backward', '反向'),
+       intro: T('Same network, same weights, now right to left: the error signal δ flows back, and each weight gets its gradient.', '同一個網路、同一組權重，這次由右往左：誤差訊號 δ 往回流，每個權重拿到自己的梯度。') },
+  D: { title: T('Update, and try again', '更新，再試一次'), kind: 'fix', tag: T('Update', '更新'),
+       intro: T('Every parameter takes one small step downhill: w ← w − η ∂L/∂w, with η = 0.5.', '每個參數都往下坡走一小步：w ← w − η ∂L/∂w，η = 0.5。') },
+  R: { title: T('What you should have seen', '你應該看到的'), kind: 'recap' },
+};
+const fwd = { label: T('forward pass', '前向傳播'), color: 'var(--a)' };
+const bwd = { label: T('backward pass', '反向傳播'), color: 'var(--b)' };
+const lossW = { label: 'loss', color: 'var(--bad)' };
+const upd = { label: T('gradient descent', '梯度下降'), color: 'var(--ok)' };
+
+const STEPS = [
+  { part: 'A', title: T('The network and one example', '網路和一筆資料'),
+    narr: T(`A tiny network: 2 inputs, two hidden layers of 2 ReLU neurons each, and 2 output classes. That makes 12 weights (the numbers on the lines) and 6 biases, which all start at 0. One training example: x = (1, −0.5), and its true class is class 0, the top output. <mark>Nothing has been computed yet: every value will come from these weights and this one input.</mark>`,
+            `一個迷你網路：2 個輸入、兩層各 2 個 ReLU 神經元的隱藏層，以及 2 個輸出類別。總共 12 個權重（線上的數字）和 6 個偏差值，偏差值一開始都是 0。一筆訓練資料：x = (1, −0.5)，正確答案是類別 0，也就是上面那個輸出。<mark>現在還什麼都沒算：等一下每個值都是從這些權重和這一筆輸入算出來的。</mark>`),
+    apply: s => ({ hot: ['netp'], call: { who: fwd, act: 'x = (1, −0.5)', ret: T('true class 0', '正確類別 0') } }) },
+
+  { part: 'A', title: T('The input enters', '輸入進來'),
+    narr: T(`The input layer does no arithmetic: it only holds x₁ = 1 and x₂ = −0.5. Every later layer reads the layer just before it, and nothing else.`,
+            `輸入層不做任何運算：它只是放著 x₁ = 1 和 x₂ = −0.5。後面每一層都只讀它前面那一層，其他的都不看。`),
+    apply: s => { s.lit = 0; s.focus = { kind: 'f', layer: 0 };
+      return { call: { who: fwd, act: 'a⁰ = x', ret: '(1, −0.5)' } }; } },
+
+  { part: 'A', title: T('Layer 1 lights up', '第 1 層亮起來'),
+    narr: T(`Each neuron takes a weighted sum of the inputs. Top: 0.5 · 1 + (−1) · (−0.5) = 1. Bottom: (−0.5) · 1 + 0.5 · (−0.5) = −0.75. ReLU keeps positive values and turns negative ones into 0, so a⁽¹⁾ = (1, 0). <mark>The bottom neuron is off: it passes nothing forward.</mark> Remember it, because it matters on the way back.`,
+            `每個神經元把輸入做加權總和。上面：0.5 · 1 + (−1) · (−0.5) = 1。下面：(−0.5) · 1 + 0.5 · (−0.5) = −0.75。ReLU 保留正值、把負值變成 0，所以 a⁽¹⁾ = (1, 0)。<mark>下面那個神經元關掉了：它什麼都沒往前傳。</mark>先記住這件事，回程的時候會用到。`),
+    apply: s => { s.lit = 1; s.focus = { kind: 'f', layer: 1 };
+      return { hot: ['lay-1'], call: { who: fwd, act: 'z⁽¹⁾ = W⁽¹⁾x,  a⁽¹⁾ = ReLU(z⁽¹⁾)', ret: '(1, 0)' } }; } },
+
+  { part: 'A', title: T('Layer 2 lights up', '第 2 層亮起來'),
+    narr: T(`Same rule, one layer further. Top: 0.5 · 1 + 0.5 · 0 = 0.5. Bottom: 1 · 1 + (−0.5) · 0 = 1. Both are positive, so ReLU leaves them as they are: a⁽²⁾ = (0.5, 1). The two weights leaving the off neuron (0.5 and −0.5) were multiplied by 0, so this time they changed nothing.`,
+            `同樣的規則，再往前一層。上面：0.5 · 1 + 0.5 · 0 = 0.5。下面：1 · 1 + (−0.5) · 0 = 1。兩個都是正的，ReLU 不動它們：a⁽²⁾ = (0.5, 1)。從那個關掉的神經元出來的兩個權重（0.5 和 −0.5）都乘上了 0，所以這次它們完全沒有影響。`),
+    apply: s => { s.lit = 2; s.focus = { kind: 'f', layer: 2 };
+      return { hot: ['lay-2'], call: { who: fwd, act: 'z⁽²⁾ = W⁽²⁾a⁽¹⁾,  a⁽²⁾ = ReLU(z⁽²⁾)', ret: '(0.5, 1)' } }; } },
+
+  { part: 'A', title: T('The output: a guess', '輸出：一個猜測'),
+    narr: T(`The output layer computes two scores: 1 · 0.5 + 0 · 1 = 0.5 and (−0.5) · 0.5 + 1 · 1 = 0.75. Softmax turns scores into probabilities that add up to 1: ŷ = (0.44, 0.56). <mark>The network says class 1, with 56%. The true answer is class 0.</mark>`,
+            `輸出層算出兩個分數：1 · 0.5 + 0 · 1 = 0.5，以及 (−0.5) · 0.5 + 1 · 1 = 0.75。softmax 把分數變成加起來等於 1 的機率：ŷ = (0.44, 0.56)。<mark>網路說是類別 1，有 56%。正確答案是類別 0。</mark>`),
+    apply: s => { s.lit = 3; s.focus = { kind: 'f', layer: 3 };
+      return { hot: ['lay-3'], call: { who: fwd, act: 'z⁽³⁾ = W⁽³⁾a⁽²⁾,  ŷ = softmax(z⁽³⁾)', ret: '(0.4378, 0.5622)', bad: true } }; } },
+
+  { part: 'B', title: T('The loss: 0.8259', 'loss：0.8259'),
+    narr: T(`Cross-entropy looks only at the probability given to the true class: L = −ln 0.4378 = 0.8259. If the network had said 100% for class 0, L would be 0. <mark>One number now says how wrong the network is. Which of the 18 parameters should change, in which direction, and by how much?</mark>`,
+            `cross-entropy 只看正確類別拿到的機率：L = −ln 0.4378 = 0.8259。如果網路對類別 0 說 100%，L 就會是 0。<mark>現在有一個數字說明網路錯得多離譜。18 個參數裡，哪些該改、往哪個方向、改多少？</mark>`),
+    apply: s => { s.lit = 3; s.loss = true; s.focus = { kind: 'l', layer: 4 };
+      return { hot: ['lossp'], call: { who: lossW, act: 'L = −ln ŷ₀', ret: '0.8259', bad: true } }; } },
+
+  { part: 'C', title: T('The error signal starts at the output', '誤差訊號從輸出開始'),
+    narr: T(`At the output, softmax plus cross-entropy gives the simplest start there is: δ⁽³⁾ = ŷ − y = (0.4378 − 1, 0.5622 − 0) = (−0.56, 0.56). Negative means "this score should go up"; positive means "this score should go down". <mark>The error signal at the output is just the prediction minus the truth.</mark>`,
+            `在輸出端，softmax 加上 cross-entropy 給出最簡單的起點：δ⁽³⁾ = ŷ − y = (0.4378 − 1, 0.5622 − 0) = (−0.56, 0.56)。負的代表「這個分數該往上」，正的代表「這個分數該往下」。<mark>輸出端的誤差訊號就是預測減掉答案。</mark>`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3]; s.focus = { kind: 'b', layer: 4 };
+      return { call: { who: bwd, act: 'δ⁽³⁾ = ŷ − y', ret: '(−0.5622, 0.5622)' } }; } },
+
+  { part: 'C', title: T('Gradients of the last weights', '最後一層權重的梯度'),
+    narr: T(`A weight's gradient is the δ at the end of its line times the activation at its start. The weight from a⁽²⁾₁ = 0.5 into output 0: −0.5622 × 0.5 = −0.28. The one from a⁽²⁾₂ = 1: −0.5622 × 1 = −0.56. <mark>A weight gets a big gradient when its input was big and the neuron it feeds was badly wrong.</mark> A bias has input 1, so its gradient is δ itself.`,
+            `一個權重的梯度，等於它那條線終點的 δ，乘上起點的激活值。從 a⁽²⁾₁ = 0.5 接到輸出 0 的權重：−0.5622 × 0.5 = −0.28。從 a⁽²⁾₂ = 1 接過來的：−0.5622 × 1 = −0.56。<mark>輸入越大、它接到的神經元錯得越多，這個權重的梯度就越大。</mark>偏差值的輸入固定是 1，所以它的梯度就是 δ 本身。`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3]; s.grad = [3]; s.focus = { kind: 'b', layer: 3 };
+      return { hot: ['lay-3'], call: { who: bwd, act: '∂L/∂W⁽³⁾ = δ⁽³⁾ (a⁽²⁾)ᵀ', ret: '[[−0.28, −0.56], [0.28, 0.56]]' } }; } },
+
+  { part: 'C', title: T('δ flows back through the same weights', 'δ 沿著同一組權重往回流'),
+    narr: T(`To find δ⁽²⁾, send δ⁽³⁾ back along the same lines. The top hidden neuron fed output 0 with weight 1 and output 1 with weight −0.5: 1 · (−0.5622) + (−0.5) · 0.5622 = −0.84. The bottom one fed them with 0 and 1: 0.56. Both neurons were on, so ReLU's slope is 1 and nothing changes: δ⁽²⁾ = (−0.84, 0.56). <mark>The error goes back along the lines it came forward on, weighted by the same weights.</mark>`,
+            `要算 δ⁽²⁾，就把 δ⁽³⁾ 沿著同樣的線送回去。上面那個隱藏神經元用權重 1 接到輸出 0、用 −0.5 接到輸出 1：1 · (−0.5622) + (−0.5) · 0.5622 = −0.84。下面那個用的是 0 和 1：0.56。兩個神經元都是開著的，ReLU 的斜率是 1，所以不變：δ⁽²⁾ = (−0.84, 0.56)。<mark>誤差沿著前向時走過的線往回走，乘上的也是同一組權重。</mark>`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3, 2]; s.grad = [3]; s.focus = { kind: 'b', layer: 3 };
+      return { call: { who: bwd, act: 'δ⁽²⁾ = (W⁽³⁾)ᵀδ⁽³⁾ ⊙ ReLU′(z⁽²⁾)', ret: '(−0.8433, 0.5622)' } }; } },
+
+  { part: 'C', title: T('Gradients of layer 2: the off neuron gets none', '第 2 層的梯度：關掉的神經元一點都沒有'),
+    narr: T(`Same rule: δ at the end times the activation at the start. The weights leaving the top layer-1 neuron (a = 1) get −0.84 and 0.56. The weights leaving the bottom one get 0, because its activation was 0. <mark>Those weights had no effect on the loss, so nudging them changes nothing, and their gradient is 0.</mark>`,
+            `同樣的規則：終點的 δ 乘上起點的激活值。從第 1 層上面那個神經元（a = 1）出來的權重，梯度是 −0.84 和 0.56。從下面那個出來的權重梯度是 0，因為它的激活值是 0。<mark>這些權重對 loss 沒有任何影響，動它們什麼都不會變，所以梯度是 0。</mark>`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3, 2]; s.grad = [3, 2]; s.focus = { kind: 'b', layer: 2 };
+      return { hot: ['lay-2'], call: { who: bwd, act: '∂L/∂W⁽²⁾ = δ⁽²⁾ (a⁽¹⁾)ᵀ', ret: '[[−0.84, 0], [0.56, 0]]' } }; } },
+
+  { part: 'C', title: T('An off ReLU blocks the way back too', '關掉的 ReLU 也擋住回程'),
+    narr: T(`Back once more through W⁽²⁾. Top neuron: 0.5 · (−0.8433) + 1 · 0.5622 = 0.14, and it was on, so δ = 0.14. Bottom neuron: 0.5 · (−0.8433) + (−0.5) · 0.5622 = −0.70, but it was off (z = −0.75), so ReLU's slope there is 0 and δ = 0. <mark>A neuron that passed nothing forward passes no error back.</mark>`,
+            `再透過 W⁽²⁾ 往回一次。上面的神經元：0.5 · (−0.8433) + 1 · 0.5622 = 0.14，它是開著的，所以 δ = 0.14。下面的神經元：0.5 · (−0.8433) + (−0.5) · 0.5622 = −0.70，可是它是關著的（z = −0.75），那裡 ReLU 的斜率是 0，所以 δ = 0。<mark>往前什麼都沒傳的神經元，往回也不傳任何誤差。</mark>`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3, 2, 1]; s.grad = [3, 2]; s.focus = { kind: 'b', layer: 2 };
+      return { call: { who: bwd, act: 'δ⁽¹⁾ = (W⁽²⁾)ᵀδ⁽²⁾ ⊙ ReLU′(z⁽¹⁾)', ret: '(0.1405, 0)' } }; } },
+
+  { part: 'C', title: T('Gradients of layer 1: all 18 done', '第 1 層的梯度：18 個全部算完'),
+    narr: T(`Last layer: δ⁽¹⁾ times the input x. Top row: 0.1405 × 1 = 0.14 and 0.1405 × (−0.5) = −0.07. Bottom row: 0, because δ is 0 there. <mark>One pass backwards gave all 18 partial derivatives, at about the cost of the forward pass.</mark> The finite-difference check in Part 8 agrees with every one of them to 8.69 × 10⁻¹¹.`,
+            `最後一層：δ⁽¹⁾ 乘上輸入 x。上面那列：0.1405 × 1 = 0.14，0.1405 × (−0.5) = −0.07。下面那列是 0，因為那裡的 δ 是 0。<mark>往回跑一次，就拿到全部 18 個偏微分，花費跟前向傳播差不多。</mark>第 8 部分的有限差分驗證，跟每一個都吻合到 8.69 × 10⁻¹¹。`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3, 2, 1]; s.grad = [3, 2, 1]; s.focus = { kind: 'b', layer: 1 };
+      return { hot: ['lay-1'], call: { who: bwd, act: '∂L/∂W⁽¹⁾ = δ⁽¹⁾ xᵀ', ret: '[[0.14, −0.07], [0, 0]]' } }; } },
+
+  { part: 'D', title: T('Every weight takes one step', '每個權重走一步'),
+    narr: T(`Each parameter moves against its gradient: w ← w − 0.5 · ∂L/∂w. The top-left weight of W⁽³⁾: 1 − 0.5 · (−0.2811) = 1.14. The top-left of W⁽²⁾: 0.5 − 0.5 · (−0.8433) = 0.92. The biases move too: b⁽³⁾ becomes (0.28, −0.28). Weights with gradient 0 stay where they were. <mark>All 18 parameters move at once, each a little way downhill.</mark> η = 0.5 is large; it is chosen so the change is easy to see.`,
+            `每個參數都往梯度的反方向移動：w ← w − 0.5 · ∂L/∂w。W⁽³⁾ 左上角的權重：1 − 0.5 · (−0.2811) = 1.14。W⁽²⁾ 左上角：0.5 − 0.5 · (−0.8433) = 0.92。偏差值也會動：b⁽³⁾ 變成 (0.28, −0.28)。梯度是 0 的權重留在原地。<mark>18 個參數同時移動，每個都往下坡走一點。</mark>η = 0.5 算很大，選它是為了讓變化容易看出來。`),
+    apply: s => { s.lit = 3; s.loss = true; s.delta = [3, 2, 1]; s.grad = [3, 2, 1]; s.upd = true; s.focus = { kind: 'u' };
+      return { hot: ['layers'], call: { who: upd, act: 'w ← w − η ∂L/∂w', ret: T('18 parameters updated', '18 個參數更新完') } }; } },
+
+  { part: 'D', title: T('Forward again: the loss went down', '再跑一次前向：loss 降了'),
+    narr: T(`Same input, new weights. a⁽¹⁾ = (0.84, 0): the bottom neuron is still off, since none of its weights moved. a⁽²⁾ = (1.20, 0.32), the scores are (1.74, −0.82), and ŷ = (0.93, 0.07). <mark>The loss fell from 0.8259 to 0.0750: after one step the network gives the true class 93%.</mark>`,
+            `同樣的輸入，新的權重。a⁽¹⁾ = (0.84, 0)：下面那個神經元還是關著，因為它的權重一個都沒動。a⁽²⁾ = (1.20, 0.32)，分數是 (1.74, −0.82)，ŷ = (0.93, 0.07)。<mark>loss 從 0.8259 降到 0.0750：走一步之後，網路給正確類別 93%。</mark>`),
+    apply: s => { s.lit = 3; s.loss = true; s.upd = true; s.again = true; s.nsteps = 1; s.focus = { kind: 'f', layer: 3 };
+      return { hot: ['lossp'], call: { who: fwd, act: 'ŷ = (0.9278, 0.0722)', ret: 'L = 0.8259 → 0.0750', note: T('same input, new weights', '同樣的輸入，新的權重') } }; } },
+
+  { part: 'D', title: T('Repeat: forward, backward, update', '重複：前向、反向、更新'),
+    narr: T(`Five rounds of the same three moves: 0.8259, 0.0750, 0.0433, 0.0290, 0.0213, 0.0165. Each step helps less than the one before, because δ = ŷ − y shrinks as ŷ₀ gets close to 1. <mark>Training is this loop, run many times.</mark> Real training averages the gradient over a mini-batch of many examples, so the network learns a rule instead of memorizing one input.`,
+            `同樣的三個動作跑五輪：0.8259、0.0750、0.0433、0.0290、0.0213、0.0165。每一步的幫助都比上一步小，因為 ŷ₀ 越接近 1，δ = ŷ − y 就越小。<mark>訓練就是把這個迴圈跑很多次。</mark>真正的訓練會把很多筆資料（一個 mini-batch）的梯度平均起來，網路才會學到規則，而不是只背住一筆輸入。`),
+    apply: s => { s.lit = 3; s.loss = true; s.upd = true; s.again = true; s.nsteps = 5; s.focus = null;
+      return { hot: ['lossp'], call: { who: upd, act: '× 5', ret: '0.8259 → 0.0165', note: T('forward, backward, update, five times', '前向、反向、更新，跑五輪') } }; } },
+
+  { part: 'R', title: T('What you should have seen', '你應該看到的'),
+    narr: T(`<ul>
+      <li>The <b>forward pass</b> runs left to right: each layer computes z = W a + b, then a = ReLU(z), and keeps both for later.</li>
+      <li>The <b>loss</b> is one number: here −ln of the probability given to the true class, 0.8259.</li>
+      <li>The <b>backward pass</b> runs right to left: δ starts as ŷ − y and flows back through the same weights, times each neuron's slope.</li>
+      <li>A weight's <b>gradient</b> is δ at the end of its line times the activation at its start. An off ReLU gives 0 in both directions.</li>
+      <li>The <b>update</b> moves all 18 parameters at once by −η × gradient. One step took the loss from 0.8259 to 0.0750.</li>
+    </ul><p><a href="../index.html#backprop-walk">Back to the worksheet</a></p>`, `<ul>
+      <li><b>前向傳播</b>由左往右：每一層算 z = W a + b，再算 a = ReLU(z)，兩個都留著之後用。</li>
+      <li><b>loss</b> 是一個數字：這裡是正確類別機率的 −ln，0.8259。</li>
+      <li><b>反向傳播</b>由右往左：δ 從 ŷ − y 開始，沿著同一組權重往回流，再乘上每個神經元的斜率。</li>
+      <li>一個權重的<b>梯度</b>，是它那條線終點的 δ 乘上起點的激活值。關掉的 ReLU 兩個方向都給 0。</li>
+      <li><b>更新</b>讓 18 個參數同時移動 −η × 梯度。走一步，loss 就從 0.8259 降到 0.0750。</li>
+    </ul><p><a href="../index.html#backprop-walk">回到學習單</a></p>`),
+    apply: s => { s.lit = 3; s.loss = true; s.upd = true; s.again = true; s.nsteps = 5; return { hot: [] }; } },
+];
+</script>
+</body>
+</html>

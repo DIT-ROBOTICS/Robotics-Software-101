@@ -177,12 +177,12 @@ footer.collapsed .narr h3 .hint { display: inline-block; }
 #arrows { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 3; }
 #arrows path { fill: none; stroke-width: 2.5; stroke: var(--exec); }
 #arrows polygon { fill: var(--exec); }
-#arrows .flow { stroke: var(--exec); stroke-width: 3; } #arrows polygon.flow { fill: var(--exec); }
+#arrows path.flow { stroke: var(--exec); stroke-width: 3; } #arrows polygon.flow { fill: var(--exec); }
 #arrows path.wait { stroke: var(--bad); stroke-dasharray: 6 4; stroke-width: 3; } #arrows polygon.wait { fill: var(--bad); }
 #arrows path.ok { stroke: var(--ok); stroke-width: 3; } #arrows polygon.ok { fill: var(--ok); }
 #arrows path.mw { stroke: var(--mw); stroke-dasharray: 7 5; stroke-width: 3; } #arrows polygon.mw { fill: var(--mw); }
 #arrows text { font: 700 11px var(--mono); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
-#arrows text.wait { fill: var(--bad); } #arrows text.mw { fill: var(--mw); } #arrows text.ok { fill: var(--ok); }
+#arrows text.flow { fill: var(--exec); } #arrows text.wait { fill: var(--bad); } #arrows text.mw { fill: var(--mw); } #arrows text.ok { fill: var(--ok); }
 
 /* ---------- narrow screens: stack, and let the page scroll ---------- */
 @media (max-width: 900px) {

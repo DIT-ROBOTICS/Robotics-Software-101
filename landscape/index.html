@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Robot Software Landscape. DRAFT, written one Part at a time. No puzzle (PLAN.md: exception for course 07).
+     Every example was run in dit-course (ROS 2 Humble) on 2026-12-12;
+     outputs are pasted from those runs (launch's own [INFO] lines cut).
+     Parts 5 and 6 (industry, research) go stale fastest: every claim there carries a source and
+     a date. No times on this page: see SESSION.md. -->
+<title>Robot Software Landscape: A View from Above the Stack</title>
+<script src="../assets/lang.js"></script>
+<link rel="stylesheet" href="../assets/worksheet.css">
+</head>
+<body>
+<div class="ws">
+
+<div class="masthead">
+  <div>
+    <div class="kicker"><span lang="en">DIT Robotics · Robotics Software 101 · Course 07: A View from Above the Stack</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · 第 7 堂：俯瞰整座 stack</span></div>
+    <h1><span lang="en">Robot Software Landscape</span><span lang="zh-Hant">機器人軟體全貌</span></h1>
+    <p class="lead" lang="en">Each earlier course went deep into one part of a robot. This one looks at the robot as one system, and at robotics as a field. We draw the whole stack as one map, then look at what happens between its parts: how old the data is when a layer acts on it, the line between the computer and the microcontroller, how a robot stops safely, and the simulation and data that sit beside the stack. Then we place industry's robots on the same map, and end at the research frontier: robot foundation models, world models, and how to adapt a big pretrained model to your own robot.</p>
+    <p class="lead" lang="zh-Hant">之前每一堂課，都是深入機器人的其中一部分。這堂課把機器人當成一整個系統來看，也把機器人學當成一個領域來看。我們先把整座 stack 畫成一張地圖，再看它的各部分之間發生了什麼：一層拿來行動的資料有多舊、電腦和微控制器之間的那條線、機器人怎麼安全地停下來，以及在整座 stack 旁邊支援的模擬和資料。接著把業界的機器人放上同一張地圖，最後走到研究前線：機器人基礎模型、world model，以及怎麼把一個大型預訓練模型調整成適合你的機器人。</p>
+    <p class="howto" lang="en"><b>How to use this page.</b> The numbered Parts are what we do together in the session. Boxes and Parts marked <b>Go deeper</b> hold ideas that take longer to sink in: come back to them after the session. Every command here runs in the course container: see <b>Before the session</b> below. The <b>中文</b> button (or the L key) switches the page to Chinese.</p>
+    <p class="howto" lang="zh-Hant"><b>怎麼用這一頁。</b>有編號的部分是課堂上一起做的。標成<b>延伸</b>的方塊和部分，放的是比較需要時間消化的觀念，課後再回來看。這裡每個指令都在課程容器裡跑：見下面的<b>上課前</b>。<b>English</b> 按鈕（或 L 鍵）可以切回英文。</p>
+  </div>
+</div>
+
+<nav class="map" aria-label="Session map" data-home="../index.html"></nav>
+
+<div class="outline" id="outline">
+  <div class="outline-h"><span lang="en">In this session</span><span lang="zh-Hant">這堂課的大綱</span></div>
+  <ol>
+    <li><span class="no">01</span><div><a href="#map"><span lang="en">The map, in one picture</span><span lang="zh-Hant">一張圖看懂整張地圖</span></a>
+      <p lang="en">The whole robot as one picture: the main path from sensor to motor, what runs under it and beside it, and which course taught each part.</p>
+      <p lang="zh-Hant">把整台機器人畫成一張圖：從感測器到馬達的主要路徑、在它底下和旁邊跑的東西，以及每一塊是哪堂課教的。</p></div></li>
+    <li><span class="no">02</span><div><a href="#timing"><span lang="en">Between the layers: timing</span><span lang="zh-Hant">層與層之間：時間</span></a>
+      <p lang="en">How old is the data a layer acts on? Stamps and age, rate vs age, queues that keep you in the past, and what delay costs in centimetres.</p>
+      <p lang="zh-Hant">一層拿來行動的資料有多舊？stamp 和年紀、頻率和年紀的差別、讓你活在過去的 queue，以及延遲換算成幾公分。</p></div></li>
+    <li><span class="no">03</span><div><a href="#firmware"><span lang="en">The firmware boundary, and stopping safely</span><span lang="zh-Hant">韌體的邊界，以及安全地停下來</span></a>
+      <p lang="en">The MCU and the Linux computer, and the wire between them. Watchdogs, fail-safe defaults, and the hardware emergency stop.</p>
+      <p lang="zh-Hant">MCU 和 Linux 電腦，以及兩者之間的連線。watchdog、fail-safe 預設，以及硬體緊急停止。</p></div></li>
+    <li><span class="no">04</span><div><a href="#sim"><span lang="en">Simulation</span><span lang="zh-Hant">模擬</span></a>
+      <p lang="en">What a simulator gives you and what it leaves out (the sim-to-real gap), domain randomization, and why real-world data is the bottleneck.</p>
+      <p lang="zh-Hant">模擬器給了你什麼、又漏了什麼（sim-to-real 落差）、domain randomization，以及為什麼真實資料才是瓶頸。</p></div></li>
+    <li><span class="no">05</span><div><a href="#industry"><span lang="en">Industry now</span><span lang="zh-Hant">業界現況</span></a>
+      <p lang="en">Factory arms, warehouse AMRs, self-driving cars and humanoids on the same map, the shift toward learned stacks, and what it means for your skills.</p>
+      <p lang="zh-Hant">工廠手臂、倉儲 AMR、自駕車和人形機器人畫在同一張地圖上、走向學習型 stack 的趨勢，以及這對你的能力代表什麼。</p></div></li>
+    <li><span class="no">06</span><div><a href="#frontier"><span lang="en">The research frontier</span><span lang="zh-Hant">研究前線</span></a>
+      <p lang="en">Vision-language-action models, world models, continual learning, and four ways to adapt a big pretrained model to your robot, LoRA among them.</p>
+      <p lang="zh-Hant">vision-language-action 模型、world model、持續學習，以及把大型預訓練模型調整成適合你的機器人的四種做法，包括 LoRA。</p></div></li>
+    <li class="deeper"><span class="no">07</span><div><a href="#deeper"><span lang="en">Go deeper: ROS 2 frameworks and reading list per layer</span><span lang="zh-Hant">延伸：各層的 ROS 2 框架與閱讀清單</span></a>
+      <p lang="en">For after the session: the standard ROS 2 frameworks and where to read next, layer by layer.</p>
+      <p lang="zh-Hant">課後再看：每一層常用的 ROS 2 框架，以及接下來可以讀什麼。</p></div></li>
+  </ol>
+</div>
+
+<div class="try" id="setup">
+  <div class="try-h"><span lang="en">Before the session</span><span lang="zh-Hant">上課前</span></div>
+  <div class="try-t"><span lang="en">One container, two small demos</span><span lang="zh-Hant">一個容器，兩個小 demo</span></div>
+  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>, then <code>git pull</code>. This course needs nothing new in the image. From the top of the repository:</p>
+  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定，然後 <code>git pull</code>。這堂課不需要在 image 裡加新東西。在 repository 的最上層：</p>
+<pre data-lang="sh">docker run -it --rm --name robot -v "$PWD/landscape/code":/code dit-course bash
+# inside the container, for Part 2:
+ros2 launch pipeline.launch.py</pre>
+  <p lang="en">The examples are two small demos, each a few short Python nodes: a camera → detector → controller chain (Part 2) and a fake microcontroller with a watchdog (Part 3). No robot and no GPU needed.</p>
+  <p lang="zh-Hant">範例是兩個小 demo，每個都只有幾個短短的 Python node：camera → detector → controller 的一條鏈（第 2 部分），以及有 watchdog 的假微控制器（第 3 部分）。不需要機器人，也不需要 GPU。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="map"><small><span lang="en">Part 1</span><span lang="zh-Hant">第 1 部分</span></small><span lang="en">The map, in one picture</span><span lang="zh-Hant">一張圖看懂整張地圖</span></h2>
+
+<p lang="en">Each of the earlier courses zoomed into one part of a robot: how its programs run (01, 02), how its nodes talk (03), how it knows where it is (04), how it chooses and drives (05), how it learns (06). This course zooms out. Here is the whole robot as one picture, with the course that taught each part written on it. Every Part of this session comes back to it.</p>
+<p lang="zh-Hant">之前每一堂課，都是放大機器人的其中一部分：程式怎麼跑（01、02）、node 怎麼溝通（03）、它怎麼知道自己在哪（04）、它怎麼做選擇和移動（05）、它怎麼學習（06）。這堂課是縮小。下面就是把整台機器人畫成一張圖，每一塊上面寫著教過它的那堂課。這堂課的每個部分都會回到這張圖。</p>
+<figure class="archmap" data-map="series">
+<figcaption><span lang="en">The robot stack, drawn the same way across the whole series. Data flows top to bottom from sensors to actuators, and the robot's motion closes the loop back to the real world on the left. Every box carries the course number that teaches it.</span><span lang="zh-Hant">整套課程共用的機器人 stack 地圖。資料由上往下從感測器流到致動器，機器人的移動再從左側接回真實世界。每個方塊上都標著教它的課程編號。</span></figcaption>
+</figure>
+
+<p lang="en">A <b>robot stack</b> is all the software and hardware of a robot, drawn as layers. Read the map in two parts: the main loop from top to bottom, and the three foundation bands underneath.</p>
+<p lang="zh-Hant"><b>機器人 stack</b> 指的是一台機器人所有的軟體和硬體，畫成一層一層。這張地圖分兩部分讀：由上往下的主要迴圈，以及底下三層地基。</p>
+
+<p lang="en"><b>The main loop</b> runs top to bottom, starting from the real world and the robot's task. Perception (06) and State estimation (04) sit side by side because both read from Sensors, and both feed into Decision, Planning and Control (05):</p>
+<p lang="zh-Hant"><b>主要迴圈</b>由上往下走，從真實世界與機器人的任務開始。感知（06）和狀態估測（04）並排，因為兩者都讀感測器的資料，也一起交給決策、規劃與控制（05）：</p>
+
+<table class="t">
+  <tr><th><span lang="en">Box</span><span lang="zh-Hant">方塊</span></th><th><span lang="en">Answers</span><span lang="zh-Hant">回答什麼</span></th><th><span lang="en">Hands on</span><span lang="zh-Hant">交出去的東西</span></th><th><span lang="en">Course</span><span lang="zh-Hant">課</span></th></tr>
+  <tr><td><span lang="en">Sensors</span><span lang="zh-Hant">感測器</span></td><td><span lang="en">what do the sensors read?</span><span lang="zh-Hant">感測器讀到什麼？</span></td><td><span lang="en">images, scans, wheel counts, turn rates</span><span lang="zh-Hant">影像、掃描、輪子計數、轉動速度</span></td><td>04, X1</td></tr>
+  <tr><td><span lang="en">Perception</span><span lang="zh-Hant">感知</span></td><td><span lang="en">what is out there?</span><span lang="zh-Hant">外面有什麼？</span></td><td><span lang="en">objects and where they are: a game piece, the rival</span><span lang="zh-Hant">物體和它們的位置：得分物件、對手</span></td><td>06, X1, X3</td></tr>
+  <tr><td><span lang="en">State estimation</span><span lang="zh-Hant">狀態估測</span></td><td><span lang="en">where am I?</span><span lang="zh-Hant">我在哪？</span></td><td><span lang="en">the robot's pose, and how sure it is</span><span lang="zh-Hant">機器人的 pose，以及有多確定</span></td><td>04, X2</td></tr>
+  <tr><td><span lang="en">Decision</span><span lang="zh-Hant">決策</span></td><td><span lang="en">what should I do next?</span><span lang="zh-Hant">接下來該做什麼？</span></td><td><span lang="en">a task and a goal</span><span lang="zh-Hant">一個任務和一個目標</span></td><td>05</td></tr>
+  <tr><td><span lang="en">Planning</span><span lang="zh-Hant">規劃</span></td><td><span lang="en">which way to get there?</span><span lang="zh-Hant">怎麼過去？</span></td><td><span lang="en">a path</span><span lang="zh-Hant">一條路徑</span></td><td>05</td></tr>
+  <tr><td><span lang="en">Control</span><span lang="zh-Hant">控制</span></td><td><span lang="en">what speed, right now?</span><span lang="zh-Hant">現在要多快？</span></td><td><span lang="en"><code>cmd_vel</code>, many times a second</span><span lang="zh-Hant"><code>cmd_vel</code>，一秒好多次</span></td><td>05</td></tr>
+  <tr><td><span lang="en">Actuators</span><span lang="zh-Hant">致動器</span></td><td><span lang="en">how do the wheels get to that speed?</span><span lang="zh-Hant">輪子怎麼轉到那個速度？</span></td><td><span lang="en">motion, in the world</span><span lang="zh-Hant">動作，發生在真實世界裡</span></td><td><span lang="en">02, STM32 tutorial</span><span lang="zh-Hant">02、STM32 教學</span></td></tr>
+</table>
+
+<p lang="en">The last box hands its answer not to software but to the world, and the arrow up the left side closes the loop back to what the sensors measure. <mark>The path is a loop: what the motors do changes what the sensors see next, so a robot runs it over and over while the world moves.</mark> That is why timing matters so much between the boxes, the subject of Part 2.</p>
+<p lang="zh-Hant">最後一個方塊不是把答案交給軟體，而是交給真實世界，左側往上的箭頭把迴圈接回感測器量測的東西。<mark>這條路徑是一個迴圈：馬達做的事會改變感測器下一次看到的東西，所以機器人在世界一直變化的同時，一遍又一遍地跑它。</mark>所以方塊之間的時間這麼重要，這是第 2 部分的主題。</p>
+
+<p lang="en"><b>Under every layer above</b> sit three bands nobody draws on a whiteboard, yet every box relies on them: <b>ROS 2 communication</b> carrying messages between nodes and computers (03), the <b>Operating system</b> running processes, threads and devices (01, 02), and <b>Computer hardware</b> (CPU, GPU, RAM, SSD, and the MCU that drives the motors). The gold boxes (Sensors, Actuators and Computer hardware) mark where software meets physical hardware; the middle layers run as ROS 2 nodes on the robot's Linux computer, while the motors are driven by firmware on a microcontroller (MCU). The line between the computer and the MCU is the subject of Part 3. <b>Beside the stack</b> sit the tools that let people build and test it without touching the real robot every time: simulation, recorded data, launch files and Docker (Part 4).</p>
+<p lang="zh-Hant"><b>上面每一層的底下</b>有三條平常不會畫在白板上、但每個方塊都靠它們撐著的地基：在 node 與電腦之間傳 message 的 <b>ROS 2 通訊</b>（03）、管 process、執行緒和裝置的<b>作業系統</b>（01、02），以及<b>電腦硬體</b>（CPU、GPU、RAM、SSD，和驅動馬達的 MCU）。金色的方塊（感測器、致動器和電腦硬體）標出軟體碰到實體硬體的地方；中間各層以 ROS 2 node 跑在機器人的 Linux 電腦上，馬達則由微控制器（MCU）上的韌體驅動。電腦和 MCU 之間的那條線，是第 3 部分的主題。而在<b>整座 stack 旁邊</b>，是讓人不用每次都動到實體機器人就能開發和測試的工具：模擬、錄下來的資料、launch 檔與 Docker（第 4 部分）。</p>
+
+<h3><span lang="en">Not every robot fills the boxes the same way</span><span lang="zh-Hant">不是每台機器人都用同樣的方式填這些方塊</span></h3>
+<p lang="en">The boxes are questions, not programs, and robots answer them very differently. A robot arm in a factory may have almost no Perception or State estimation: it knows where every part is because the factory put it there, and its software is mostly Planning and Control. A self-driving car spends much of its software on Perception and State estimation, because the street is never the same twice. And some newer robots answer several boxes at once with one learned model, from camera pixels straight to motor commands. <mark>The map still fits all of them: it lists the questions every robot must answer somewhere, even when one box answers several.</mark> Parts 5 and 6 draw industry's robots and research models on it.</p>
+<p lang="zh-Hant">方塊是問題，不是程式，而不同的機器人回答的方式差很多。工廠裡的機械手臂可能幾乎沒有感知和狀態估測：它知道每個零件在哪，因為工廠就是把零件放在那裡，它的軟體大多是規劃和控制。自駕車則把很大一部分軟體花在感知和狀態估測上，因為街道從來不會一模一樣。還有一些比較新的機器人，用一個學出來的模型一次回答好幾個方塊，從相機像素直接到馬達指令。<mark>這張地圖對它們全都適用：它列出每台機器人都得在某個地方回答的問題，就算一個方塊回答了好幾個。</mark>第 5、6 部分會把業界的機器人和研究模型畫在這張圖上。</p>
+
+<div class="case robot">
+  <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
+  <div class="case-t"><span lang="en">Find your group on the map</span><span lang="zh-Hant">在地圖上找到你的組</span></div>
+  <p lang="en">A club robot splits the work along the same lines: vision perceives, localization estimates, main decides, nav plans and controls, and the firmware group's STM32 board actuates, reading the encoders and the IMU on the way. Find your own group's box, and the arrows that come into it and go out of it. Course 05 is about what is agreed on those arrows; Part 2 is about something they rarely say: how old the data on them is.</p>
+  <p lang="zh-Hant">社團的機器人也是沿著同樣的線分工：視覺組負責感知，定位組負責狀態估測，main 負責決策，導航組負責規劃和控制，韌體組的 STM32 板子負責致動，順便讀編碼器和 IMU。找到你自己這組的方塊，以及進出它的箭頭。第 05 堂講的是這些箭頭上約定了什麼；第 2 部分講的是它們很少說出來的一件事：箭頭上的資料有多舊。</p>
+</div>
+
+<div class="quiz">
+  <button><span lang="en"><b>A behavior tree</b>: which box?</span><span lang="zh-Hant"><b>行為樹</b>：哪個方塊？</span><span class="ans"><span lang="en">Decision. It picks the next task and reacts when one fails (course 05).</span><span lang="zh-Hant">決策。它選下一個任務，並在任務失敗時做出反應（第 05 堂）。</span></span></button>
+  <button><span lang="en"><b><code>robot_localization</code>'s EKF</b>, fusing wheels and the gyro: which box?</span><span lang="zh-Hant"><b><code>robot_localization</code> 的 EKF</b>，融合輪子和陀螺儀：哪個方塊？</span><span class="ans"><span lang="en">State estimation (course 04). Its inputs come from two sensors; its output, the pose, goes to almost every other box.</span><span lang="zh-Hant">狀態估測（第 04 堂）。它的輸入來自兩種感測器；它的輸出 pose，幾乎送到其他每個方塊。</span></span></button>
+  <button><span lang="en"><b>The micro-ROS agent</b>: which box?</span><span lang="zh-Hant"><b>micro-ROS agent</b>：哪個方塊？</span><span class="ans"><span lang="en">None of the seven: it sits in the ROS 2 communication band underneath, on the line between the robot computer and the MCU. It carries <code>cmd_vel</code> down and the wheel counts up. Part 3 is about that line.</span><span lang="zh-Hant">七個都不是：它在底下的 ROS 2 通訊那一層，就在機器人電腦和 MCU 之間的那條線上。它把 <code>cmd_vel</code> 往下送、把輪子的計數往上送。第 3 部分講的就是這條線。</span></span></button>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="timing"><small><span lang="en">Part 2</span><span lang="zh-Hant">第 2 部分</span></small><span lang="en">Between the layers: timing</span><span lang="zh-Hant">層與層之間：時間</span></h2>
+
+<p lang="en">Every arrow on the map carries data from one box to the next, and every hop takes time. Course 05 covered what two groups agree on along an arrow: the topic, the message type, what success means. This Part is about what the arrow rarely says out loud: <b>when</b> the data was true. A robot acts in a world that keeps moving, so a correct answer that arrives late is a wrong answer.</p>
+<p lang="zh-Hant">地圖上的每個箭頭，都把資料從一個方塊送到下一個，而每一跳都要花時間。第 05 堂講過兩個組在一個箭頭上約定什麼：topic、message 型別、怎樣算成功。這個部分講的是箭頭很少明說的一件事：資料是<b>什麼時候</b>為真的。機器人在一個一直在動的世界裡行動，所以一個晚到的正確答案，就是錯的答案。</p>
+
+<h3><span lang="en">Every message says when</span><span lang="zh-Hant">每則 message 都會說是什麼時候</span></h3>
+<p lang="en">Most ROS messages that carry a measurement start with a <code>header</code>, and the header has a <code>stamp</code>: the time the measurement was taken, set by the node that took it. A later node that works on the data copies the stamp into its own result, because its result is about that same moment. Then anyone downstream can compute the <b>age</b> of what it is using: <mark>age = now − stamp, the time since the world looked like this.</mark></p>
+<p lang="zh-Hant">大多數帶著量測值的 ROS message，開頭都有一個 <code>header</code>，header 裡有一個 <code>stamp</code>：量測發生的時間，由做量測的那個 node 填上。後面處理這份資料的 node，會把 stamp 複製到自己的結果裡，因為它的結果講的是同一個時刻。這樣下游任何人都能算出自己手上資料的<b>年紀</b>（age）：<mark>age = 現在 − stamp，也就是距離世界長這個樣子已經過了多久。</mark></p>
+
+<p lang="en">Our demo is a chain of three small nodes, in <a href="code/"><code>code/</code></a>: a <span class="who a">camera</span> that takes 30 pictures a second, a <span class="who b">detector</span> that needs 50 ms of work per picture (as a small neural network might on a robot's computer), and a <span class="who a">controller</span> that uses the detections and prints how old they are. The lines that carry the time:</p>
+<p lang="zh-Hant">我們的範例是三個小 node 串成的一條鏈，放在 <a href="code/"><code>code/</code></a>：<span class="who a">camera</span> 每秒拍 30 張照片；<span class="who b">detector</span> 每張照片要做 50 ms 的工作（就像機器人電腦上跑的小型神經網路）；<span class="who a">controller</span> 使用偵測結果，並印出它們有多舊。帶著時間的就是這幾行：</p>
+
+<pre data-lang="py"><span class="m"># camera.py</span>
+<span class="hl" data-note="The camera stamps each picture with the moment it was taken." data-note-zh="camera 在每張照片蓋上拍下的時刻。">        img.header.stamp = self.get_clock().now().to_msg()</span>
+<span class="m"># detector.py</span>
+<span class="hl" data-note="The detector's result keeps the picture's stamp: it describes that moment, not the moment it was computed." data-note-zh="detector 的結果沿用照片的 stamp：它描述的是那個時刻，而不是算出來的時刻。">        out.header = img.header</span>
+<span class="m"># controller.py</span>
+<span class="hl" data-note="Age: how long ago the picture behind this detection was taken." data-note-zh="age：這個偵測結果背後的那張照片，是多久以前拍的。">        age = self.get_clock().now() - Time.from_msg(d.header.stamp)</span></pre>
+
+<div class="think">
+  <p lang="en">The detector can handle at most 20 pictures a second, and the camera sends 30. How many detections a second will the controller get, and how old will they be? Write down a number for each before reading on.</p>
+  <p lang="zh-Hant">detector 每秒最多只能處理 20 張照片，camera 卻每秒送 30 張。controller 每秒會收到幾個偵測結果？它們會有多舊？讀下去之前，各寫下一個數字。</p>
+</div>
+
+<h3><span lang="en">Keeping up is not the same as being on time</span><span lang="zh-Hant">跟得上，不等於準時</span></h3>
+<p lang="en">Here is the chain run as most code is written, with the subscription's queue depth set to <code>10</code>, the number in nearly every <code>create_subscription(…, 10)</code>. The controller prints once a second:</p>
+<p lang="zh-Hant">這是照大多數程式碼的寫法跑的結果：subscription 的 queue 深度設成 <code>10</code>，也就是幾乎每個 <code>create_subscription(…, 10)</code> 裡的那個數字。controller 每秒印一次：</p>
+<pre class="term"><span class="ok"># ros2 launch pipeline.launch.py</span>
+<span class="m">[detector] queue depth 10</span>
+[controller] 19 detections/s   age: min   51 ms   avg  205 ms   max  359 ms
+[controller] 19 detections/s   age: min  359 ms   avg  371 ms   max  383 ms
+[controller] 20 detections/s   age: min  352 ms   avg  365 ms   max  384 ms
+[controller] 20 detections/s   age: min  357 ms   avg  368 ms   max  379 ms
+[controller] 20 detections/s   age: min  351 ms   avg  368 ms   max  384 ms
+<span class="cm"><span lang="en">(... the same every second after that)</span><span lang="zh-Hant">（……之後每秒都一樣）</span></span></pre>
+<p lang="en">In the first second, the detections are fresh: the first one is 51 ms old, just the detector's work. Then the age climbs, and it settles at about 370 ms. Two standard tools tell the same story from outside the nodes:</p>
+<p lang="zh-Hant">第一秒的偵測結果是新鮮的：第一個只有 51 ms，就是 detector 的工作時間。接著年紀一路往上爬，最後停在大約 370 ms。兩個標準工具從 node 外面看，也說了同一件事：</p>
+<pre class="term"><span class="ok"># ros2 topic hz /detections</span>
+average rate: 19.820
+	min: 0.050s max: 0.051s std dev: 0.00017s window: 41
+<span class="ok"># ros2 topic delay /detections</span>
+average delay: 0.368
+	min: 0.351s max: 0.384s std dev: 0.00956s window: 58
+<span class="ok"># ros2 topic delay /image</span>
+average delay: 0.001
+	min: 0.000s max: 0.001s std dev: 0.00009s window: 89</pre>
+<p lang="en"><code>ros2 topic hz</code> says the detector delivers a steady 20 results a second, which looks healthy. <code>ros2 topic delay</code> computes now − stamp for every message, and says each result describes a picture taken 0.37 s ago. <mark>A topic can arrive at a perfect rate and still carry old news: rate and age are two different measurements, and only one of them is usually checked.</mark> The hop from camera to detector costs 1 ms; DDS is not where the time goes.</p>
+<p lang="zh-Hant"><code>ros2 topic hz</code> 說 detector 穩定地每秒送出 20 個結果，看起來很健康。<code>ros2 topic delay</code> 對每則 message 算出 現在 − stamp，它說每個結果描述的都是 0.37 秒前拍的照片。<mark>一個 topic 可以用完美的頻率到達，卻帶著過時的消息：頻率和年紀是兩種不同的量測，而大家通常只檢查其中一種。</mark>從 camera 到 detector 這一跳只花 1 ms；時間不是花在 DDS 上。</p>
+
+<p lang="en">Where do 370 ms come from, when the work is only 50? From the queue. The camera adds a picture every 33 ms, and the detector takes one out every 50 ms, so the queue fills up within the first second. Once it is full, every new picture pushes the oldest one out, so a picture enters at the back of a line of 10 and reaches the front one camera period (33 ms) per place: about 330 ms later. Add 50 ms of work, and you have the 370. The detector is always busy, always working, and always working on the past.</p>
+<p lang="zh-Hant">工作明明只要 50 ms，那 370 ms 是從哪裡來的？從 queue 來的。camera 每 33 ms 放進一張照片，detector 每 50 ms 拿出一張，所以第一秒內 queue 就滿了。滿了之後，每來一張新照片，就把最舊的一張擠出去，所以一張照片從 10 張隊伍的最後面進來，每過一個相機週期（33 ms）往前一格：大約 330 ms 後才到最前面。再加上 50 ms 的工作，就是那 370 ms。detector 一直很忙、一直在工作，而且一直在處理過去。</p>
+
+<h3><span lang="en">Keep only the newest</span><span lang="zh-Hant">只留最新的</span></h3>
+<p lang="en">Same chain, one number changed: the detector's subscription keeps only one picture, the newest.</p>
+<p lang="zh-Hant">同一條鏈，只改一個數字：detector 的 subscription 只留一張照片，也就是最新的那張。</p>
+<pre data-lang="py"><span class="hl" data-note="depth=1: when a new picture arrives while the detector is busy, it replaces the waiting one instead of queueing behind it." data-note-zh="depth=1：detector 忙的時候來了新照片，它會取代正在等的那張，而不是排在後面。">        self.create_subscription(Image, 'image', self.on_image, QoSProfile(depth=1))</span></pre>
+<pre class="term"><span class="ok"># ros2 launch pipeline.launch.py depth:=1</span>
+<span class="m">[detector] queue depth 1</span>
+[controller] 19 detections/s   age: min   52 ms   avg   63 ms   max   76 ms
+[controller] 19 detections/s   age: min   61 ms   avg   73 ms   max   84 ms
+[controller] 20 detections/s   age: min   51 ms   avg   63 ms   max   75 ms
+[controller] 20 detections/s   age: min   52 ms   avg   71 ms   max   84 ms
+<span class="ok"># ros2 topic delay /detections</span>
+average delay: 0.068</pre>
+
+<table class="t">
+  <tr><th></th><th><span lang="en">Queue of 10</span><span lang="zh-Hant">queue 深度 10</span></th><th><span lang="en">Queue of 1</span><span lang="zh-Hant">queue 深度 1</span></th></tr>
+  <tr><td><span lang="en">Detections per second</span><span lang="zh-Hant">每秒偵測結果</span></td><td>20</td><td>20</td></tr>
+  <tr><td><span lang="en">Pictures thrown away</span><span lang="zh-Hant">被丟掉的照片</span></td><td><span lang="en">1 in 3</span><span lang="zh-Hant">三張丟一張</span></td><td><span lang="en">1 in 3</span><span lang="zh-Hant">三張丟一張</span></td></tr>
+  <tr><td><span lang="en">Age of each detection</span><span lang="zh-Hant">每個偵測結果的年紀</span></td><td>≈ 370 ms</td><td class="ok">50–85 ms</td></tr>
+</table>
+<p lang="en">The same number of pictures is thrown away either way: a detector that handles 20 a second cannot use 30. The only choice is <i>which</i> ones it drops. A deep queue drops the newest and works on old ones; a queue of one drops the old ones and works on the newest. <mark>For sensor data, keep the queue short: a new picture is worth more than an old one.</mark> ROS 2 ships a ready-made profile for this, <code>qos_profile_sensor_data</code> (keep the last 5, best effort).</p>
+<p lang="zh-Hant">兩種做法丟掉的照片一樣多：每秒只能處理 20 張的 detector，用不完 30 張。唯一能選的是丟<i>哪幾張</i>。深的 queue 丟掉最新的、處理舊的；深度 1 的 queue 丟掉舊的、處理最新的。<mark>感測器資料的 queue 要短：新照片比舊照片有價值。</mark>ROS 2 有現成的設定可以用：<code>qos_profile_sensor_data</code>（保留最後 5 則，best effort）。</p>
+<p lang="en">A deep queue is right for the other kind of message: events that must not be lost, where each one matters on its own, like "grab finished" or "match started". Dropping the old one there would lose the event. Ask of every arrow: does a new message replace the old one, or add to it?</p>
+<p lang="zh-Hant">深的 queue 適合另一種 message：不能漏掉、每一則本身都很重要的事件，例如「夾取完成」或「比賽開始」。這種時候丟掉舊的，就是把事件弄丟。對每個箭頭都問一句：新的 message 是取代舊的，還是加在舊的後面？</p>
+
+<h3><span lang="en">What age costs</span><span lang="zh-Hant">年紀的代價</span></h3>
+<p lang="en">Age turns into distance through speed. If the robot drives at 1 m/s and acts on a detection 370 ms old, it believes the world is where it was 37 cm ago. Old data is not slightly wrong; it is wrong by speed × age:</p>
+<p lang="zh-Hant">年紀會透過速度變成距離。如果機器人以 1 m/s 前進，卻根據一個 370 ms 前的偵測結果行動，它以為的世界，是 37 cm 之前的樣子。舊資料不是有一點點錯，而是錯了 速度 × 年紀 這麼多：</p>
+<table class="t">
+  <tr><th><span lang="en">Age</span><span lang="zh-Hant">年紀</span></th><th><span lang="en">at 0.5 m/s</span><span lang="zh-Hant">0.5 m/s 時</span></th><th><span lang="en">at 1 m/s</span><span lang="zh-Hant">1 m/s 時</span></th><th><span lang="en">at 2 m/s</span><span lang="zh-Hant">2 m/s 時</span></th></tr>
+  <tr><td>20 ms</td><td>1 cm</td><td>2 cm</td><td>4 cm</td></tr>
+  <tr><td>70 ms</td><td>3.5 cm</td><td>7 cm</td><td>14 cm</td></tr>
+  <tr><td>370 ms</td><td>18.5 cm</td><td>37 cm</td><td>74 cm</td></tr>
+</table>
+<p lang="en">The same holds for anything that moves: a rival robot, a turning robot (where a small angle error grows with distance), a ball. So a stamp is not only for measuring. Used well, it fixes part of the problem: to place a detection on the field, combine it with where the robot was <i>when the picture was taken</i>, not where it is now. TF keeps a short history of every transform for exactly this, and you ask it with the message's stamp (course 04 taught TF):</p>
+<p lang="zh-Hant">任何會動的東西都一樣：對手機器人、正在轉彎的機器人（小小的角度誤差會隨距離放大）、一顆球。所以 stamp 不只是拿來量的。用得好，它能解決一部分問題：要把偵測結果放到場上，就要跟<i>拍下照片的那一刻</i>機器人的位置合起來，而不是跟它現在的位置。TF 為了這件事，會保留每個 transform 的一小段歷史，你用 message 的 stamp 去問它就好（第 04 堂教過 TF）：</p>
+<pre data-lang="py"><span class="hl" data-note="Ask for the camera's pose in the map at the picture's stamp, not at 'now'. TF interpolates from its history." data-note-zh="問的是照片 stamp 那一刻 camera 在 map 裡的 pose，而不是「現在」的。TF 會從它的歷史裡內插出來。">t = tf_buffer.lookup_transform('map', 'camera', Time.from_msg(det.header.stamp))</span></pre>
+<p lang="en">This corrects where the robot was. It cannot correct a world that moved on its own: a rival that moved during those 370 ms is still 370 ms out of date. Only less age helps there.</p>
+<p lang="zh-Hant">這修正了機器人當時在哪。但它修正不了自己在動的世界：在那 370 ms 裡移動的對手，資料仍然晚了 370 ms。這種情況只有讓年紀變小才有用。</p>
+
+<h3><span lang="en">The whole way, from sensor to motor</span><span lang="zh-Hant">從感測器到馬達，整條路</span></h3>
+<p lang="en">Add up the time along the whole main path and you get the robot's <b>latency</b>: how long from something happening in the world until the motors respond to it. It is made of stages, and every one of them can be measured:</p>
+<p lang="zh-Hant">把整條主要路徑上的時間加起來，就是機器人的<b>延遲</b>（latency）：從世界上發生一件事，到馬達對它做出反應，要多久。它由好幾段組成，每一段都量得到：</p>
+<table class="t">
+  <tr><th><span lang="en">Stage</span><span lang="zh-Hant">階段</span></th><th><span lang="en">What sets it</span><span lang="zh-Hant">由什麼決定</span></th><th><span lang="en">In our demo</span><span lang="zh-Hant">在我們的範例裡</span></th></tr>
+  <tr><td><span lang="en">Sensor to stamp</span><span lang="zh-Hant">感測器到蓋上 stamp</span></td><td><span lang="en">exposure, readout, USB, the driver</span><span lang="zh-Hant">曝光、讀出、USB、驅動程式</span></td><td><span lang="en">0 (a fake camera)</span><span lang="zh-Hant">0（假的 camera）</span></td></tr>
+  <tr><td><span lang="en">One DDS hop on one computer</span><span lang="zh-Hant">同一台電腦上的一跳 DDS</span></td><td><span lang="en">message size, the network (03)</span><span lang="zh-Hant">message 大小、網路（03）</span></td><td>≈ 1 ms</td></tr>
+  <tr><td><span lang="en">Waiting in queues</span><span lang="zh-Hant">在 queue 裡等</span></td><td><span lang="en">queue depth vs the consumer's speed</span><span lang="zh-Hant">queue 深度和消費者速度的對比</span></td><td><span lang="en">≈ 300 ms, or ≈ 0</span><span lang="zh-Hant">≈ 300 ms，或 ≈ 0</span></td></tr>
+  <tr><td><span lang="en">Work in each node</span><span lang="zh-Hant">每個 node 裡的工作</span></td><td><span lang="en">the algorithm, the computer, other callbacks (02)</span><span lang="zh-Hant">演算法、電腦、其他 callback（02）</span></td><td>50 ms</td></tr>
+  <tr><td><span lang="en">Waiting for the next tick</span><span lang="zh-Hant">等下一次 tick</span></td><td><span lang="en">a timer-driven node acts only on its timer, up to one period later</span><span lang="zh-Hant">用 timer 驅動的 node 只在 timer 到時行動，最多晚一個週期</span></td><td><span lang="en">a 20 Hz controller: up to 50 ms</span><span lang="zh-Hant">20 Hz 的控制器：最多 50 ms</span></td></tr>
+  <tr><td><span lang="en">MCU and motors</span><span lang="zh-Hant">MCU 和馬達</span></td><td><span lang="en">the firmware loop, then physics: a motor takes time to change speed</span><span lang="zh-Hant">韌體迴圈，然後是物理：馬達改變速度需要時間</span></td><td>–</td></tr>
+</table>
+<p lang="en">Two lessons come out of the table. The hop between nodes is almost free; <mark>the time goes into the slowest node and the queues in front of it</mark>, so that is where to look first. And a stamp is only as honest as whoever set it: a camera driver that stamps a picture when it finishes reading it hides the time before that, so <code>ros2 topic delay</code> can only show you the part of the chain after the stamp.</p>
+<p lang="zh-Hant">這張表有兩個重點。node 之間那一跳幾乎不花時間；<mark>時間都花在最慢的那個 node，以及它前面的 queue</mark>，所以要先從那裡找。另外，stamp 的可信度取決於蓋它的人：如果相機驅動程式是在讀完照片時才蓋 stamp，之前花的時間就被藏起來了，所以 <code>ros2 topic delay</code> 只看得到 stamp 之後的那段路。</p>
+
+<div class="case robot">
+  <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
+  <div class="case-t"><span lang="en">Two computers, two clocks</span><span lang="zh-Hant">兩台電腦，兩個時鐘</span></div>
+  <p lang="en">Age is now on one clock minus a stamp from another clock. On one computer they are the same clock. When the stamp comes from the robot and "now" is read on your laptop, or the camera runs on a second computer on the robot, the two clocks must agree, or every age is off by their difference. A laptop whose clock is 300 ms ahead sees every message as 300 ms older than it is; one that is behind sees ages below zero, messages from the future. TF then refuses transforms that seem to come from the future, or are too old to use. Before measuring delay across two machines, sync their clocks with NTP (chrony), as course 03's Go deeper describes, and check the offset.</p>
+  <p lang="zh-Hant">age 是一個時鐘的「現在」減掉另一個時鐘蓋的 stamp。在同一台電腦上，它們是同一個時鐘。但如果 stamp 是機器人蓋的、「現在」是在你的筆電上讀的，或相機跑在機器人上的第二台電腦，兩個時鐘就必須一致，否則每個 age 都會差上它們之間的差距。時鐘快了 300 ms 的筆電，會把每則 message 都看得比實際老 300 ms；慢了的筆電則會看到小於零的年紀：來自未來的 message。TF 會拒絕看起來來自未來、或太舊不能用的 transform。在兩台機器之間量延遲之前，先用 NTP（chrony）把時鐘對齊，第 03 堂的延伸部分有寫，再檢查兩邊的差距。</p>
+</div>
+
+<div class="quiz">
+  <button><span lang="en"><b>The detector gets a faster computer: 20 ms per picture.</b> Does the queue of 10 still make its results old?</span><span lang="zh-Hant"><b>detector 換了一台比較快的電腦：每張照片 20 ms。</b>深度 10 的 queue 還會讓結果變舊嗎？</span><span class="ans"><span lang="en">No. It now keeps up with 30 pictures a second, so no queue builds up. We ran it: 30 detections a second, each 21 ms old. A queue only hurts when the consumer is slower than the producer, for a while or for good.</span><span lang="zh-Hant">不會。它現在跟得上每秒 30 張，所以 queue 不會堆起來。我們跑過：每秒 30 個結果，每個 21 ms。只有在消費者比生產者慢的時候（不管是暫時還是一直），queue 才會害到你。</span></span></button>
+  <button><span lang="en"><b><code>ros2 topic hz /pose</code> shows a steady 50 Hz.</b> Is the pose fresh?</span><span lang="zh-Hant"><b><code>ros2 topic hz /pose</code> 顯示穩定的 50 Hz。</b>這個 pose 是新鮮的嗎？</span><span class="ans"><span lang="en">You can't tell from the rate. Rate says how often messages come, not how old they are. <code>ros2 topic delay /pose</code> answers the second question, if the publisher stamps honestly.</span><span lang="zh-Hant">光看頻率看不出來。頻率說的是 message 多常來，不是它們多舊。<code>ros2 topic delay /pose</code> 回答的才是第二個問題，前提是發布者老實地蓋 stamp。</span></span></button>
+  <button><span lang="en"><b>A 20 Hz controller reads the newest pose in its timer.</b> Worst case, how much does waiting for the tick add?</span><span lang="zh-Hant"><b>一個 20 Hz 的控制器在它的 timer 裡讀最新的 pose。</b>最壞的情況下，等 tick 會多加多少？</span><span class="ans"><span lang="en">Up to one period, 50 ms: a pose that arrives just after a tick waits for the next one. A faster loop shortens it; so does reacting to the message itself instead of a timer, where that is safe.</span><span lang="zh-Hant">最多一個週期，50 ms：剛好在 tick 之後到的 pose，要等下一次 tick。迴圈快一點可以縮短它；在安全的情況下，直接在收到 message 時反應、而不是等 timer，也可以。</span></span></button>
+</div>
+
+<div class="try">
+  <div class="try-h"><span lang="en">Try it</span><span lang="zh-Hant">動手試</span></div>
+  <div class="try-t"><span lang="en">Measure the age of your data</span><span lang="zh-Hant">量量看你的資料有多舊</span></div>
+  <p lang="en">In the container from <a href="#setup">Before the session</a>. Before each run, say what age you expect.</p>
+  <p lang="zh-Hant">在<a href="#setup">上課前</a>開好的容器裡。每次執行前，先說出你預期的年紀。</p>
+<pre data-lang="sh">ros2 launch pipeline.launch.py              # queue of 10
+ros2 launch pipeline.launch.py depth:=1     # keep only the newest
+# in a second terminal (docker exec -it robot bash), while one runs:
+ros2 topic hz /detections
+ros2 topic delay /detections
+ros2 topic delay /image</pre>
+  <ol>
+    <li><span lang="en">Run both, and compare the controller's lines with the table above.</span><span lang="zh-Hant">兩個都跑，把 controller 印的結果和上面的表比一比。</span></li>
+    <li><span lang="en">In <code>detector.py</code>, set <code>WORK = 0.020</code>, and run with a queue of 10 again. What do you expect now?</span><span lang="zh-Hant">在 <code>detector.py</code> 裡把 <code>WORK</code> 改成 <code>0.020</code>，再用深度 10 跑一次。你現在預期會怎樣？</span></li>
+    <li><span lang="en">Set it to <code>0.040</code>: just over the 33 ms between pictures. How fast does the age grow now, and where does it stop?</span><span lang="zh-Hant">改成 <code>0.040</code>：比照片間隔的 33 ms 多一點點。年紀現在長得多快？最後停在哪裡？</span></li>
+  </ol>
+</div>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: two sensors at once, and timing in practice</span><span lang="zh-Hant">延伸：同時用兩個感測器，以及實務上的時間問題</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en"><b>Matching messages by stamp.</b> A node that needs two sensors at the same moment, say a colour image and a depth image, should not pair "the latest of each": they may be from different moments. The <code>message_filters</code> package pairs messages whose stamps are close (<code>ApproximateTimeSynchronizer</code>), and hands them to one callback together.</p>
+  <p lang="zh-Hant"><b>用 stamp 配對 message。</b>需要同一時刻兩個感測器資料的 node，例如一張彩色影像配一張深度影像，不該把「各自最新的那則」湊成一對：它們可能來自不同時刻。<code>message_filters</code> 套件會把 stamp 相近的 message 配成一對（<code>ApproximateTimeSynchronizer</code>），再一起交給同一個 callback。</p>
+  <p lang="en"><b>Slow work in the wrong place.</b> The work of a node includes every other callback sharing its thread: a slow callback in the same single-threaded executor delays the one you care about (course 02). And a busy computer makes every timer late (course 02, Part 3). Latency problems are often scheduling problems.</p>
+  <p lang="zh-Hant"><b>慢的工作放錯地方。</b>一個 node 的工作，包括共用同一條執行緒的其他每個 callback：同一個 single-threaded executor 裡的慢 callback，會拖慢你在乎的那一個（第 02 堂）。而一台很忙的電腦會讓每個 timer 都遲到（第 02 堂第 3 部分）。延遲問題常常其實是排程問題。</p>
+  <p lang="en"><b>Predicting forward.</b> When age cannot be made small enough, a controller can predict where things are now from where they were and how fast they were moving: the predict step of a Kalman filter (course 04), used to cancel a known delay.</p>
+  <p lang="zh-Hant"><b>往前預測。</b>年紀沒辦法變得夠小時，控制器可以從東西之前的位置和速度，預測它們現在在哪：這就是 Kalman filter 的 predict 步驟（第 04 堂），拿來抵銷已知的延遲。</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="firmware"><small><span lang="en">Part 3</span><span lang="zh-Hant">第 3 部分</span></small><span lang="en">The firmware boundary, and stopping safely</span><span lang="zh-Hant">韌體的邊界，以及安全地停下來</span></h2>
+<figure class="archmap mini" data-map="series" data-here="control act hw"><figcaption><span lang="en">Part 3: the boundary where control meets the actuators and hardware on the MCU.</span><span lang="zh-Hant">第 3 部分：控制交給致動器，並跨到 MCU 硬體上的這條邊界。</span></figcaption></figure>
+
+<p lang="en">Go back to the <a href="#map">Part 1 map</a> and look at the arrow from <b>Control</b> down to <b>Actuators</b>. The arrows above it between Perception, State estimation, Decision, Planning and Control join ROS 2 nodes inside the robot's Linux computer. This arrow leaves Linux altogether and crosses onto a second computer: a <b>microcontroller (MCU)</b> wired directly to the motors, encoders and IMU. That line changes both how code runs and how the robot fails.</p>
+<p lang="zh-Hant">回到<a href="#map">第 1 部分地圖</a>，看從<b>控制</b>往下指到<b>致動器</b>的那個箭頭。它上方介於感知、狀態估測、決策、規劃與控制之間的箭頭，連的都是機器人 Linux 電腦裡的 ROS 2 node。但這條箭頭離開了 Linux，跨到另一台電腦上：直接接在馬達、編碼器和 IMU 上的<b>微控制器（MCU）</b>。跨過這條線，程式跑的方式跟機器人出錯的方式都完全不一樣了。</p>
+
+<h3><span lang="en">Two computers, two jobs</span><span lang="zh-Hant">兩台電腦，兩種工作</span></h3>
+<p lang="en">Why put two computers on one robot at all? A Linux computer has gigabytes of RAM, cameras, Docker and ROS 2, which perception, localization, planning and behavior trees all need. What it does <i>not</i> give you is exact timing: its general-purpose scheduler shares CPU cores among dozens of processes, so a callback can easily run several milliseconds late when the CPU is busy (course 02, Part 3). A wheel-speed control loop running at 1 kHz cannot tolerate that jitter: a late loop makes the wheel overshoot and shake (course 05, Part 6).</p>
+<p lang="zh-Hant">為什麼一台機器人要裝兩台電腦？Linux 電腦有好幾 GB 的記憶體、相機、Docker 和 ROS 2，感知、定位、規劃和行為樹都需要這些。但它給不了精準的時間：通用作業系統的排程器要在幾十個 process 之間輪流分 CPU，系統一忙，callback 晚個好幾毫秒是很平常的事（第 02 堂第 3 部分）。但跑在 1 kHz 的輪速控制迴圈受不了這種抖動：迴圈一遲到，輪子就會過衝、發抖（第 05 堂第 6 部分）。</p>
+
+<p lang="en">An MCU (such as an STM32) is the mirror image: tiny memory, no Linux, and direct access to hardware timers, PWM pins and encoder counters. <mark>Hard real-time work (loops where missing a deadline by a millisecond breaks control or hardware) runs on the MCU; soft real-time work that needs heavy compute runs on Linux.</mark> On a simple board, firmware is a bare-metal main loop plus hardware timer interrupts; when one MCU juggles motors, sensors and communication together, it often runs a small <b>RTOS</b> (such as FreeRTOS) with prioritized tasks (course 02, Part 6).</p>
+<p lang="zh-Hant">MCU（例如 STM32）剛好相反：記憶體很小、沒有 Linux，卻能直接控制硬體 timer、PWM 腳位和編碼器計數器。<mark>硬即時（hard real-time）的工作，也就是錯過 1 毫秒期限就會讓控制失準或傷到硬體的迴圈，跑在 MCU 上；需要大量運算的軟即時工作跑在 Linux 上。</mark>簡單的板子用裸機主迴圈配硬體 timer 中斷就夠了；當一顆 MCU 要同時顧馬達、感測器和通訊時，常會跑一個小型 <b>RTOS</b>（例如 FreeRTOS），用優先權管理任務（第 02 堂第 6 部分）。</p>
+
+<table class="t">
+  <tr><th></th><th><span lang="en">Robot computer (Linux + ROS 2)</span><span lang="zh-Hant">機器人電腦（Linux + ROS 2）</span></th><th><span lang="en">Microcontroller (MCU firmware)</span><span lang="zh-Hant">微控制器（MCU 韌體）</span></th></tr>
+  <tr><td><span lang="en">Layers on the map</span><span lang="zh-Hant">地圖上的層</span></td><td><span lang="en">Perception, State estimation, Decision, Planning, Control</span><span lang="zh-Hant">感知、狀態估測、決策、規劃、控制</span></td><td><span lang="en">Actuators, plus low-level Sensors (encoders, IMU)</span><span lang="zh-Hant">致動器，加上底層感測器（編碼器、IMU）</span></td></tr>
+  <tr><td><span lang="en">Typical rate</span><span lang="zh-Hant">常見頻率</span></td><td><span lang="en">10–100 Hz</span><span lang="zh-Hant">10–100 Hz</span></td><td><span lang="en">500 Hz–20 kHz (hardware timers)</span><span lang="zh-Hant">500 Hz–20 kHz（硬體 timer）</span></td></tr>
+  <tr><td><span lang="en">Timing promise</span><span lang="zh-Hant">時間保證</span></td><td><span lang="en">best effort: fast on average, can jitter</span><span lang="zh-Hant">盡力而為：平均很快，但會抖動</span></td><td><span lang="en">hard real-time: every tick on time</span><span lang="zh-Hant">硬即時：每個 tick 都準時</span></td></tr>
+  <tr><td><span lang="en">Hardware pins</span><span lang="zh-Hant">硬體腳位</span></td><td><span lang="en">USB, Ethernet, cameras, lidar</span><span lang="zh-Hant">USB、乙太網路、相機、光達</span></td><td><span lang="en">PWM, encoder counters, ADC, I²C / SPI</span><span lang="zh-Hant">PWM、編碼器計數、ADC、I²C / SPI</span></td></tr>
+</table>
+
+<h3><span lang="en">Crossing the wire: serial bridge and micro-ROS</span><span lang="zh-Hant">跨過那條線：serial bridge 與 micro-ROS</span></h3>
+<p lang="en">The Linux computer and the MCU are joined by a physical wire, usually <b>UART</b> (a simple two-wire serial link, often over a USB cable) or <b>CAN</b> (a multi-device bus built to survive electrical noise from big motors, standard in cars and industrial robots). Two general patterns carry ROS data across that wire:</p>
+<p lang="zh-Hant">Linux 電腦和 MCU 之間靠實體線相連，常見的是 <b>UART</b>（簡單的兩線序列傳輸，常走 USB 轉接）或 <b>CAN</b>（抗馬達電磁干擾的多裝置匯流排，在汽車和工業機器人裡是標準配備）。把 ROS 資料送過這條線，一般有兩種做法：</p>
+<ul>
+  <li lang="en"><b>A serial bridge.</b> The MCU and one ROS 2 node on Linux agree on a compact byte format (target wheel speeds going down, encoder counts and IMU readings coming up, plus a checksum). It uses very little RAM on the MCU and gives full control over every byte, at the cost of maintaining your own protocol on both sides.</li>
+  <li lang="zh-Hant"><b>serial bridge（序列橋接）。</b>MCU 跟 Linux 上的一個 ROS 2 node 約定好精簡的位元組格式（往下送目標輪速、往上送編碼器計數和 IMU 讀值，加上檢查碼）。它在 MCU 上佔用的記憶體極少、每個 byte 都能精準掌控，代價是兩邊要自己維護同一套協定。</li>
+  <li lang="en"><b>micro-ROS.</b> A stripped-down ROS 2 client library runs directly on the MCU, and an <b>agent</b> daemon on Linux (course 01, Part 5) translates between the serial link and DDS. The MCU shows up as an ordinary ROS 2 node subscribing to <code>/cmd_vel</code> and publishing sensor topics, with no hand-written byte parser, at the cost of more MCU RAM and running the agent process.</li>
+  <li lang="zh-Hant"><b>micro-ROS。</b>把精簡版的 ROS 2 client library 直接跑在 MCU 上，Linux 端跑一個 <b>agent</b> daemon（第 01 堂第 5 部分）負責在序列連線和 DDS 之間轉譯。MCU 看起來就像一個普通的 ROS 2 node，直接訂閱 <code>/cmd_vel</code>、發布感測器 topic，不用手寫封包解析，代價是吃比較多 MCU 記憶體，還要多管一個 agent process。</li>
+</ul>
+
+<figure class="wide">
+<svg class="fig" viewBox="0 0 760 284" role="img" aria-label="The boundary between the Linux robot computer and the microcontroller. On the left, the Linux computer runs State estimation and Decision, and Control (driver) publishing /cmd_vel at 20 Hz with soft timing. In the middle, a wire (UART or CAN) with a serial bridge or micro-ROS agent carries /cmd_vel right and encoder/IMU readings left. On the right, the MCU runs hard real-time firmware: reading encoders and IMU, a Watchdog that forces target speed to 0 if /cmd_vel is silent for more than 0.2 s, and a 1 kHz PI loop driving motor PWM. Along the bottom, battery power passes through a hardware E-stop switch directly to the motor driver and wheels, bypassing all software.">
+  <!-- zone headers -->
+  <text x="114" y="22" font-size="11.5" text-anchor="middle" fill="#3d4a5c" lang="en">robot computer (Linux, ROS 2)</text>
+  <text x="114" y="22" font-size="11.5" text-anchor="middle" fill="#3d4a5c" lang="zh-Hant">機器人電腦（Linux、ROS 2）</text>
+  <text x="589" y="22" font-size="11.5" text-anchor="middle" fill="#8a6500" lang="en">microcontroller (MCU · hard real-time)</text>
+  <text x="589" y="22" font-size="11.5" text-anchor="middle" fill="#8a6500" lang="zh-Hant">微控制器（MCU · 硬即時）</text>
+
+  <!-- Linux computer container -->
+  <rect x="14" y="32" width="200" height="164" rx="8" fill="#f8f9fb" stroke="#3d4a5c" stroke-width="1.5"/>
+  <rect x="26" y="44" width="176" height="46" rx="6" fill="#fff" stroke="#3d4a5c" stroke-width="1.3"/>
+  <text x="114" y="64" font-size="12" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">State estimation · Decision</text>
+  <text x="114" y="64" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">狀態估測 / 決策</text>
+  <text x="114" y="81" font-size="11" text-anchor="middle" fill="#5a6779" lang="en">uses encoders, IMU</text>
+  <text x="114" y="81" font-size="11" text-anchor="middle" fill="#5a6779" lang="zh-Hant">使用編碼器、IMU</text>
+
+  <rect x="26" y="106" width="176" height="78" rx="6" fill="#e3edfb" stroke="#2266d3" stroke-width="1.5"/>
+  <text x="114" y="128" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Control (driver)</text>
+  <text x="114" y="128" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">控制（driver）</text>
+  <text x="114" y="148" font-size="11.5" text-anchor="middle" fill="#2266d3" class="mono">/cmd_vel · 20 Hz</text>
+  <text x="114" y="168" font-size="11" text-anchor="middle" fill="#5a6779" lang="en">soft timing (Linux)</text>
+  <text x="114" y="168" font-size="11" text-anchor="middle" fill="#5a6779" lang="zh-Hant">軟即時（Linux 排程）</text>
+
+  <!-- Middle wire + bridge -->
+  <rect x="262" y="44" width="122" height="140" rx="8" fill="#dcf3f0" stroke="#00897b" stroke-width="1.5"/>
+  <text x="323" y="66" font-size="11" text-anchor="middle" fill="#00695f" lang="en">← encoders, IMU</text>
+  <text x="323" y="66" font-size="11" text-anchor="middle" fill="#00695f" lang="zh-Hant">← 編碼器、IMU</text>
+  <line x1="274" y1="78" x2="372" y2="78" stroke="#00897b" stroke-dasharray="4 3" stroke-width="1"/>
+  <text x="323" y="102" font-size="13" font-weight="700" text-anchor="middle" fill="#00695f" lang="en">wire + bridge</text>
+  <text x="323" y="102" font-size="13" font-weight="700" text-anchor="middle" fill="#00695f" lang="zh-Hant">實體線與橋接</text>
+  <text x="323" y="120" font-size="11" text-anchor="middle" fill="#0d1b2a" class="mono">UART / CAN</text>
+  <text x="323" y="138" font-size="10.5" text-anchor="middle" fill="#3d4a5c" lang="en">serial bridge or</text>
+  <text x="323" y="138" font-size="10.5" text-anchor="middle" fill="#3d4a5c" lang="zh-Hant">serial bridge 或</text>
+  <text x="323" y="152" font-size="10.5" text-anchor="middle" fill="#3d4a5c">micro-ROS</text>
+  <line x1="274" y1="162" x2="372" y2="162" stroke="#00897b" stroke-dasharray="4 3" stroke-width="1"/>
+  <text x="323" y="177" font-size="11" text-anchor="middle" fill="#00695f" class="mono">/cmd_vel →</text>
+
+  <!-- MCU container -->
+  <rect x="432" y="32" width="314" height="164" rx="8" fill="#fdf9ec" stroke="#8a6500" stroke-width="1.5"/>
+  <rect x="444" y="44" width="290" height="44" rx="6" fill="#fff" stroke="#8a6500" stroke-width="1.3"/>
+  <text x="589" y="64" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Read encoders &amp; IMU</text>
+  <text x="589" y="64" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">讀取編碼器與 IMU</text>
+  <text x="589" y="80" font-size="11" text-anchor="middle" fill="#5a6779" lang="en">hardware counters &amp; interrupts</text>
+  <text x="589" y="80" font-size="11" text-anchor="middle" fill="#5a6779" lang="zh-Hant">硬體計數器與中斷</text>
+
+  <!-- Watchdog box -->
+  <rect x="444" y="106" width="134" height="78" rx="6" fill="#fdebe8" stroke="#c2352b" stroke-width="1.5"/>
+  <text x="511" y="127" font-size="13" font-weight="700" text-anchor="middle" fill="#c2352b">Watchdog</text>
+  <text x="511" y="147" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="en">silent &gt; 0.2 s?</text>
+  <text x="511" y="147" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">靜默 &gt; 0.2 s？</text>
+  <text x="511" y="167" font-size="11.5" font-weight="700" text-anchor="middle" fill="#c2352b" lang="en">→ speed = 0</text>
+  <text x="511" y="167" font-size="11.5" font-weight="700" text-anchor="middle" fill="#c2352b" lang="zh-Hant">→ 速度歸零</text>
+
+  <path d="M578 145 H594" stroke="#8a6500" stroke-width="2"/><polygon points="602,145 593,140 593,150" fill="#8a6500"/>
+
+  <!-- 1 kHz loop box -->
+  <rect x="602" y="106" width="132" height="78" rx="6" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="668" y="127" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">1 kHz PI loop</text>
+  <text x="668" y="127" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">1 kHz PI 迴圈</text>
+  <text x="668" y="147" font-size="11" text-anchor="middle" fill="#5a6779" lang="en">timer interrupt</text>
+  <text x="668" y="147" font-size="11" text-anchor="middle" fill="#5a6779" lang="zh-Hant">硬體 timer 中斷</text>
+  <text x="668" y="167" font-size="11.5" text-anchor="middle" fill="#8a6500" class="mono">→ motor PWM</text>
+
+  <!-- Arrows across boundary (drawn on top of both containers) -->
+  <!-- top: right to left -->
+  <path d="M444 66 H392" stroke="#00897b" stroke-width="2"/><polygon points="384,66 393,61 393,71" fill="#00897b"/>
+  <path d="M262 66 H210" stroke="#00897b" stroke-width="2"/><polygon points="202,66 211,61 211,71" fill="#00897b"/>
+  <!-- bottom: left to right -->
+  <path d="M202 146 H254" stroke="#2266d3" stroke-width="2"/><polygon points="262,146 253,141 253,151" fill="#2266d3"/>
+  <path d="M384 146 H436" stroke="#2266d3" stroke-width="2"/><polygon points="444,146 435,141 435,151" fill="#2266d3"/>
+
+  <!-- Bottom power + E-stop row -->
+  <rect x="14" y="220" width="136" height="48" rx="6" fill="#ecedef" stroke="#6b6f76" stroke-width="1.5"/>
+  <text x="82" y="249" font-size="13" font-weight="700" text-anchor="middle" fill="#3d4a5c" lang="en">Battery</text>
+  <text x="82" y="249" font-size="13" font-weight="700" text-anchor="middle" fill="#3d4a5c" lang="zh-Hant">電池電源</text>
+
+  <rect x="210" y="216" width="236" height="56" rx="6" fill="#fdebe8" stroke="#c2352b" stroke-width="2"/>
+  <text x="328" y="239" font-size="13" font-weight="700" text-anchor="middle" fill="#c2352b" lang="en">E-STOP (hardware switch)</text>
+  <text x="328" y="239" font-size="13" font-weight="700" text-anchor="middle" fill="#c2352b" lang="zh-Hant">緊急停止（硬體開關）</text>
+  <text x="328" y="259" font-size="11" text-anchor="middle" fill="#0d1b2a" lang="en">cuts motor power directly · no software</text>
+  <text x="328" y="259" font-size="11" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">直接切斷馬達電源 · 不經軟體</text>
+
+  <rect x="506" y="220" width="240" height="48" rx="6" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="626" y="249" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Motor driver &amp; wheels</text>
+  <text x="626" y="249" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">馬達驅動器與輪子</text>
+
+  <!-- power arrows -->
+  <path d="M150 244 H202" stroke="#c2352b" stroke-width="2.5"/><polygon points="210,244 200,239 200,249" fill="#c2352b"/>
+  <path d="M446 244 H498" stroke="#c2352b" stroke-width="2.5"/><polygon points="506,244 496,239 496,249" fill="#c2352b"/>
+  <!-- PWM down to motor driver -->
+  <path d="M668 184 V212" stroke="#8a6500" stroke-width="2"/><polygon points="668,220 663,211 673,211" fill="#8a6500"/>
+</svg>
+<figcaption><span lang="en">The firmware boundary. Software crosses the wire on top; the watchdog catches a silent Linux side inside the MCU; the hardware e-stop cuts motor power underneath all software.</span><span lang="zh-Hant">韌體的邊界。軟體從上方跨過實體線；watchdog 在 MCU 裡接住安靜掉的 Linux 端；硬體緊急停止則在所有軟體底下直接切斷馬達電源。</span></figcaption>
+</figure>
+
+<h3><span lang="en">When the computer goes silent: the watchdog</span><span lang="zh-Hant">當電腦突然沒聲音：watchdog</span></h3>
+
+<div class="think">
+  <p lang="en">The controller publishes <code>0.5 m/s</code> forward on <code>/cmd_vel</code>, and then crashes, or the USB cable shakes loose. No "stop" message is ever sent. What does a plain MCU do?</p>
+  <p lang="zh-Hant">控制器在 <code>/cmd_vel</code> 上送出 <code>0.5 m/s</code> 前進，然後當掉了，或是 USB 線被震鬆了。沒有任何「停止」的 message 被送出。一顆普通的 MCU 會怎麼做？</p>
+</div>
+
+<p lang="en">A dead node cannot publish zero, and an unplugged cable carries nothing. If the MCU simply holds the last speed it was given, the wheels keep turning at <code>0.5 m/s</code> into the wall. Our second demo in <a href="code/"><code>code/</code></a> shows this with two small nodes: <span class="who a">driver</span> (<code>driver.py</code>, publishing <code>0.5 m/s</code> at 20 Hz) and <span class="who hw">fake_mcu</span> (<code>fake_mcu.py</code>, holding the last speed and printing what the wheels are doing twice a second). First, with the watchdog turned <b>off</b>, we kill <code>driver.py</code> with <code>SIGKILL</code>:</p>
+<p lang="zh-Hant">掛掉的 node 沒辦法發 0，鬆掉的線什麼也傳不過來。如果 MCU 只是維持上次收到的速度，輪子就會以 <code>0.5 m/s</code> 繼續往牆上撞。我們在 <a href="code/"><code>code/</code></a> 的第二個範例用兩個小 node 演給你看：<span class="who a">driver</span>（<code>driver.py</code>，用 20 Hz 發布 <code>0.5 m/s</code>）和 <span class="who hw">fake_mcu</span>（<code>fake_mcu.py</code>，維持最後收到的速度，每秒印兩次輪子狀態）。先把 watchdog <b>關掉</b>，然後用 <code>SIGKILL</code> 殺掉 <code>driver.py</code>：</p>
+
+<pre class="term"><span class="ok"># python3 fake_mcu.py off</span>   <span class="cm"><span lang="en">(driver.py started in another terminal)</span><span lang="zh-Hant">（另一個終端機啟動 driver.py）</span></span>
+[INFO] [1797076647.270646473] [fake_mcu]: watchdog OFF
+[INFO] [1797076647.751105368] [fake_mcu]: wheels: 0.00 m/s
+[INFO] [1797076648.250583674] [fake_mcu]: wheels: 0.50 m/s
+[INFO] [1797076648.751208118] [fake_mcu]: wheels: 0.50 m/s
+<span class="cm"><span lang="en"># kill -9 &lt;driver PID&gt;: driver is gone, /cmd_vel is silent</span><span lang="zh-Hant"># kill -9 &lt;driver PID&gt;：driver 沒了，/cmd_vel 完全靜默</span></span>
+[INFO] [1797076649.250755084] [fake_mcu]: wheels: 0.50 m/s
+[INFO] [1797076649.750817129] [fake_mcu]: wheels: 0.50 m/s
+[INFO] [1797076650.251195078] [fake_mcu]: wheels: 0.50 m/s
+[INFO] [1797076650.751525830] [fake_mcu]: wheels: 0.50 m/s</pre>
+
+<p lang="en">The fix is a <b>watchdog</b>: a timer on the receiving side that expects a fresh command at least every <code>TIMEOUT</code> seconds. Every arriving <code>cmd_vel</code> resets the clock; if the clock runs past the limit, the MCU forces the wheels to zero on its own. That is the whole mechanism in <code>fake_mcu.py</code>:</p>
+<p lang="zh-Hant">解法就是 <b>watchdog</b>（看門狗）：在接收端設一個計時器，要求每隔 <code>TIMEOUT</code> 秒內一定要收到新指令。每來一則 <code>cmd_vel</code> 就把計時器歸零；一旦超時，MCU 就自己把輪子強制停下來。<code>fake_mcu.py</code> 裡的核心就是這幾行：</p>
+
+<pre data-lang="py"><span class="m"># fake_mcu.py (TIMEOUT = 0.2 s, loop runs at 100 Hz)</span>
+    def on_cmd(self, msg):
+<span class="hl" data-note="Every fresh command stamps the clock: the sender is still alive." data-note-zh="每收到一則新指令就更新時間：代表發送端還活著。">        self.last_cmd = self.now()</span>
+        self.speed = msg.linear.x
+
+    def loop(self):
+        if not self.watchdog or self.last_cmd is None or self.stopped:
+            return
+        silent = self.now() - self.last_cmd
+<span class="hl" data-note="Silence past 0.2 s means stop: never wait for a dead node to say zero." data-note-zh="安靜超過 0.2 秒就停車：別等一個已經掛掉的 node 來發 0。">        if silent &gt; TIMEOUT:
+            self.speed = 0.0
+            self.stopped = True
+            self.say(f'WATCHDOG: no cmd_vel for {silent:.2f} s, wheels stopped')</span></pre>
+
+<p lang="en">Same test, now with the watchdog on. Kill <code>driver.py</code>, wait a second, then start it again:</p>
+<p lang="zh-Hant">同樣的測試，這次打開 watchdog。殺掉 <code>driver.py</code>，等一秒，再重新啟動它：</p>
+
+<pre class="term"><span class="ok"># python3 fake_mcu.py</span>
+[INFO] [1797076651.216556280] [fake_mcu]: watchdog on, 0.2 s
+[INFO] [1797076651.695241247] [fake_mcu]: wheels: 0.00 m/s
+[INFO] [1797076652.195551740] [fake_mcu]: wheels: 0.50 m/s
+[INFO] [1797076652.695459384] [fake_mcu]: wheels: 0.50 m/s
+<span class="cm"><span lang="en"># kill -9 &lt;driver PID&gt;</span><span lang="zh-Hant"># kill -9 &lt;driver PID&gt;</span></span>
+[INFO] [1797076653.195541447] [fake_mcu]: wheels: 0.50 m/s
+<span class="b">[INFO] [1797076653.305496907] [fake_mcu]: WATCHDOG: no cmd_vel for 0.20 s, wheels stopped</span>
+[INFO] [1797076653.695736192] [fake_mcu]: wheels: 0.00 m/s
+[INFO] [1797076654.195762189] [fake_mcu]: wheels: 0.00 m/s
+<span class="cm"><span lang="en"># python3 driver.py restarted</span><span lang="zh-Hant"># 重新啟動 python3 driver.py</span></span>
+<span class="a">[INFO] [1797076654.651690230] [fake_mcu]: cmd_vel back: driving again</span>
+[INFO] [1797076654.696031915] [fake_mcu]: wheels: 0.50 m/s</pre>
+
+<p lang="en"><mark>A watchdog turns silence into a stop: instead of trusting the sender to say "stop", the receiver requires a steady stream of commands and stops the moment they go quiet.</mark> Notice the timeout is a trade-off. Make it too short (say 60 ms for a 20 Hz publisher) and ordinary Linux jitter causes false stops; make it too long (say 2 s) and a robot at 0.5 m/s drives a full metre blind before stopping. Here, 0.2 s allows four missed messages and limits runaway travel to 10 cm.</p>
+<p lang="zh-Hant"><mark>watchdog 把「沒有聲音」變成「停車」：與其相信發送端會記得說「停」，不如要求它持續送出指令，一安靜就自己停。</mark>超時時間是一個取捨。設太短（例如 20 Hz 的發布者配 60 ms），Linux 正常的排程抖動就會害它誤停；設太長（例如 2 秒），0.5 m/s 的機器人會盲開整整一公尺才停下來。這裡設 0.2 秒，能容忍漏掉四則 message，同時把失控滑行的距離壓在 10 cm 以內。</p>
+
+<h3><span lang="en">The emergency stop, and fail-safe defaults</span><span lang="zh-Hant">緊急停止，以及 fail-safe 預設</span></h3>
+<p lang="en">A watchdog on the MCU protects against a crashed ROS node, a hung Linux computer or a pulled USB cable. It cannot protect against a frozen MCU, a bug inside the firmware itself, or a broken motor driver that stays stuck on. That is why every real robot carries a physical <b>emergency stop (e-stop)</b>: a latched red switch wired directly into the motor power path (often through a relay or hardware enable line). Pressing it cuts power to the motors with no software in the loop, and the button stays latched down until a person twists it back out. Leave the computer powered if you can, so you can still read logs and find out why you hit it.</p>
+<p lang="zh-Hant">MCU 上的 watchdog 防得住當掉的 ROS node、卡死的 Linux 電腦或被扯掉的 USB 線，但防不住 MCU 本身當機、韌體寫錯，或是故障卡死的馬達驅動器。所以每台真正的機器人都會裝一顆實體的<b>緊急停止（e-stop）</b>：一顆帶自鎖的紅色按鈕，直接串在馬達的供電迴路上（常透過繼電器或硬體 enable 腳位）。按下去就直接斷掉馬達電力，完全不經任何軟體，而且按鈕會鎖在壓下的狀態，直到人手動轉開才恢復。如果可以的話，讓電腦端繼續有電，這樣你還讀得到 log，查得出剛剛為什麼要按下去。</p>
+
+<p lang="en">Both the watchdog and the e-stop follow one design rule: <b>fail-safe defaults</b>. <mark>Design every layer so that "no signal", "no power" or "not yet ready" produces the safe state, not motion.</mark> On a robot, that shows up everywhere: an e-stop is wired <i>normally closed</i> (holding the circuit closed while unpressed), so even a snapped e-stop wire opens the circuit and stops the motors; an MCU powers on with outputs disabled and speed at zero; a watchdog stops on silence; a match timer stops the wheels when time runs out.</p>
+<p lang="zh-Hant">watchdog 跟 e-stop 背後都是同一個設計原則：<b>fail-safe 預設（失效安全）</b>。<mark>設計每一層時，讓「沒有訊號」、「沒電」或「還沒準備好」對應到的都是安全狀態，而不是繼續動。</mark>在機器人上這條原則到處都看得到：e-stop 接成<i>常閉（normally closed）</i>，沒按時迴路才通，這樣連 e-stop 的線被扯斷都會直接斷電停車；MCU 一開機時輸出預設關閉、速度是 0；watchdog 靜默就停；比賽計時一到就停輪子。</p>
+
+<table class="t">
+  <tr><th><span lang="en">Safety layer</span><span lang="zh-Hant">安全層</span></th><th><span lang="en">Catches</span><span lang="zh-Hant">攔得住什麼</span></th><th><span lang="en">Cannot catch</span><span lang="zh-Hant">攔不住什麼</span></th></tr>
+  <tr><td><span lang="en">Linux software stop</span><span lang="zh-Hant">Linux 軟體停止</span></td><td><span lang="en">normal end of task, match timer, teleop button</span><span lang="zh-Hant">任務正常結束、比賽計時、遙控按鈕</span></td><td><span lang="en">crashed controller, frozen Linux, dropped Wi-Fi or USB</span><span lang="zh-Hant">控制器當機、Linux 卡死、Wi-Fi 或 USB 斷線</span></td></tr>
+  <tr><td><span lang="en">MCU watchdog</span><span lang="zh-Hant">MCU watchdog</span></td><td><span lang="en">dead Linux node, OS hang, unplugged cable</span><span lang="zh-Hant">Linux node 掛掉、作業系統卡死、線被拔掉</span></td><td><span lang="en">frozen MCU, firmware bug, shorted motor driver</span><span lang="zh-Hant">MCU 當機、韌體 bug、馬達驅動器短路</span></td></tr>
+  <tr><td><span lang="en">Hardware e-stop</span><span lang="zh-Hant">硬體 e-stop</span></td><td><span lang="en">any software or MCU failure, runaway wheels</span><span lang="zh-Hant">任何軟體或 MCU 失效、失控的輪子</span></td><td><span lang="en">a human not reaching it in time (so layers above still matter)</span><span lang="zh-Hant">人來不及按到（所以上面幾層還是很重要）</span></td></tr>
+</table>
+
+<div class="case robot">
+  <div class="case-h"><span lang="en">On a robot</span><span lang="zh-Hant">在機器人上</span></div>
+  <div class="case-t"><span lang="en">A ROS topic is not an e-stop</span><span lang="zh-Hant">ROS topic 不是 e-stop</span></div>
+  <p lang="en">A "stop" key on a laptop over Wi-Fi is handy while testing, and teams often call it a soft e-stop. Never mistake it for a real one. The moment a robot runs away is often the same moment Wi-Fi drops, a node deadlocks, or the serial bridge hangs: the exact moments a ROS topic cannot get through. Test the real hardware e-stop <i>and</i> the MCU watchdog (put the robot on blocks, drive the wheels, unplug the USB cable) before the wheels ever touch the floor.</p>
+  <p lang="zh-Hant">測試時在筆電上透過 Wi-Fi 按一個「停止」鍵很方便，大家常叫它軟 e-stop，但千萬別把它當成真正的 e-stop。機器人會失控的那一刻，往往剛好就是 Wi-Fi 斷線、node 死結、或序列橋接卡死的那一刻，也就是 ROS topic 根本送不過去的時候。輪子落地之前，把真正的硬體 e-stop <i>和</i> MCU watchdog 都測過一次（把機器人架空、讓輪子轉起來、直接拔掉 USB 線）。</p>
+</div>
+
+<div class="quiz">
+  <button><span lang="en"><b>Why not run the 1 kHz wheel PI loop in a Python ROS node on Linux?</b></span><span lang="zh-Hant"><b>為什麼不直接把 1 kHz 的輪速 PI 迴圈寫在 Linux 上的 Python ROS node 裡？</b></span><span class="ans"><span lang="en">Two reasons: Linux's scheduler can delay a thread by several milliseconds whenever the CPU is busy (course 02), making a 1 ms control loop jittery and unstable; and Linux has no direct hardware PWM or encoder counters without going through a bus anyway.</span><span lang="zh-Hant">兩個原因：Linux 的排程器在 CPU 忙的時候，很容易讓執行緒晚個好幾毫秒（第 02 堂），1 ms 的控制迴圈會抖動甚至不穩；而且 Linux 本來就沒有直接的硬體 PWM 或編碼器計數器，還是得透過匯流排接外部硬體。</span></span></button>
+  <button><span lang="en"><b>Why is an e-stop switch wired normally closed instead of normally open?</b></span><span lang="zh-Hant"><b>為什麼 e-stop 開關要接成常閉（normally closed），而不是常開（normally open）？</b></span><span class="ans"><span lang="en">Fail-safe default. With normally closed wiring, power flows only while the switch and its wire are intact. If a wire shakes loose or snaps, the circuit opens and the robot stops immediately instead of losing its only safety switch silently.</span><span lang="zh-Hant">這就是 fail-safe 預設。接成常閉時，開關和電線都完好迴路才會通。如果哪天線震鬆或斷了，迴路直接斷開、機器人立刻停車，而不是悄悄失去唯一的緊急開關。</span></span></button>
+  <button><span lang="en"><b>Your controller sends <code>/cmd_vel</code> at 10 Hz (every 0.10 s).</b> Should the MCU watchdog timeout be 0.08 s, 0.30 s, or 3.0 s?</span><span lang="zh-Hant"><b>你的控制器用 10 Hz（每 0.10 秒）送 <code>/cmd_vel</code>。</b>MCU 的 watchdog 超時該設 0.08 秒、0.30 秒，還是 3.0 秒？</span><span class="ans"><span lang="en">0.30 s. 0.08 s is shorter than one message period, so the watchdog would trip between normal messages. 3.0 s lets a crashed robot keep moving for three seconds. 0.30 s tolerates one or two delayed messages while still stopping quickly.</span><span lang="zh-Hant">0.30 秒。0.08 秒比正常兩則 message 的間隔還短，平白無故就會一直誤停；3.0 秒則會讓當機的機器人多衝三秒。0.30 秒容許一兩則訊息抖動，出事時又能很快停下來。</span></span></button>
+</div>
+
+<div class="try">
+  <div class="try-h"><span lang="en">Try it</span><span lang="zh-Hant">動手試</span></div>
+  <div class="try-t"><span lang="en">Kill the driver, with and without the watchdog</span><span lang="zh-Hant">殺掉 driver，看看有沒有 watchdog 的差別</span></div>
+  <p lang="en">In the container from <a href="#setup">Before the session</a>, open two terminals (<code>docker exec -it robot bash</code> for the second). Before killing <code>driver.py</code>, say what you expect <code>fake_mcu.py</code> to print.</p>
+  <p lang="zh-Hant">在<a href="#setup">上課前</a>開好的容器裡，開兩個終端機（第二個用 <code>docker exec -it robot bash</code>）。在殺掉 <code>driver.py</code> 之前，先說出你預期 <code>fake_mcu.py</code> 會印什麼。</p>
+<pre data-lang="sh"># terminal 1: first without the watchdog, then with it
+python3 fake_mcu.py off
+python3 fake_mcu.py
+# terminal 2: run for two seconds, then Ctrl+C or kill -9
+python3 driver.py</pre>
+  <ol>
+    <li><span lang="en">With <code>fake_mcu.py off</code>, stop <code>driver.py</code>. What do the wheels keep doing?</span><span lang="zh-Hant">用 <code>fake_mcu.py off</code> 時停掉 <code>driver.py</code>。輪子接下來怎麼樣？</span></li>
+    <li><span lang="en">Repeat with <code>fake_mcu.py</code> (watchdog on). How long after stopping <code>driver.py</code> does the watchdog trip? Start <code>driver.py</code> again and watch it recover.</span><span lang="zh-Hant">換成 <code>fake_mcu.py</code>（開 watchdog）再試一次。停掉 <code>driver.py</code> 多久後 watchdog 觸發？重新啟動 <code>driver.py</code>，看它怎麼恢復。</span></li>
+    <li><span lang="en">In a third terminal, run <code>ros2 topic echo /mcu/status</code> while you repeat step 2. Watch how the MCU reports the stop back up to ROS.</span><span lang="zh-Hant">開第三個終端機跑 <code>ros2 topic echo /mcu/status</code> 再重複第 2 步，看 MCU 怎麼把停車事件回報回 ROS。</span></li>
+  </ol>
+</div>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: hardware watchdogs inside the MCU, and industrial safety</span><span lang="zh-Hant">延伸：MCU 內部的硬體 watchdog，以及工業安全</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en"><b>A watchdog for the MCU itself.</b> What if the MCU's own firmware hangs in an infinite loop, so its software watchdog timer never runs? Nearly every MCU includes a <b>hardware watchdog (IWDG)</b>: an independent counter driven by its own clock that resets the entire chip unless the firmware regularly resets ("pets") it. On reset, the pins return to their fail-safe disabled state.</p>
+  <p lang="zh-Hant"><b>看住 MCU 自己的 watchdog。</b>萬一 MCU 自己的韌體掉進無窮迴圈，連軟體 watchdog 的 timer 都跑不到怎麼辦？幾乎每顆 MCU 裡面都內建<b>硬體 watchdog（IWDG）</b>：一個用獨立時脈跑的計數器，只要韌體沒有定期去重置（「餵狗」），時間一到就直接把整顆晶片重開機。重開機時，所有腳位會回到 fail-safe 的關閉狀態。</p>
+  <p lang="en"><b>Dual-channel safety in industry.</b> Factory arms and warehouse robots that work beside people cannot rely on one wire or one relay. Standards such as ISO 10218 and ISO 13849 require dual-channel e-stops (two independent contacts checked against each other so a welded relay is caught), safety-rated lidars that slow or halt the robot when a person enters a zone, and a dedicated safety controller separate from the main Linux computer.</p>
+  <p lang="zh-Hant"><b>工業界的雙通道安全。</b>跟人一起工作的工廠手臂和倉儲機器人，不能只靠一條線或一顆繼電器。像 ISO 10218 和 ISO 13849 這類標準，會要求雙通道 e-stop（兩組獨立接點互相檢查，避免繼電器燒黏住）、偵測到人進入區域就直接降速或停車的安全光達，以及跟主 Linux 電腦完全分開的專用安全控制器。</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="sim"><small><span lang="en">Part 4</span><span lang="zh-Hant">第 4 部分</span></small><span lang="en">Simulation</span><span lang="zh-Hant">模擬</span></h2>
+
+<p lang="en">In <a href="#map">Part 1</a>, we noted the tools that sit <b>beside the stack</b>, outside the main loop and its three foundation bands (ROS 2 communication, Operating system and Computer hardware): simulation, recorded data and tooling. None of these drive the robot during a match, yet robotics teams spend more hours in them than on the real floor. A real robot is expensive, slow to reset, and breaks when a bug drives it into a wall. Simulation lets you test, fail and iterate without needing the physical machine every time.</p>
+<p lang="zh-Hant">在<a href="#map">第 1 部分</a>，我們提過放在<b>整座 stack 旁邊</b>的工具，它們位在主要迴圈和三層地基（ROS 2 通訊、作業系統、電腦硬體）之外：模擬、錄下來的資料和開發工具。比賽時它們都不會直接開動機器人，但機器人團隊花在它們上面的時間，比在真實場地上還多。實體機器人很珍貴、重置慢，而且一個 bug 撞上牆就會壞。模擬讓你不用每次都搬出實體機器人，就能反覆測試、試錯跟迭代。</p>
+
+<h3><span lang="en">What a simulator gives you, and what it leaves out</span><span lang="zh-Hant">模擬器給了你什麼，又漏了什麼</span></h3>
+<p lang="en">A simulator replaces the two physical ends of the Part 1 map (the real world, <b>Sensors</b> and <b>Actuators</b>) with software: a physics engine moves a virtual robot, and virtual sensors publish the same ROS topics the real ones would. That lets you test launch files, TF trees, planners, behavior trees and recovery logic long before the hardware is wired, run hundreds of trials overnight, and trigger dangerous edge cases without breaking a single bracket. Two names you will meet often: <b>Gazebo</b> (the standard open-source simulator paired with ROS for navigation and robot stacks) and <b>NVIDIA Isaac Sim</b> (GPU-accelerated physics and rendering, widely used to run thousands of environments in parallel for RL and perception).</p>
+<p lang="zh-Hant">模擬器用軟體取代了第 1 部分地圖裡接觸實體世界的兩端（真實世界、<b>感測器</b>和<b>致動器</b>）：物理引擎讓虛擬機器人移動，虛擬感測器發布跟真機一樣的 ROS topic。這樣在硬體還沒接好線之前，你就能先測 launch 檔、TF 樹、規劃器、行為樹和異常恢復邏輯，還能一個晚上跑幾百次測試、故意觸發危險情境卻不會撞壞半個機構。你會常聽到兩個名字：<b>Gazebo</b>（跟 ROS 搭配最常見的開源模擬器，拿來測導航和整套 ROS stack）和 <b>NVIDIA Isaac Sim</b>（用 GPU 加速物理和渲染，常拿來同時開幾千個環境訓練 RL 或感知模型）。</p>
+
+<figure class="wide">
+<svg class="fig" viewBox="0 0 760 238" role="img" aria-label="How a simulator fits onto the Part 1 map. Across the top, the same ROS 2 stack (Perception, State estimation, Decision, Planning, Control) runs unchanged. Underneath, a dashed line marks the sim-to-real gap where the stack connects either to the real robot and floor on the left (real sensors, MCU, wheel slip, glare, battery sag) or to a simulator such as Gazebo or Isaac Sim on the right (virtual sensors, physics engine, fast resets, no broken parts).">
+  <!-- Top: unchanged ROS 2 stack -->
+  <rect x="16" y="16" width="728" height="72" rx="8" fill="#f8f9fb" stroke="#3d4a5c" stroke-width="1.5"/>
+  <text x="380" y="34" font-size="11.5" font-weight="700" text-anchor="middle" fill="#3d4a5c" lang="en">same ROS 2 stack (unchanged)</text>
+  <text x="380" y="34" font-size="11.5" font-weight="700" text-anchor="middle" fill="#3d4a5c" lang="zh-Hant">同一套 ROS 2 stack（不用改）</text>
+  <g stroke="#3d4a5c" stroke-width="1.3" fill="#fff">
+    <rect x="34" y="44" width="122" height="32" rx="5"/>
+    <rect x="176" y="44" width="122" height="32" rx="5"/>
+    <rect x="318" y="44" width="122" height="32" rx="5"/>
+    <rect x="460" y="44" width="122" height="32" rx="5"/>
+    <rect x="602" y="44" width="124" height="32" rx="5"/>
+  </g>
+  <g font-size="12" font-weight="700" fill="#0d1b2a" text-anchor="middle">
+    <g lang="en"><text x="95" y="65">Perception</text><text x="237" y="65">State estimation</text><text x="379" y="65">Decision</text><text x="521" y="65">Planning</text><text x="664" y="65">Control</text></g>
+    <g lang="zh-Hant"><text x="95" y="65">感知</text><text x="237" y="65">狀態估測</text><text x="379" y="65">決策</text><text x="521" y="65">規劃</text><text x="664" y="65">控制</text></g>
+  </g>
+  <g stroke="#3d4a5c" stroke-width="1.6"><path d="M156 60 H170"/><path d="M298 60 H312"/><path d="M440 60 H454"/><path d="M582 60 H596"/></g>
+  <g fill="#3d4a5c"><polygon points="176,60 169,56 169,64"/><polygon points="318,60 311,56 311,64"/><polygon points="460,60 453,56 453,64"/><polygon points="602,60 595,56 595,64"/></g>
+
+  <!-- Seam line -->
+  <line x1="16" y1="118" x2="744" y2="118" stroke="#7c3aed" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <rect x="258" y="106" width="244" height="24" rx="12" fill="#efe8fd" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="380" y="122" font-size="11.5" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="en">same ROS topics · sim-to-real gap here</text>
+  <text x="380" y="122" font-size="11.5" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="zh-Hant">一樣的 ROS topic · sim-to-real 落差在這</text>
+
+  <!-- Left arrows: real robot -->
+  <path d="M126 146 V96" stroke="#8a6500" stroke-width="2"/><polygon points="126,88 121,97 131,97" fill="#8a6500"/>
+  <text x="116" y="110" font-size="10.5" text-anchor="end" fill="#8a6500" lang="en">sensors</text>
+  <text x="116" y="110" font-size="10.5" text-anchor="end" fill="#8a6500" lang="zh-Hant">感測器</text>
+  <path d="M214 88 V138" stroke="#8a6500" stroke-width="2"/><polygon points="214,146 209,137 219,137" fill="#8a6500"/>
+  <text x="224" y="140" font-size="10.5" fill="#8a6500" class="mono">cmd_vel</text>
+
+  <!-- Right arrows: simulator -->
+  <path d="M568 146 V96" stroke="#00897b" stroke-width="2"/><polygon points="568,88 563,97 573,97" fill="#00897b"/>
+  <text x="558" y="108" font-size="10.5" text-anchor="end" fill="#00695f" lang="en">virtual</text>
+  <text x="558" y="108" font-size="10.5" text-anchor="end" fill="#00695f" lang="zh-Hant">虛擬感測</text>
+  <path d="M652 88 V138" stroke="#00897b" stroke-width="2"/><polygon points="652,146 647,137 657,137" fill="#00897b"/>
+  <text x="662" y="140" font-size="10.5" fill="#00695f" class="mono">cmd_vel</text>
+
+  <!-- Bottom left: Real robot -->
+  <rect x="16" y="146" width="348" height="76" rx="8" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="190" y="170" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Real robot + real floor</text>
+  <text x="190" y="170" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">實體機器人 ＋ 真實場地</text>
+  <text x="190" y="191" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">real MCU, cameras, motors</text>
+  <text x="190" y="191" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">真實 MCU、相機、馬達</text>
+  <text x="190" y="209" font-size="11.5" text-anchor="middle" fill="#8a6500" lang="en">slip, glare, battery sag, loose cables</text>
+  <text x="190" y="209" font-size="11.5" text-anchor="middle" fill="#8a6500" lang="zh-Hant">打滑、反光、電池掉壓、鬆掉的線</text>
+
+  <!-- Bottom right: Simulator -->
+  <rect x="396" y="146" width="348" height="76" rx="8" fill="#dcf3f0" stroke="#00897b" stroke-width="1.5"/>
+  <text x="570" y="170" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Simulator (Gazebo / Isaac Sim)</text>
+  <text x="570" y="170" font-size="13.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">模擬器（Gazebo / Isaac Sim）</text>
+  <text x="570" y="191" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">physics engine + virtual sensors</text>
+  <text x="570" y="191" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">物理引擎 ＋ 虛擬感測器</text>
+  <text x="570" y="209" font-size="11.5" text-anchor="middle" fill="#00695f" lang="en">instant reset, parallel runs, no broken hardware</text>
+  <text x="570" y="209" font-size="11.5" text-anchor="middle" fill="#00695f" lang="zh-Hant">瞬間重置、平行跑、不會撞壞硬體</text>
+</svg>
+<figcaption><span lang="en">A simulator swaps out the physical ends of the Part 1 map (Sensors, Actuators and the real world) while keeping the ROS 2 nodes above unchanged. Everything that differs across the dashed line is the sim-to-real gap.</span><span lang="zh-Hant">模擬器把第 1 部分地圖裡接觸實體的兩端（感測器、致動器和真實世界）換掉，上面的 ROS 2 node 保持不變。虛線兩側所有的差異，就是 sim-to-real gap。</span></figcaption>
+</figure>
+
+<p lang="en">The catch is the <b>sim-to-real gap</b>: the difference between the simulated world and the real floor. Physics engines approximate friction, wheel slip, gear backlash, flexible parts and draining batteries. Simulated cameras miss lens glare, motion blur and harsh shadows. Simulated clocks step cleanly, while real USB buses, Wi-Fi and Linux schedulers drop frames and add jitter (Parts 2–3). <mark>A simulator catches logic and integration bugs cheaply, but it never proves a robot works on the real floor: physics, sensors and timing always differ.</mark></p>
+<p lang="zh-Hant">問題在於 <b>sim-to-real gap</b>（模擬到真實的落差）：模擬世界和真實場地之間的差距。物理引擎對摩擦力、輪子打滑、齒輪背隙、機構形變和電池掉壓都只是近似。模擬相機少掉了反光、動態模糊和刺眼的陰影。模擬時鐘走得乾乾淨淨，真實的 USB、Wi-Fi 和 Linux 排程器卻會掉幀又抖動（第 2、3 部分）。<mark>模擬器能很便宜地抓出邏輯和整合上的 bug，但它從來不能證明機器人在真場上沒問題：物理、感測器和時間永遠不一樣。</mark></p>
+
+<table class="t">
+  <tr><th><span lang="en">Simulation tests well</span><span lang="zh-Hant">模擬很適合測的</span></th><th><span lang="en">Only the real robot tests</span><span lang="zh-Hant">只有真機才測得出來的</span></th></tr>
+  <tr><td><span lang="en">node wiring, topics, QoS, TF tree, launch files</span><span lang="zh-Hant">node 接線、topic、QoS、TF 樹、launch 檔</span></td><td><span lang="en">real wheel slip, floor seams, battery sag, loose cables</span><span lang="zh-Hant">真實打滑、地板接縫、電池掉壓、鬆掉的線</span></td></tr>
+  <tr><td><span lang="en">behavior trees, timeouts, retries, mission logic</span><span lang="zh-Hant">行為樹、逾時、重試、任務邏輯</span></td><td><span lang="en">camera glare, motion blur, sensor calibration drift</span><span lang="zh-Hant">相機反光、動態模糊、感測器校正偏移</span></td></tr>
+  <tr><td><span lang="en">planners, costmaps, rough controller tuning</span><span lang="zh-Hant">規劃器、costmap、控制器初步調參</span></td><td><span lang="en">real CPU load, USB / Wi-Fi latency, MCU wiring &amp; e-stop</span><span lang="zh-Hant">真實 CPU 負載、USB / Wi-Fi 延遲、MCU 接線與 e-stop</span></td></tr>
+</table>
+
+<p lang="en">For learned policies (course 06, Part 7), teams shrink the sim-to-real gap with <b>domain randomization</b>: instead of trying to measure the exact friction, mass and lighting of the real room, they randomize those numbers across a wide range during training. If a policy succeeds across every randomized simulator, the real robot looks like just one more sample inside that range.</p>
+<p lang="zh-Hant">對於學出來的策略（第 06 堂第 7 部分），團隊常用 <b>domain randomization（域隨機化）</b>來縮小 sim-to-real 落差：與其硬要把真實場地的摩擦係數、重量和光線量到分毫不差，不如在訓練時把這些參數在很大範圍內隨機變換。只要策略在各種隨機出來的模擬環境裡都成功，真實機器人看起來就只是這個範圍裡的其中一個樣本而已。</p>
+
+<h3><span lang="en">Data as the bottleneck</span><span lang="zh-Hant">資料才是瓶頸</span></h3>
+<p lang="en">Simulation covers logic and integration, and on the real robot a recorded bag (<code>ros2 bag</code>) lets you replay a bug on your laptop without resetting the field. Yet neither removes the central bottleneck of modern robotics: real-world data. Classical stacks need real runs to uncover edge cases the simulator never modeled; learned stacks (course 06) depend on real-world trajectories even to exist. You can rent faster GPUs and spin up thousands of simulated robots overnight, but <mark>collecting clean, diverse real-robot data is still the slowest, most expensive step</mark>. Parts 5 and 6 show how industry and research are built around that bottleneck.</p>
+<p lang="zh-Hant">模擬涵蓋了邏輯與整合，而在真機上，錄下來的 bag（<code>ros2 bag</code>）讓你在筆電上重播一次 bug，不必一直把場地復位。但這兩者都消不掉現代機器人最核心的瓶頸：真實世界的資料。傳統 stack 需要真機紀錄來抓出模擬漏掉的極端狀況；學習型 stack（第 06 堂）則是沒有真實軌跡根本訓練不出來。更快的 GPU 租得到，模擬器也能一個晚上開出幾千台虛擬機器人，但<mark>蒐集乾淨、多樣的真實機器人資料，至今仍是最慢、最貴的一步</mark>。第 5、6 部分會看到業界和研究界怎麼圍繞這個瓶頸來設計系統。</p>
+
+<div class="quiz">
+  <button><span lang="en"><b>Your behavior tree and Nav2 launch pass 20 runs in a row in Gazebo.</b> Is the robot ready for a match?</span><span lang="zh-Hant"><b>你的行為樹跟 Nav2 在 Gazebo 裡連續跑過 20 次都沒問題。</b>這台機器人可以上場比賽了嗎？</span><span class="ans"><span lang="en">No. Simulation verified your node wiring, TF tree and mission logic, not real wheel slip, lighting glare, CPU load, battery sag or loose cables. You still need real-floor runs and a live test of the watchdog and hardware e-stop.</span><span lang="zh-Hant">還沒。模擬驗證的是你的 node 接線、TF 樹跟任務邏輯，不是真實的打滑、反光、CPU 負載、電池掉壓或鬆掉的線。還是得在真場跑過，並實測 watchdog 與硬體 e-stop。</span></span></button>
+  <button><span lang="en"><b>A learned controller hits 99% success in simulation, then fails on the real floor as soon as the battery drops halfway.</b> What is this, and how do teams reduce it?</span><span lang="zh-Hant"><b>一個學出來的控制器在模擬裡成功率 99%，上了真場電池掉到一半就失敗。</b>這是什麼現象？團隊怎麼縮小它？</span><span class="ans"><span lang="en">The sim-to-real gap: the simulator assumed constant motor strength, while a real battery sags under load. Teams reduce it with domain randomization (randomizing motor strength, mass and friction during training) and real-world testing.</span><span lang="zh-Hant">這就是 sim-to-real gap：模擬器假設馬達力道固定，但真實電池負載時會掉壓。團隊會用 domain randomization（訓練時隨機改變馬達力道、重量和摩擦力）搭配真機測試來縮小落差。</span></span></button>
+  <button><span lang="en"><b>If GPU simulators can generate millions of frames a day, why do robotics companies still pay people to collect real-world data?</b></span><span lang="zh-Hant"><b>既然 GPU 模擬器一天就能生出幾百萬張畫面，為什麼機器人公司還要花錢請人蒐集真機資料？</b></span><span class="ans"><span lang="en">Because complex contact physics (cloth, cables, flexible grasps) and real lighting still differ from simulation. Real trajectories anchor learned models to the physical world and expose failure modes the simulator never included.</span><span lang="zh-Hant">因為複雜的接觸物理（布料、線材、夾取形變）和真實光影還是跟模擬有差距。真實軌跡能把模型拉回真實世界，並揭露模擬器根本沒建進去的失敗情境。</span></span></button>
+</div>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: hardware-in-the-loop and automated simulation tests</span><span lang="zh-Hant">延伸：硬體在環測試與自動化模擬測試</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en"><b>Hardware-in-the-loop (HIL).</b> Between pure simulation and the full robot sits HIL: plug a real MCU or sensor into a computer running the simulator, so you test real firmware, real serial links and real watchdogs before the wheels ever touch the floor.</p>
+  <p lang="zh-Hant"><b>硬體在環（HIL）。</b>在純模擬和整台真機之間還有 HIL：把真的 MCU 或感測器接到跑模擬器的電腦上，在輪子落地前就能先測真正的韌體、實體序列連線和 watchdog。</p>
+  <p lang="en"><b>Software-in-the-loop (SIL) in CI.</b> Running the full ROS stack inside a headless simulator (with no GUI) on every pull request catches broken launch files, missing TF frames and regressed planners automatically before code ever reaches the robot.</p>
+  <p lang="zh-Hant"><b>放進 CI 的軟體在環（SIL）。</b>每次開 pull request 時，都在沒有介面的 headless 模擬器裡自動跑過整套 ROS stack，在程式碼上機器人之前就能抓出壞掉的 launch 檔、漏掉的 TF 和退步的規劃器。</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="industry"><small><span lang="en">Part 5</span><span lang="zh-Hant">第 5 部分</span></small><span lang="en">Industry now</span><span lang="zh-Hant">業界現況</span></h2>
+
+<p lang="en">So far we looked inside one robot. Now zoom out to the field. Every robot company builds on the same seven questions from the <a href="#map">Part 1 map</a>, yet their stacks look completely different because their environments and safety rules differ. Everything in this Part is a snapshot as of 2026: companies and architectures change fast, so check the sources in <a href="#credits">Credits</a> for updates.</p>
+<p lang="zh-Hant">前面都在看一台機器人的內部，現在把鏡頭拉遠到整個產業。每家機器人公司都在回答<a href="#map">第 1 部分地圖</a>那七個問題，但做出來的 stack 長得天差地遠，因為它們面對的環境跟安全要求不同。這部分的內容是 2026 年的現況快照：公司和架構變動很快，之後可以從<a href="#credits">致謝</a>裡的來源查最新進展。</p>
+
+<h3><span lang="en">Four robots on the same map</span><span lang="zh-Hant">四種機器人，畫在同一張地圖上</span></h3>
+<p lang="en">How much software each box needs depends on one thing: <b>how much of the world you control</b>. Put a robot inside a fenced factory cell and the environment does half the work for you. Put it on a city street or in a messy room and perception, estimation and planning take over the whole stack.</p>
+<p lang="zh-Hant">每個方塊需要多少軟體，取決於一件事：<b>你能控制多少環境</b>。把機器人放進圍起來的工廠工作站，環境就幫你做掉一半的工作；把它放到馬路上或雜亂的房間裡，感知、狀態估測跟規劃就會佔滿整座 stack。</p>
+
+<figure class="wide">
+<svg class="fig" viewBox="0 0 760 344" role="img" aria-label="Part 1's seven-box map filled in for two very different robots. Top row, a factory robot arm in a fixed workcell: Sensors uses joint encoders and torque; Perception and State estimation are thin or fixed because parts sit in known fixtures and the arm is bolted down; Decision is a PLC recipe; Planning, Control and Actuators are highlighted as the heaviest parts (collision-free joint trajectories, 1 kHz servo loops, precision servos in a cage). Bottom row, a self-driving car on public roads: Sensors, Perception, State estimation and Planning are highlighted as the heaviest parts (cameras, lidar, radar; 3D object detection and motion prediction; centimetre localization and maps; safe trajectory planning), feeding steering/throttle/brake Control and drive-by-wire Actuators.">
+  <!-- Column headers matching Part 1 -->
+  <g font-size="11.5" font-weight="700" fill="#5a6779" text-anchor="middle">
+    <g lang="en"><text x="62" y="22">Sensors</text><text x="168" y="22">Perception</text><text x="274" y="16">State</text><text x="274" y="29">estimation</text><text x="380" y="22">Decision</text><text x="486" y="22">Planning</text><text x="592" y="22">Control</text><text x="698" y="22">Actuators</text></g>
+    <g lang="zh-Hant"><text x="62" y="22">感測器</text><text x="168" y="22">感知</text><text x="274" y="22">狀態估測</text><text x="380" y="22">決策</text><text x="486" y="22">規劃</text><text x="592" y="22">控制</text><text x="698" y="22">致動器</text></g>
+  </g>
+
+  <!-- Band A: Factory robot arm -->
+  <text x="14" y="54" font-size="11.5" font-weight="700" fill="#0d1b2a" lang="en">A. Factory robot arm (fixed workcell)</text>
+  <text x="14" y="54" font-size="11.5" font-weight="700" fill="#0d1b2a" lang="zh-Hant">A. 工廠機械手臂（固定工作站）</text>
+
+  <rect x="14" y="64" width="96" height="84" rx="7" fill="#f6edd0" stroke="#8a6500" stroke-width="1.4"/>
+  <rect x="120" y="64" width="96" height="84" rx="7" fill="#f8f9fb" stroke="#9aa5b3" stroke-dasharray="4 3" stroke-width="1.3"/>
+  <rect x="226" y="64" width="96" height="84" rx="7" fill="#f8f9fb" stroke="#9aa5b3" stroke-dasharray="4 3" stroke-width="1.3"/>
+  <rect x="332" y="64" width="96" height="84" rx="7" fill="#fff" stroke="#3d4a5c" stroke-width="1.3"/>
+  <rect x="438" y="64" width="96" height="84" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="544" y="64" width="96" height="84" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="650" y="64" width="96" height="84" rx="7" fill="#f6edd0" stroke="#8a6500" stroke-width="2"/>
+
+  <g font-size="11.5" text-anchor="middle">
+    <g lang="en">
+      <text x="62" y="90" fill="#0d1b2a" font-weight="600">joint</text><text x="62" y="106" fill="#0d1b2a">encoders,</text><text x="62" y="122" fill="#5a6779">torque</text>
+      <text x="168" y="94" fill="#5a6779">minimal</text><text x="168" y="110" fill="#5a6779">(or fixed</text><text x="168" y="126" fill="#5a6779">camera)</text>
+      <text x="274" y="94" fill="#5a6779">fixed base</text><text x="274" y="110" fill="#5a6779">known</text><text x="274" y="126" fill="#5a6779">fixtures</text>
+      <text x="380" y="98" fill="#0d1b2a">PLC</text><text x="380" y="114" fill="#5a6779">workcell</text><text x="380" y="130" fill="#5a6779">recipe</text>
+      <text x="486" y="92" fill="#5b21b6" font-weight="700">joint path</text><text x="486" y="108" fill="#5b21b6">&amp; inverse</text><text x="486" y="124" fill="#5b21b6">kinematics</text>
+      <text x="592" y="92" fill="#5b21b6" font-weight="700">1 kHz+</text><text x="592" y="108" fill="#5b21b6">servo</text><text x="592" y="124" fill="#5b21b6">tracking</text>
+      <text x="698" y="92" fill="#8a6500" font-weight="700">precision</text><text x="698" y="108" fill="#8a6500">servos,</text><text x="698" y="124" fill="#8a6500">safety cage</text>
+    </g>
+    <g lang="zh-Hant">
+      <text x="62" y="92" fill="#0d1b2a" font-weight="600">關節編碼器</text><text x="62" y="110" fill="#5a6779">扭力感測</text>
+      <text x="168" y="94" fill="#5a6779">幾乎沒有</text><text x="168" y="112" fill="#5a6779">（或固定</text><text x="168" y="128" fill="#5a6779">相機）</text>
+      <text x="274" y="94" fill="#5a6779">底座固定</text><text x="274" y="112" fill="#5a6779">治具位置</text><text x="274" y="128" fill="#5a6779">已知</text>
+      <text x="380" y="100" fill="#0d1b2a">PLC 流程</text><text x="380" y="118" fill="#5a6779">固定工序</text>
+      <text x="486" y="94" fill="#5b21b6" font-weight="700">關節軌跡</text><text x="486" y="112" fill="#5b21b6">逆運動學</text><text x="486" y="128" fill="#5b21b6">避碰</text>
+      <text x="592" y="94" fill="#5b21b6" font-weight="700">1 kHz+</text><text x="592" y="112" fill="#5b21b6">高速伺服</text><text x="592" y="128" fill="#5b21b6">追蹤</text>
+      <text x="698" y="94" fill="#8a6500" font-weight="700">精密伺服</text><text x="698" y="112" fill="#8a6500">安全圍籬</text><text x="698" y="128" fill="#8a6500">或力限</text>
+    </g>
+  </g>
+  <g stroke="#3d4a5c" stroke-width="1.5"><path d="M110 106 H118"/><path d="M216 106 H224"/><path d="M322 106 H330"/><path d="M428 106 H436"/><path d="M534 106 H542"/><path d="M640 106 H648"/></g>
+
+  <!-- Divider -->
+  <line x1="14" y1="168" x2="746" y2="168" stroke="#dddae8" stroke-dasharray="5 4" stroke-width="1.3"/>
+
+  <!-- Band B: Self-driving car -->
+  <text x="14" y="192" font-size="11.5" font-weight="700" fill="#0d1b2a" lang="en">B. Self-driving car (open public roads)</text>
+  <text x="14" y="192" font-size="11.5" font-weight="700" fill="#0d1b2a" lang="zh-Hant">B. 自駕車（開放的公共道路）</text>
+
+  <rect x="14" y="202" width="96" height="94" rx="7" fill="#f6edd0" stroke="#8a6500" stroke-width="2"/>
+  <rect x="120" y="202" width="96" height="94" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="226" y="202" width="96" height="94" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="332" y="202" width="96" height="94" rx="7" fill="#fff" stroke="#3d4a5c" stroke-width="1.4"/>
+  <rect x="438" y="202" width="96" height="94" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="544" y="202" width="96" height="94" rx="7" fill="#fff" stroke="#3d4a5c" stroke-width="1.4"/>
+  <rect x="650" y="202" width="96" height="94" rx="7" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+
+  <g font-size="11.5" text-anchor="middle">
+    <g lang="en">
+      <text x="62" y="228" fill="#8a6500" font-weight="700">cameras,</text><text x="62" y="244" fill="#8a6500">lidar, radar,</text><text x="62" y="260" fill="#8a6500">GNSS, IMU</text>
+      <text x="168" y="226" fill="#5b21b6" font-weight="700">3D objects,</text><text x="168" y="242" fill="#5b21b6">lanes, lights,</text><text x="168" y="258" fill="#5b21b6">predict</text><text x="168" y="274" fill="#5b21b6">others</text>
+      <text x="274" y="230" fill="#5b21b6" font-weight="700">cm pose</text><text x="274" y="246" fill="#5b21b6">on HD or</text><text x="274" y="262" fill="#5b21b6">online map</text>
+      <text x="380" y="232" fill="#0d1b2a" font-weight="600">route &amp;</text><text x="380" y="248" fill="#5a6779">maneuver</text><text x="380" y="264" fill="#5a6779">choice</text>
+      <text x="486" y="228" fill="#5b21b6" font-weight="700">safe, smooth</text><text x="486" y="244" fill="#5b21b6">trajectory</text><text x="486" y="260" fill="#5b21b6">in traffic</text>
+      <text x="592" y="232" fill="#0d1b2a" font-weight="600">steer,</text><text x="592" y="248" fill="#5a6779">throttle,</text><text x="592" y="264" fill="#5a6779">brake</text>
+      <text x="698" y="232" fill="#8a6500" font-weight="600">drive-by-</text><text x="698" y="248" fill="#8a6500">wire ECUs</text><text x="698" y="264" fill="#5a6779">(CAN bus)</text>
+    </g>
+    <g lang="zh-Hant">
+      <text x="62" y="228" fill="#8a6500" font-weight="700">多鏡頭相機</text><text x="62" y="246" fill="#8a6500">光達、雷達</text><text x="62" y="264" fill="#8a6500">GNSS、IMU</text>
+      <text x="168" y="226" fill="#5b21b6" font-weight="700">3D 物體</text><text x="168" y="244" fill="#5b21b6">車道、號誌</text><text x="168" y="262" fill="#5b21b6">預測他車</text><text x="168" y="280" fill="#5b21b6">與行人動向</text>
+      <text x="274" y="230" fill="#5b21b6" font-weight="700">公分級定位</text><text x="274" y="248" fill="#5b21b6">高精地圖</text><text x="274" y="266" fill="#5b21b6">或即時建圖</text>
+      <text x="380" y="234" fill="#0d1b2a" font-weight="600">路線與</text><text x="380" y="252" fill="#5a6779">變換車道</text><text x="380" y="270" fill="#5a6779">決策</text>
+      <text x="486" y="230" fill="#5b21b6" font-weight="700">車流中的</text><text x="486" y="248" fill="#5b21b6">安全平滑</text><text x="486" y="266" fill="#5b21b6">軌跡規劃</text>
+      <text x="592" y="234" fill="#0d1b2a" font-weight="600">方向盤</text><text x="592" y="252" fill="#5a6779">油門、煞車</text><text x="592" y="270" fill="#5a6779">追蹤控制</text>
+      <text x="698" y="234" fill="#8a6500" font-weight="600">線傳控制</text><text x="698" y="252" fill="#8a6500">車用 ECU</text><text x="698" y="270" fill="#5a6779">（CAN）</text>
+    </g>
+  </g>
+  <g stroke="#3d4a5c" stroke-width="1.5"><path d="M110 249 H118"/><path d="M216 249 H224"/><path d="M322 249 H330"/><path d="M428 249 H436"/><path d="M534 249 H542"/><path d="M640 249 H648"/></g>
+
+  <!-- Legend -->
+  <rect x="14" y="314" width="14" height="14" rx="3" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <text x="35" y="326" font-size="11.5" fill="#5a6779" lang="en">heaviest software effort</text>
+  <text x="35" y="326" font-size="11.5" fill="#5a6779" lang="zh-Hant">軟體重心所在</text>
+  <rect x="230" y="314" width="14" height="14" rx="3" fill="#f8f9fb" stroke="#9aa5b3" stroke-dasharray="3 2" stroke-width="1.3"/>
+  <text x="251" y="326" font-size="11.5" fill="#5a6779" lang="en">thin or fixed by the environment</text>
+  <text x="251" y="326" font-size="11.5" fill="#5a6779" lang="zh-Hant">極薄，或由固定環境取代</text>
+</svg>
+<figcaption><span lang="en">The same seven boxes from Part 1, filled in for a factory arm and a self-driving car. Controlling the environment shrinks Perception and State estimation; opening it up makes them dominate.</span><span lang="zh-Hant">第 1 部分的同七個方塊，分別填入工廠手臂跟自駕車。控制住環境就能把感知和狀態估測縮到很小；放進開放世界，這兩塊就佔滿整座系統。</span></figcaption>
+</figure>
+
+<p lang="en">Across industry as of 2026, four families of robots show the full spread of that trade-off:</p>
+<p lang="zh-Hant">放眼 2026 年的業界，四類常見的機器人剛好展現出這個取捨的完整光譜：</p>
+
+<ul>
+  <li lang="en"><b>Robot arms in factories.</b> The largest deployed base by far: according to the International Federation of Robotics (IFR, 2026), over 5 million industrial robots operate in factories worldwide (from makers such as FANUC, ABB, KUKA, and collaborative-arm maker Universal Robots). Because fixtures hold parts in known poses and the arm is bolted to the floor, Perception and State estimation are minimal. The hard problems are fast, collision-free joint planning, sub-millimetre repeatability, and certified safety (fenced cells or force-limited cobots).</li>
+  <li lang="zh-Hant"><b>工廠裡的機械手臂。</b>目前部署量最大的領域：根據國際機器人聯盟（IFR，2026）統計，全球工廠裡有超過 500 萬台工業機器人在運作（代表廠商如 FANUC、ABB、KUKA，以及協作手臂廠 Universal Robots）。因為治具把零件固定在已知位置、手臂底座又鎖在地上，感知和狀態估測幾乎用不到。真正的難題是高速避碰的關節規劃、次毫米級重複精度，以及通過認證的安全機制（圍籬或力道限制協作手臂）。</li>
+  <li lang="en"><b>Warehouse AMRs (autonomous mobile robots).</b> Semi-structured indoor floors shared with shelves and workers. Amazon Robotics passed one million deployed warehouse robots in 2025: older drive units follow floor markers inside caged zones, while newer AMRs such as <b>Proteus</b> navigate open floors alongside people (with a next-generation version announced in 2026). Industrial AMR makers such as MiR and Zebra/Fetch use similar stacks: 2D or 3D lidar plus wheel odometry for State estimation, safety-rated lidars for obstacle stopping, classic path planning and tracking on each robot, and a central <b>fleet manager</b> above the robots handling Decision (assigning jobs and avoiding aisle deadlocks).</li>
+  <li lang="zh-Hant"><b>倉儲 AMR（自主移動機器人）。</b>半結構化的室內場地，空間要跟貨架與工作人員共用。Amazon Robotics 在 2025 年累計部署超過一百萬台倉儲機器人：早期的搬運車在圍起來的區域裡沿地板標記移動，較新的 AMR（例如 <b>Proteus</b>）則能在開放場地跟人並肩工作（2026 年也發表了下一代版本）。像 MiR、Zebra/Fetch 等工業 AMR 廠商用的是類似架構：2D/3D 光達配輪子 odometry 做狀態估測、安全等級光達負責遇人停車、每台車跑傳統路徑規劃與追蹤，而機器人上方由中央<b>車隊管理系統（fleet manager）</b>負責決策（派工與避免走道塞車死結）。</li>
+  <li lang="en"><b>Self-driving cars.</b> Unstructured public roads where weather, construction and human drivers never repeat. Perception, prediction and State estimation dominate. As of 2026, <b>Waymo</b> operates paid driverless robotaxi rides across multiple U.S. cities using cameras, lidar, radar and detailed maps, backed by large-scale simulation and remote human assistance for unusual roadblocks. <b>Tesla</b> takes a different route with Full Self-Driving (FSD v12 and later): cameras only, replacing hand-coded planning rules with end-to-end neural networks trained on fleet video, deployed as supervised driver assistance. Companies such as <b>Wayve</b> also build mapless end-to-end driving models for automakers.</li>
+  <li lang="zh-Hant"><b>自駕車。</b>完全開放的公共道路，天氣、施工和人類駕駛從不重複。感知、預測與狀態估測佔了最大比重。截至 2026 年，<b>Waymo</b> 已在美國多個城市提供收費的無人計程車服務，結合相機、光達、雷達與高精度地圖，背後靠大規模模擬，並在遇到罕見路障時由遠端人員給予高層協助。<b>Tesla</b> 的 Full Self-Driving（FSD v12 以降）走另一條路：純相機，用車隊影片訓練出來的端到端神經網路取代手寫規劃規則，以需要駕駛監督的輔助模式運作。像 <b>Wayve</b> 這類公司也替車廠打造不依賴高精地圖的端到端駕駛模型。</li>
+  <li lang="en"><b>Humanoids.</b> Still early in real commercial deployment as of 2026, mostly in factory and warehouse pilots: <b>Agility Robotics' Digit</b> moving totes in logistics facilities, <b>Boston Dynamics' electric Atlas</b> (unveiled in production form in 2026 for Hyundai plants), and <b>Figure</b> testing factory manipulation with its <b>Helix</b> model. Humanoids split sharply across the map: whole-body walking and balance (Control and Actuators) are usually trained with reinforcement learning in parallel GPU simulators (sim-to-real, Part 4), while dexterous hand manipulation is moving toward learned policies trained on human demonstrations.</li>
+  <li lang="zh-Hant"><b>人形機器人。</b>截至 2026 年仍處於商用早期，大多在工廠與倉庫做試點導入：例如 <b>Agility Robotics 的 Digit</b> 在物流中心搬運料箱、<b>Boston Dynamics 的全電版 Atlas</b>（2026 年公開量產版並導入現代汽車工廠），以及 <b>Figure</b> 以其 <b>Helix</b> 模型在產線測試操作任務。人形機器人在地圖上呈現明顯分工：全身行走與平衡（控制與致動器）多半在平行 GPU 模擬器裡用強化學習訓練（sim-to-real，第 4 部分），上半身的靈巧操作則逐步轉向用人類示範資料訓練出的學習型策略。</li>
+</ul>
+
+<table class="t">
+  <tr><th><span lang="en">Domain</span><span lang="zh-Hant">領域</span></th><th><span lang="en">Environment</span><span lang="zh-Hant">環境</span></th><th><span lang="en">Heaviest boxes</span><span lang="zh-Hant">最重的方塊</span></th><th><span lang="en">Examples (as of 2026)</span><span lang="zh-Hant">代表案例（截至 2026）</span></th></tr>
+  <tr><td><span lang="en">Factory arms</span><span lang="zh-Hant">工廠手臂</span></td><td><span lang="en">structured, fenced</span><span lang="zh-Hant">結構化、圍籬內</span></td><td><span lang="en">Planning, Control, Actuators</span><span lang="zh-Hant">規劃、控制、致動器</span></td><td>FANUC, ABB, KUKA, Universal Robots</td></tr>
+  <tr><td><span lang="en">Warehouse AMRs</span><span lang="zh-Hant">倉儲 AMR</span></td><td><span lang="en">semi-structured, indoor</span><span lang="zh-Hant">半結構化、室內</span></td><td><span lang="en">State estimation, Planning, Fleet Decision</span><span lang="zh-Hant">狀態估測、規劃、車隊決策</span></td><td>Amazon Proteus, MiR, Zebra / Fetch</td></tr>
+  <tr><td><span lang="en">Self-driving cars</span><span lang="zh-Hant">自駕車</span></td><td><span lang="en">open public roads</span><span lang="zh-Hant">開放公共道路</span></td><td><span lang="en">Perception, State estimation, Planning</span><span lang="zh-Hant">感知、狀態估測、規劃</span></td><td>Waymo, Tesla FSD, Wayve</td></tr>
+  <tr><td><span lang="en">Humanoids</span><span lang="zh-Hant">人形機器人</span></td><td><span lang="en">human spaces, varied tasks</span><span lang="zh-Hant">人類空間、多樣任務</span></td><td><span lang="en">Perception + Planning (learned), Control</span><span lang="zh-Hant">感知＋規劃（學習）、控制</span></td><td>Boston Dynamics Atlas, Agility Digit, Figure</td></tr>
+</table>
+
+<div class="case">
+  <div class="case-h"><span lang="en">Real world</span><span lang="zh-Hant">真實案例</span></div>
+  <div class="case-t"><span lang="en">Two bets on the same road: Waymo and Tesla</span><span lang="zh-Hant">同一條馬路上的兩種押注：Waymo 與 Tesla</span></div>
+  <p lang="en">As of 2026, both companies drive millions of miles on public roads, yet they fill the Part 1 map differently. Waymo bets on sensor redundancy (cameras, lidar, radar) and structured interfaces: when something goes wrong, engineers can isolate whether Perception missed an object or Planning chose a bad path, and build a safety case module by module. Tesla bets on cameras only and end-to-end neural networks trained on massive consumer-fleet video: cheaper hardware and no hand-maintained road rules, at the cost of harder verification and requiring a human supervisor in the driver's seat. Even Waymo now researches end-to-end multimodal models (such as EMMA) alongside its safety-checked stack: the two sides are testing how far learning can replace hand-built boxes without losing safety guarantees.</p>
+  <p lang="zh-Hant">截至 2026 年，兩家公司都在公共道路上跑了數百萬英里，但填寫第 1 部分地圖的方式截然不同。Waymo 押注多重感測器冗餘（相機、光達、雷達）與清楚的模組介面：出狀況時，工程師能釐清是感知漏看物體還是規劃選錯路徑，並逐層建立安全論證。Tesla 押注純相機加上用龐大消費車隊影片訓練的端到端神經網路：硬體成本低、不用維護大量手寫規則，但代價是更難驗證極端狀況，且仍需駕駛座上有人監督。就連 Waymo 自己也在安全驗證 stack 之外研究端到端多模態模型（如 EMMA）：兩邊都在測試學習模型能取代多少手寫方塊，同時又不丟掉安全保證。</p>
+  <p class="src" lang="en">Sources: Waymo Safety Impact &amp; EMMA research (waymo.com, 2024–2026); Tesla FSD v12–v14 architecture overview (as of 2026).</p>
+  <p class="src" lang="zh-Hant">來源：Waymo 安全報告與 EMMA 研究（waymo.com，2024–2026）；Tesla FSD v12–v14 架構公開資料（截至 2026）。</p>
+</div>
+
+<h3><span lang="en">From modular stacks to learned end-to-end parts</span><span lang="zh-Hant">從模組化 stack 走向學習型的端到端</span></h3>
+<p lang="en">The biggest architectural shift in robotics over the last few years is inside the middle of the Part 1 map. In a classic <b>modular stack</b>, humans design every interface between boxes: Perception outputs bounding boxes, State estimation outputs a pose, Planning outputs a path. That makes each box easy to test, swap and debug, which is why most industrial robots still work this way. The weakness is that hand-designed interfaces throw information away: a bounding box drops subtle cues (a pedestrian glancing at the curb, a cable snagging on a bin), and hand-coded rules break down on messy, contact-rich manipulation.</p>
+<p lang="zh-Hant">過去幾年機器人軟體最大的架構轉變，發生在第 1 部分地圖的中間幾塊。在傳統的<b>模組化 stack</b> 裡，每兩個方塊之間的介面都是人設計的：感知輸出 bounding box、狀態估測輸出 pose、規劃輸出路徑。這樣每一塊都很容易測試、替換跟除錯，也是多數工業機器人至今仍這樣做的原因。但缺點是手寫介面會把細節丟掉：一個 bounding box 藏掉了微妙線索（行人剛轉頭看馬路、電線卡到箱子邊緣），遇到雜亂、大量接觸的操作任務時，手寫規則就會撐不住。</p>
+
+<p lang="en">An <b>end-to-end</b> learned policy feeds raw observations (camera frames, joint angles, sometimes a text instruction) straight into one neural network that outputs a trajectory or motor targets. In shipping hardware as of 2026, though, pure pixels-to-torque is still rare. Most real deployments are <b>hybrid</b>: <mark>learned models increasingly absorb Perception, Decision and Planning, while classical low-level Control, joint limits, watchdogs and hardware e-stops stay underneath to guarantee safety.</mark></p>
+<p lang="zh-Hant"><b>端到端（end-to-end）</b>的學習策略，是把原始觀測（相機畫面、關節角度，有時加上文字指令）直接送進同一個神經網路，直接輸出軌跡或馬達目標。不過截至 2026 年，真正出貨的硬體裡，純粹從像素直接輸出馬達扭力的還是很少。大多數實際部署走的是<b>混合架構（hybrid）</b>：<mark>學習模型越來越常接手感知、決策與規劃，但底下的傳統低階控制、關節限制、watchdog 與硬體 e-stop 依然留著，用來守住安全底線。</mark></p>
+
+<figure class="wide">
+<svg class="fig" viewBox="0 0 760 282" role="img" aria-label="Comparison between a classic modular stack on top and a hybrid learned stack below. Top: seven separate boxes from Sensors to Actuators connected by hand-designed interfaces (boxes, pose, goal, path, cmd_vel). Bottom: Sensors feeds a single large learned policy or foundation model spanning Perception, Decision and Planning, which outputs trajectories or action chunks into a classical safety and low-level Control block, then into Actuators (MCU, motors, hardware e-stop). A footer notes that ROS 2 communication, Operating system, Computer hardware, timing budgets, watchdogs and simulation are still required underneath.">
+  <!-- Top: Modular stack -->
+  <text x="14" y="24" font-size="11.5" font-weight="700" fill="#5a6779" class="mono" lang="en">CLASSIC MODULAR STACK (HAND-DESIGNED INTERFACES)</text>
+  <text x="14" y="24" font-size="11.5" font-weight="700" fill="#5a6779" lang="zh-Hant">傳統模組化 STACK（人為設計每一層介面）</text>
+
+  <g stroke-width="1.4">
+    <rect x="14" y="36" width="90" height="52" rx="6" fill="#f6edd0" stroke="#8a6500"/>
+    <rect x="122" y="36" width="90" height="52" rx="6" fill="#fff" stroke="#3d4a5c"/>
+    <rect x="230" y="36" width="90" height="52" rx="6" fill="#fff" stroke="#3d4a5c"/>
+    <rect x="338" y="36" width="90" height="52" rx="6" fill="#fff" stroke="#3d4a5c"/>
+    <rect x="446" y="36" width="90" height="52" rx="6" fill="#fff" stroke="#3d4a5c"/>
+    <rect x="554" y="36" width="90" height="52" rx="6" fill="#e3edfb" stroke="#2266d3"/>
+    <rect x="662" y="36" width="84" height="52" rx="6" fill="#f6edd0" stroke="#8a6500"/>
+  </g>
+  <g font-size="12" font-weight="700" fill="#0d1b2a" text-anchor="middle">
+    <g lang="en"><text x="59" y="66">Sensors</text><text x="167" y="66">Perception</text><text x="275" y="59">State</text><text x="275" y="74">estimation</text><text x="383" y="66">Decision</text><text x="491" y="66">Planning</text><text x="599" y="66">Control</text><text x="704" y="66">Actuators</text></g>
+    <g lang="zh-Hant"><text x="59" y="67">感測器</text><text x="167" y="67">感知</text><text x="275" y="67">狀態估測</text><text x="383" y="67">決策</text><text x="491" y="67">規劃</text><text x="599" y="67">控制</text><text x="704" y="67">致動器</text></g>
+  </g>
+  <g stroke="#3d4a5c" stroke-width="1.6"><path d="M104 62 H116"/><path d="M212 62 H224"/><path d="M320 62 H332"/><path d="M428 62 H440"/><path d="M536 62 H548"/><path d="M644 62 H656"/></g>
+  <g fill="#3d4a5c"><polygon points="122,62 115,58 115,66"/><polygon points="230,62 223,58 223,66"/><polygon points="338,62 331,58 331,66"/><polygon points="446,62 439,58 439,66"/><polygon points="554,62 547,58 547,66"/><polygon points="662,62 655,58 655,66"/></g>
+  <g font-size="10.5" fill="#5a6779" text-anchor="middle" class="mono">
+    <text x="113" y="106">img</text><text x="221" y="106">boxes</text><text x="329" y="106">pose</text><text x="437" y="106">goal</text><text x="545" y="106">path</text><text x="653" y="106">cmd</text>
+  </g>
+
+  <!-- Divider -->
+  <line x1="14" y1="124" x2="746" y2="124" stroke="#dddae8" stroke-dasharray="5 4" stroke-width="1.3"/>
+
+  <!-- Bottom: Hybrid learned stack -->
+  <text x="14" y="148" font-size="11.5" font-weight="700" fill="#5b21b6" class="mono" lang="en">HYBRID LEARNED STACK (AS OF 2026)</text>
+  <text x="14" y="148" font-size="11.5" font-weight="700" fill="#5b21b6" lang="zh-Hant">混合學習型 STACK（2026 現況）</text>
+
+  <rect x="14" y="160" width="96" height="72" rx="6" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="62" y="186" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Sensors</text>
+  <text x="62" y="186" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">感測器</text>
+  <text x="62" y="204" font-size="10.5" text-anchor="middle" fill="#5a6779" lang="en">cameras,</text>
+  <text x="62" y="218" font-size="10.5" text-anchor="middle" fill="#5a6779" lang="en">joints, prompt</text>
+  <text x="62" y="205" font-size="10.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">相機、關節</text>
+  <text x="62" y="220" font-size="10.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">任務指令</text>
+
+  <path d="M110 196 H128" stroke="#3d4a5c" stroke-width="2"/><polygon points="136,196 127,191 127,201" fill="#3d4a5c"/>
+
+  <rect x="136" y="160" width="352" height="72" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <text x="312" y="186" font-size="13.5" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="en">Learned policy / foundation model</text>
+  <text x="312" y="186" font-size="13.5" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="zh-Hant">學習型策略 / 基礎模型</text>
+  <text x="312" y="206" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="en">merges Perception + Decision + Planning in one network</text>
+  <text x="312" y="206" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">一個網路吃下感知 ＋ 決策 ＋ 規劃</text>
+  <text x="312" y="222" font-size="11" text-anchor="middle" fill="#5a6779" lang="en">outputs trajectory or short action chunk (Part 6)</text>
+  <text x="312" y="222" font-size="11" text-anchor="middle" fill="#5a6779" lang="zh-Hant">輸出軌跡或一小段動作（第 6 部分）</text>
+
+  <path d="M488 196 H506" stroke="#2266d3" stroke-width="2"/><polygon points="514,196 505,191 505,201" fill="#2266d3"/>
+
+  <rect x="514" y="160" width="122" height="72" rx="6" fill="#e3edfb" stroke="#2266d3" stroke-width="1.5"/>
+  <text x="575" y="184" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Safety &amp; Control</text>
+  <text x="575" y="184" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">安全與低階控制</text>
+  <text x="575" y="203" font-size="10.5" text-anchor="middle" fill="#2266d3" lang="en">speed &amp; torque</text>
+  <text x="575" y="218" font-size="10.5" text-anchor="middle" fill="#2266d3" lang="en">limits, PI / MPC</text>
+  <text x="575" y="204" font-size="10.5" text-anchor="middle" fill="#2266d3" lang="zh-Hant">速度與扭力上限</text>
+  <text x="575" y="220" font-size="10.5" text-anchor="middle" fill="#2266d3" lang="zh-Hant">PI / MPC 追蹤</text>
+
+  <path d="M636 196 H654" stroke="#8a6500" stroke-width="2"/><polygon points="662,196 653,191 653,201" fill="#8a6500"/>
+
+  <rect x="662" y="160" width="84" height="72" rx="6" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="704" y="186" font-size="12" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Actuators</text>
+  <text x="704" y="186" font-size="12.5" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">致動器</text>
+  <text x="704" y="204" font-size="10.5" text-anchor="middle" fill="#8a6500" lang="en">MCU, motors,</text>
+  <text x="704" y="218" font-size="10.5" text-anchor="middle" fill="#c2352b" font-weight="700" lang="en">e-stop</text>
+  <text x="704" y="205" font-size="10.5" text-anchor="middle" fill="#8a6500" lang="zh-Hant">MCU、馬達</text>
+  <text x="704" y="220" font-size="10.5" text-anchor="middle" fill="#c2352b" font-weight="700" lang="zh-Hant">硬體 e-stop</text>
+
+  <!-- Still needed underneath -->
+  <rect x="14" y="246" width="732" height="26" rx="5" fill="#ecedef" stroke="#6b6f76" stroke-width="1.2"/>
+  <text x="380" y="263" font-size="11" text-anchor="middle" fill="#3d4a5c" lang="en">still underneath: ROS 2 communication, Operating system, Computer hardware, timing budgets, watchdogs &amp; simulation</text>
+  <text x="380" y="263" font-size="11.5" text-anchor="middle" fill="#3d4a5c" lang="zh-Hant">底下依然少不了：ROS 2 通訊、作業系統、電腦硬體、延遲預算、watchdog 與模擬</text>
+</svg>
+<figcaption><span lang="en">Learned models merge boxes in the middle of the map, but the edges (Sensors, low-level Control, Actuators, hardware safety) and the foundation layers underneath remain.</span><span lang="zh-Hant">學習模型會合併地圖中間的方塊，但兩端（感測器、低階控制、致動器、硬體安全）以及底下的基礎層都不會消失。</span></figcaption>
+</figure>
+
+<p lang="en">That shift runs straight into Part 4's data bottleneck. As of 2026, two industrial pipelines supply the data that trains learned robots:</p>
+<p lang="zh-Hant">這個轉向正好撞上第 4 部分講的資料瓶頸。截至 2026 年，業界主要靠兩條管線餵資料給學習型機器人：</p>
+<ul>
+  <li lang="en"><b>Teleoperation data collection.</b> Human operators wear VR headsets or steer leader arms to demonstrate picking, folding and assembly hour after hour. The recorded camera streams and joint trajectories train imitation-learning policies and vision-language-action models (Part 6).</li>
+  <li lang="zh-Hant"><b>遙控示範資料蒐集（teleoperation）。</b>操作員戴著 VR 頭盔或操縱主端手臂，花好幾小時示範抓取、摺疊與組裝。錄下來的相機影像與關節軌跡，拿去訓練模仿學習策略和 vision-language-action 模型（第 6 部分）。</li>
+  <li lang="en"><b>Massively parallel sim-to-real RL.</b> Thousands of simulated robots train together on GPUs with domain randomization (Part 4). This works remarkably well for rigid-body locomotion (walking, running, recovering from pushes on quadrupeds and humanoids), where physics engines are already fast and close enough.</li>
+  <li lang="zh-Hant"><b>大規模平行模擬的 sim-to-real RL。</b>幾千台虛擬機器人在 GPU 上搭配 domain randomization 一起訓練（第 4 部分）。這在剛體移動上效果非常好（四足和人形機器人的走路、奔跑、被推後的平衡恢復），因為物理引擎在這類問題上夠快也夠準。</li>
+</ul>
+
+<h3><span lang="en">What this means for your skills</span><span lang="zh-Hant">這對你的能力代表什麼</span></h3>
+<p lang="en">Job postings in robotics map straight onto the Part 1 diagram. Most engineers do not own all seven boxes; they own one or two deeply and understand the arrows on both sides:</p>
+<p lang="zh-Hant">機器人產業的職缺，幾乎可以直接對照第 1 部分那張圖。大多數工程師不會包辦七個方塊，而是把其中一兩個做深，同時看得懂兩側箭頭在傳什麼：</p>
+
+<table class="t">
+  <tr><th><span lang="en">Role</span><span lang="zh-Hant">職務</span></th><th><span lang="en">Where it sits on the map</span><span lang="zh-Hant">在地圖上的位置</span></th><th><span lang="en">Courses that feed into it</span><span lang="zh-Hant">對應的課程</span></th></tr>
+  <tr><td><span lang="en">Perception / CV / Robot Learning engineer</span><span lang="zh-Hant">感知 / 電腦視覺 / 機器人學習工程師</span></td><td><span lang="en">Perception, plus learned policies in Decision / Planning</span><span lang="zh-Hant">感知，以及決策 / 規劃的學習策略</span></td><td>06, X1, X3</td></tr>
+  <tr><td><span lang="en">Localization / SLAM engineer</span><span lang="zh-Hant">定位 / SLAM 工程師</span></td><td><span lang="en">State estimation, calibration, multi-sensor fusion</span><span lang="zh-Hant">狀態估測、校正、多感測器融合</span></td><td>04, X1, X2</td></tr>
+  <tr><td><span lang="en">Planning &amp; Controls (GNC) engineer</span><span lang="zh-Hant">規劃與控制（GNC）工程師</span></td><td><span lang="en">Decision, Planning, Control</span><span lang="zh-Hant">決策、規劃、控制</span></td><td>05</td></tr>
+  <tr><td><span lang="en">Embedded / Firmware engineer</span><span lang="zh-Hant">嵌入式 / 韌體工程師</span></td><td><span lang="en">Actuators, Computer hardware (MCU), CAN, safety</span><span lang="zh-Hant">致動器、電腦硬體（MCU）、CAN、安全</span></td><td>02, STM32</td></tr>
+  <tr><td><span lang="en">Robotics Systems / Simulation / Infra engineer</span><span lang="zh-Hant">機器人系統 / 模擬 / 基礎設施工程師</span></td><td><span lang="en">ROS 2 communication, Operating system, Computer hardware &amp; simulation / data</span><span lang="zh-Hant">ROS 2 通訊、作業系統、電腦硬體，以及模擬與資料</span></td><td>01, 02, 03, 07</td></tr>
+</table>
+
+<p lang="en">A common worry among students is that foundation models will replace classical robotics engineering. Look back at the second figure above: even when a neural network eats the middle boxes, <mark>the robot still runs on Linux, passes messages on tight latency budgets, talks to real actuators over real buses, fails in physical ways, and needs simulation and data pipelines to improve</mark>. The strongest robotics students in 2026 pair solid systems fundamentals (C++, Linux, concurrency, timing, hardware debugging) with enough ML literacy to train, evaluate and deploy models on real hardware.</p>
+<p lang="zh-Hant">學生常擔心基礎模型會把傳統機器人工程師全部取代。再看一次上面第二張圖：就算神經網路吃掉了中間幾個方塊，<mark>機器人還是跑在 Linux 上、還是在緊繃的延遲預算下傳 message、還是透過實體匯流排驅動真實馬達、還會在物理世界出錯，而且需要模擬與資料管線才能變好</mark>。2026 年最有競爭力的機器人學生，是把紮實的系統基本功（C++、Linux、並行處理、時間與延遲、硬體除錯）跟足夠的 ML 素養結合起來，能把模型真的訓練、評估並部署到實體機器人上。</p>
+
+<div class="case robot">
+  <div class="case-h"><span lang="en">Exercise</span><span lang="zh-Hant">課堂練習</span></div>
+  <div class="case-t"><span lang="en">Map a real robot, break it, and pick your layer</span><span lang="zh-Hant">把一台真實機器人畫上地圖、找出弱點，再選你的那一層</span></div>
+  <p lang="en">In pairs or small groups, pick one real robot not in the table above (for example: a campus delivery robot, a camera drone, a surgical arm, or a home robot vacuum) and answer three questions:</p>
+  <p lang="zh-Hant">兩人或小組合作，選一台不在上面表格裡的真實機器人（例如：校園送餐車、空拍機、手術機械手臂、掃地機器人），回答三個問題：</p>
+  <ol>
+    <li><span lang="en"><b>Fill the seven boxes.</b> Which boxes are huge, which are tiny, and does any part run off-board (a fleet server or a human operator)?</span><span lang="zh-Hant"><b>填入七個方塊。</b>哪幾塊很大、哪幾塊很小？有沒有哪一部分跑在機器人外面（車隊伺服器或遠端操作員）？</span></li>
+    <li><span lang="en"><b>Guess two failure modes.</b> Pick one between two layers (stale data, dropped link, bad calibration) and one from the real world (lighting, slip, an unexpected person). Which safety layer stops it?</span><span lang="zh-Hant"><b>猜兩種失敗方式。</b>選一個層與層之間的問題（過時資料、斷線、校正跑掉），再選一個真實世界的問題（光線、打滑、突然衝出來的人）。哪一層安全機制攔得住？</span></li>
+    <li><span lang="en"><b>Pick your seat.</b> Which one or two boxes would you most want to work on, which job title matches them, and which earlier courses in this series matter most there?</span><span lang="zh-Hant"><b>選你的位置。</b>你最想做哪一兩個方塊？對應哪個職位？這個系列前面哪幾堂課對那裡最關鍵？</span></li>
+  </ol>
+</div>
+
+<div class="quiz">
+  <button><span lang="en"><b>A factory welding arm and a self-driving car both fit Part 1's map.</b> Why does the welding arm need almost no Perception or State estimation?</span><span lang="zh-Hant"><b>工廠焊接手臂跟自駕車都能放進第 1 部分地圖。</b>為什麼焊接手臂幾乎不需要感知和狀態估測？</span><span class="ans"><span lang="en">Because the factory controls the environment: fixtures hold the workpiece in a known pose and the arm's base is bolted to the floor, so joint encoders already tell it where the tool is.</span><span lang="zh-Hant">因為工廠控制住了環境：治具把工件固定在已知位置，手臂底座又鎖在地上，關節編碼器本身就已經知道工具頭在哪。</span></span></button>
+  <button><span lang="en"><b>If a company replaces Perception, Decision and Planning with one end-to-end neural network, can it remove the MCU watchdog and hardware e-stop?</b></span><span lang="zh-Hant"><b>如果一家公司用一個端到端神經網路取代感知、決策與規劃，它可以拿掉 MCU watchdog 跟硬體 e-stop 嗎？</b></span><span class="ans"><span lang="en">No. A learned model can still output an unsafe command, stall on a busy GPU, or crash. Low-level safety limits, watchdogs and hardware e-stops stay underneath the network.</span><span lang="zh-Hant">不行。學習模型一樣可能輸出危險指令、在忙碌的 GPU 上卡住，或直接當機。低階安全限制、watchdog 跟硬體 e-stop 還是得留在網路底下。</span></span></button>
+  <button><span lang="en"><b>Why is sim-to-real RL already standard for legged walking, while manipulation teams still spend heavily on human teleoperation?</b></span><span lang="zh-Hant"><b>為什麼四足與人形走路已經普遍用 sim-to-real RL，但操作任務的團隊還是花大錢做人類遙控蒐集資料？</b></span><span class="ans"><span lang="en">Rigid-body contact with the ground is fast and accurate enough to simulate with domain randomization. Dexterous manipulation of soft, tangled or varied objects is much harder to simulate accurately, so real demonstrations remain essential.</span><span lang="zh-Hant">腳跟地面的剛體接觸夠快也夠準，靠 domain randomization 就能跨過 sim-to-real；但靈巧手處理柔軟、纏繞或各種形狀的物體很難模擬得夠像，所以真實人類示範至今仍不可或缺。</span></span></button>
+</div>
+
+<details class="deeper">
+  <summary><span lang="en">Go deeper: why a 99% demo is still far from a product</span><span lang="zh-Hant">延伸：為什麼 99% 成功的 demo 離真正產品還很遠</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en"><b>The long tail.</b> A robot that succeeds 99 times out of 100 looks impressive in a two-minute video. Put 1,000 of those robots in a warehouse doing 100 picks an hour and you get 1,000 failures every hour. Most of industry's engineering budget goes not into the first 90% (making the happy path work) but into the last few nines: detecting when the robot is stuck, recovering safely, monitoring fleets remotely, and shipping software updates without breaking working sites.</p>
+  <p lang="zh-Hant"><b>長尾問題（the long tail）。</b>一台成功率 99% 的機器人，拍成兩分鐘展示影片看起來非常厲害。但把 1,000 台這種機器人放進倉庫、每小時抓 100 次，每小時就會出 1,000 次錯。業界大多數的工程預算不是花在前 90%（讓順利流程跑起來），而是花在後面那幾個 9：偵測自己卡住、安全恢復、遠端監控車隊，以及更新軟體卻不把原本正常的場地弄壞。</p>
+  <p lang="en"><b>Safety standards.</b> Selling robots into real workplaces requires passing formal safety standards: ISO 10218 for industrial arms, ISO 3691-4 for industrial mobile robots, and automotive safety standards such as ISO 26262 for road vehicles. Those standards are why industrial stacks keep deterministic safety controllers separate from experimental AI code.</p>
+  <p lang="zh-Hant"><b>安全標準。</b>要把機器人賣進真實工作場所，必須通過正式的安全規範：工業手臂有 ISO 10218、工業移動機器人有 ISO 3691-4，道路車輛則有 ISO 26262 等車用安全標準。正是因為這些規範，業界的 stack 才會把確定性的安全控制器跟實驗性的 AI 程式碼分開。</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="frontier"><small><span lang="en">Part 6</span><span lang="zh-Hant">第 6 部分</span></small><span lang="en">The research frontier</span><span lang="zh-Hant">研究前線</span></h2>
+<figure class="archmap mini" data-map="series" data-here="perc decide plan"><figcaption><span lang="en">Part 6: learned foundation models and world models spanning Perception, Decision and Planning.</span><span lang="zh-Hant">第 6 部分：橫跨感知、決策與規劃的機器人基礎模型與 world model。</span></figcaption></figure>
+
+<p lang="en">Part 5 showed industry moving toward hybrid stacks where one neural network replaces several middle boxes. This Part looks at the research behind that shift, building directly on course 06 (Transformers, CLIP, flow matching, diffusion and imitation learning). Like Part 5, names and benchmarks here move fast: treat this as a 2026 snapshot and check the latest papers before teaching.</p>
+<p lang="zh-Hant">第 5 部分看到業界正走向混合架構，用一個神經網路接手中間好幾個方塊。這部分看的是這股趨勢背後的研究，直接銜接第 06 堂（Transformer、CLIP、flow matching、diffusion 與模仿學習）。跟第 5 部分一樣，這裡的模型名稱跟進度換得很快：把它當成 2026 年快照，每次上課前都要先核對最新論文。</p>
+
+<h3><span lang="en">Robot foundation models and VLAs</span><span lang="zh-Hant">機器人基礎模型與 VLA</span></h3>
+<p lang="en">A <b>vision-language-action (VLA)</b> model starts from a large pretrained vision-language model (VLM, built on Transformers and image–text pretraining like CLIP from course 06) and attaches an action head that outputs robot commands. Given camera images, joint states and a plain-language instruction ("put the cup in the bin"), <mark>one model directly maps observations and language to short chunks of continuous actions</mark>, often generated with flow matching or diffusion (course 06, Part 6). Those action chunks then feed the low-level Control and Actuators layers underneath.</p>
+<p lang="zh-Hant"><b>vision-language-action（VLA）</b>模型從大型預訓練視覺語言模型（VLM，建立在第 06 堂的 Transformer 與像 CLIP 這樣的圖文預訓練上）出發，再接上一個輸出機器人指令的 action head。輸入相機畫面、關節狀態和一句自然語言指令（「把杯子放進箱子」），<mark>同一個模型就能直接把觀測和語言對應成一小段連續動作</mark>，通常用 flow matching 或 diffusion 生成（第 06 堂第 6 部分）。這段動作再交給底下的低階控制和致動器去追蹤。</p>
+
+<p lang="en">Rather than training from scratch for one task, VLAs are trained mostly by imitation learning across large datasets of many tasks and multiple robot bodies. Notable examples as of 2026 include <b>π<sub>0</sub></b> (Physical Intelligence: a VLM backbone paired with a flow-matching action expert for dexterous manipulation), <b>Gemini Robotics</b> (Google DeepMind: a Gemini-based embodied VLA combining visual reasoning with direct control), and <b>NVIDIA Isaac GR00T</b> (an open generalist foundation model targeting humanoid robots). They still inherit Part 4's bottleneck: broad generalization needs massive, diverse demonstration data, and inference latency still has to fit inside the robot's timing budget (Part 2).</p>
+<p lang="zh-Hant">VLA 不再替單一任務從頭訓練，而是主要靠模仿學習，在跨任務、甚至跨多種機體的大規模示範資料上一起訓練。截至 2026 年的代表案例包括 <b>π<sub>0</sub></b>（Physical Intelligence：VLM 主幹配上 flow-matching 動作專家，主打靈巧操作）、<b>Gemini Robotics</b>（Google DeepMind：基於 Gemini 的具身 VLA，把視覺推理跟直接控制合在一起），以及 <b>NVIDIA Isaac GR00T</b>（針對人形機器人的開源通用基礎模型）。它們依然逃不掉第 4 部分的瓶頸：要泛化得夠廣就需要龐大且多樣的示範資料，而且推論延遲仍得塞進機器人的時間預算裡（第 2 部分）。</p>
+
+<h3><span lang="en">World models and world action models</span><span lang="zh-Hant">World model 與 world action model</span></h3>
+<p lang="en">A VLA learns a direct mapping from what the robot sees to what it should do. A <b>world model</b> asks a different question: given what the world looks like now and a candidate action, <i>what happens next?</i> Pair that learned simulator with a planner or policy and you get a <b>world action model (WAM)</b>: <mark>the robot imagines the outcome of candidate actions inside its learned world model, then executes the one that reaches the goal.</mark> Because a world model can learn physics and object interactions from plain video without action labels, it can draw on far more data than teleoperation alone.</p>
+<p lang="zh-Hant">VLA 學的是從「看到什麼」直接對應到「該怎麼動」。<b>world model</b> 問的是另一個問題：給定現在的世界跟一個候選動作，<i>接下來會發生什麼？</i>把這個學出來的內部模擬器跟規劃器或策略接在一起，就是 <b>world action model（WAM）</b>：<mark>機器人先在學出來的 world model 裡推演不同動作的結果，挑出能達成目標的那個再真正去動。</mark>因為 world model 可以從沒有動作標註的一般影片裡學習物理跟物體互動，它能利用的資料量遠大於單靠遙控示範。</p>
+
+<p lang="en">Current world models split along one key design choice: <b>what space they predict in</b>.</p>
+<p lang="zh-Hant">目前的 world model 在一個關鍵設計上分成兩派：<b>它們在哪個空間裡做預測</b>。</p>
+<ul>
+  <li lang="en"><b>Pixel space:</b> predict future camera frames directly, using video diffusion or flow-matching models. Easy for humans to inspect (you can watch the imagined video) and straightforward to pretrain on internet video, but slow to sample and forced to spend model capacity on irrelevant details such as background shadows or wall texture.</li>
+  <li lang="zh-Hant"><b>像素空間（pixel space）：</b>用影片 diffusion 或 flow matching 直接預測未來的相機畫面。人眼可以直接檢視（看得到模型想像出的影片），也容易拿網路影片做預訓練，但取樣很慢，而且模型被迫把容量浪費在背景陰影、牆壁紋理這類跟控制無關的細節上。</li>
+  <li lang="en"><b>Latent space (JEPA):</b> Joint-Embedding Predictive Architectures (such as V-JEPA) encode observations into compact feature vectors and predict the next <i>embedding</i> instead of reconstructing raw pixels. Dropping pixel generation makes rollouts much faster and lets the model ignore unpredictable visual clutter while keeping the dynamics needed for planning and control.</li>
+  <li lang="zh-Hant"><b>潛在空間（latent space，JEPA）：</b>像 V-JEPA 這類 Joint-Embedding Predictive Architecture，先把畫面壓成精簡的特徵向量，再預測下一個 <i>embedding</i>，完全不重建原始像素。省掉像素生成讓推演快非常多，也能忽略無法預測的視覺雜訊，只保留規劃跟控制真正需要的動態資訊。</li>
+</ul>
+
+<figure class="wide">
+<svg class="fig" viewBox="0 0 760 278" role="img" aria-label="Comparison of a Vision-Language-Action model (VLA) on top and a World Action Model (WAM) below. Top (VLA): Sensors and task (camera images, joints, text prompt) feed a pretrained VLM plus action head, which maps directly to action chunks feeding Control and Actuators. Bottom (WAM): current state and candidate action feed a learned world model that predicts next video frames (pixel space) or next embedding (latent space, JEPA), which feeds a Plan and score step to pick the best rollout before sending commands to Control and Actuators.">
+  <!-- Top: VLA -->
+  <text x="14" y="24" font-size="11.5" font-weight="700" fill="#5b21b6" class="mono" lang="en">A. VISION-LANGUAGE-ACTION (VLA): OBSERVE TO ACT DIRECTLY</text>
+  <text x="14" y="24" font-size="11.5" font-weight="700" fill="#5b21b6" lang="zh-Hant">A. Vision-Language-Action（VLA）：觀測直接對應動作</text>
+
+  <rect x="14" y="36" width="176" height="76" rx="6" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="102" y="60" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Sensors &amp; task</text>
+  <text x="102" y="60" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">感測器與任務</text>
+  <text x="102" y="80" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">camera images,</text>
+  <text x="102" y="97" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">joints, text prompt</text>
+  <text x="102" y="81" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">相機畫面、關節狀態</text>
+  <text x="102" y="98" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">自然語言指令</text>
+
+  <path d="M190 74 H212" stroke="#3d4a5c" stroke-width="2"/><polygon points="220,74 211,69 211,79" fill="#3d4a5c"/>
+
+  <rect x="220" y="36" width="326" height="76" rx="7" fill="#efe8fd" stroke="#7c3aed" stroke-width="2"/>
+  <text x="383" y="60" font-size="13" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="en">Pretrained VLM + action head</text>
+  <text x="383" y="60" font-size="13" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="zh-Hant">預訓練 VLM ＋ action head</text>
+  <text x="383" y="80" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="en">maps observations &amp; prompt straight</text>
+  <text x="383" y="97" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">to action chunks (flow / diffusion)</text>
+  <text x="383" y="81" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">直接把觀測與指令轉成</text>
+  <text x="383" y="98" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">一小段連續動作（flow / diffusion）</text>
+
+  <path d="M546 74 H568" stroke="#2266d3" stroke-width="2"/><polygon points="576,74 567,69 567,79" fill="#2266d3"/>
+
+  <rect x="576" y="36" width="170" height="76" rx="6" fill="#e3edfb" stroke="#2266d3" stroke-width="1.5"/>
+  <text x="661" y="60" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Control &amp; Actuators</text>
+  <text x="661" y="60" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">控制與致動器</text>
+  <text x="661" y="80" font-size="11.5" text-anchor="middle" fill="#2266d3" lang="en">track targets,</text>
+  <text x="661" y="97" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">safety limits, e-stop</text>
+  <text x="661" y="81" font-size="11.5" text-anchor="middle" fill="#2266d3" lang="zh-Hant">低階追蹤控制、</text>
+  <text x="661" y="98" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">安全限制、e-stop</text>
+
+  <!-- Divider -->
+  <line x1="14" y1="132" x2="746" y2="132" stroke="#dddae8" stroke-dasharray="5 4" stroke-width="1.3"/>
+
+  <!-- Bottom: WAM -->
+  <text x="14" y="156" font-size="11.5" font-weight="700" fill="#0e7490" class="mono" lang="en">B. WORLD ACTION MODEL (WAM): PREDICT FIRST, THEN ACT</text>
+  <text x="14" y="156" font-size="11.5" font-weight="700" fill="#0e7490" lang="zh-Hant">B. World Action Model（WAM）：先預測結果，再決定怎麼動</text>
+
+  <rect x="14" y="168" width="160" height="86" rx="6" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+  <text x="94" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Current state</text>
+  <text x="94" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">目前狀態</text>
+  <text x="94" y="216" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">camera frame</text>
+  <text x="94" y="234" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">+ candidate action</text>
+  <text x="94" y="217" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">現在的畫面</text>
+  <text x="94" y="235" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">＋ 候選動作</text>
+
+  <path d="M174 211 H196" stroke="#3d4a5c" stroke-width="2"/><polygon points="204,211 195,206 195,216" fill="#3d4a5c"/>
+
+  <rect x="204" y="168" width="236" height="86" rx="7" fill="#e8f5f8" stroke="#0e7490" stroke-width="2"/>
+  <text x="322" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#0e7490" lang="en">Learned world model</text>
+  <text x="322" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#0e7490" lang="zh-Hant">學出來的 world model</text>
+  <text x="322" y="216" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="en">predicts next frames (pixels)</text>
+  <text x="322" y="234" font-size="11.5" text-anchor="middle" fill="#0e7490" font-weight="600" lang="en">or next embedding (JEPA)</text>
+  <text x="322" y="217" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">預測未來畫面（像素空間）</text>
+  <text x="322" y="235" font-size="11.5" text-anchor="middle" fill="#0e7490" font-weight="600" lang="zh-Hant">或未來 embedding（JEPA）</text>
+
+  <path d="M440 211 H462" stroke="#0e7490" stroke-width="2"/><polygon points="470,211 461,206 461,216" fill="#0e7490"/>
+
+  <rect x="470" y="168" width="138" height="86" rx="6" fill="#efe8fd" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="539" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="en">Plan &amp; score</text>
+  <text x="539" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#5b21b6" lang="zh-Hant">規劃與評分</text>
+  <text x="539" y="216" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="en">pick best rollout</text>
+  <text x="539" y="234" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="en">before moving</text>
+  <text x="539" y="217" font-size="11.5" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">挑最好的推演</text>
+  <text x="539" y="235" font-size="11.5" text-anchor="middle" fill="#5a6779" lang="zh-Hant">再真的去動</text>
+
+  <path d="M608 211 H628" stroke="#2266d3" stroke-width="2"/><polygon points="636,211 627,206 627,216" fill="#2266d3"/>
+
+  <rect x="636" y="168" width="110" height="86" rx="6" fill="#e3edfb" stroke="#2266d3" stroke-width="1.5"/>
+  <text x="691" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="en">Act</text>
+  <text x="691" y="194" font-size="13" font-weight="700" text-anchor="middle" fill="#0d1b2a" lang="zh-Hant">執行</text>
+  <text x="691" y="216" font-size="11.5" text-anchor="middle" fill="#2266d3" lang="en">Control &amp;</text>
+  <text x="691" y="234" font-size="11.5" text-anchor="middle" fill="#2266d3" lang="en">Actuators</text>
+  <text x="691" y="217" font-size="11.5" text-anchor="middle" fill="#2266d3" lang="zh-Hant">交給控制</text>
+  <text x="691" y="235" font-size="11.5" text-anchor="middle" fill="#2266d3" lang="zh-Hant">與致動器</text>
+</svg>
+<figcaption><span lang="en">Two frontier paradigms on top of Control and Actuators. A VLA maps observations straight to actions; a WAM predicts future states (in pixels or latent embeddings) to evaluate actions before moving.</span><span lang="zh-Hant">架在控制與致動器之上的兩種前線範式。VLA 直接從觀測輸出動作；WAM 先預測未來狀態（在像素或潛在空間裡），評估完動作再真的去動。</span></figcaption>
+</figure>
+
+<h3><span lang="en">Continual learning</span><span lang="zh-Hant">持續學習</span></h3>
+<p lang="en">A robot rarely stays in the exact world it was trained in: grippers wear down, lighting shifts, and new objects show up on the table. Standard deep learning assumes a fixed dataset trained offline before deployment. If you keep updating a network on new experience alone, gradient steps overwrite weights that older skills relied on, and earlier tasks collapse: <b>catastrophic forgetting</b>.</p>
+<p lang="zh-Hant">機器人很少一直待在跟訓練時完全一樣的環境裡：夾爪會磨損、燈光會變、桌上會出現新物體。傳統深度學習假設上線前就在固定資料集上訓完。如果你只拿新經驗繼續更新網路，梯度會覆蓋掉舊技能依賴的權重，讓原本會做的任務整個退化，這就是<b>災難性遺忘（catastrophic forgetting）</b>。</p>
+
+<p lang="en"><b>Continual learning</b> asks how a deployed robot can keep learning new skills and adapting to drift without forgetting what it already knew. Active approaches mix three ideas: replaying a buffer of older trajectories alongside new data, penalizing changes to weights that matter for earlier tasks, or keeping the base model frozen and adding small task-specific modules. <mark>Pretraining gets a robot to day one; continual learning is what keeps it improving in the field without breaking yesterday's skills.</mark></p>
+<p lang="zh-Hant"><b>持續學習（continual learning）</b>研究的是：已經上線的機器人，要怎麼持續學新技能、適應環境變化，同時不忘記原本會的事。目前常見做法結合三種思路：把舊軌跡放進 replay buffer 跟新資料一起練、限制對舊任務很重要的權重不要跑太遠，或是把原本的基礎模型凍結，只額外加上小型的任務模組。<mark>預訓練把機器人帶到上線第一天；持續學習讓它在現場越做越好，又不會把昨天會的技能弄壞。</mark></p>
+
+<h3><span lang="en">Adapting a big pretrained model to your robot</span><span lang="zh-Hant">把大型預訓練模型調成適合你的機器人</span></h3>
+<p lang="en">Almost no student team or startup trains a billion-parameter foundation model from scratch. Instead, you start from a pretrained checkpoint and adapt it to your camera mount, gripper and tasks. Four main approaches trade off flexibility against GPU memory, data and the risk of forgetting:</p>
+<p lang="zh-Hant">幾乎沒有學生團隊或新創會從零訓練一個數十億參數的基礎模型。實際做法都是拿現成的預訓練 checkpoint，再調整成適合自己的相機角度、夾爪跟任務。四種主要做法在彈性、GPU 記憶體、資料量跟遺忘風險之間各有取捨：</p>
+
+<ul>
+  <li lang="en"><b>Use it as is (zero-shot / prompting).</b> Change only the text instruction (or a few examples in context) without running training at all. Zero training data and inference-only GPU memory, but it fails whenever your robot embodiment, camera angle or task lies outside the model's pretraining distribution.</li>
+  <li lang="zh-Hant"><b>直接拿來用（zero-shot / prompting）。</b>完全不做訓練，只改文字指令（或在輸入裡給幾個範例）。不用訓練資料、GPU 記憶體只要夠推論就行，但只要你的機體、相機視角或任務超出預訓練分布就會失靈。</li>
+  <li lang="en"><b>Freeze the backbone, train a new head (linear probing).</b> Lock the pretrained vision and language encoder weights and train only a small output head on your data. Very cheap in GPU memory and works with small datasets, but least flexible because the internal features cannot change.</li>
+  <li lang="zh-Hant"><b>凍結主幹，只訓新的 head（linear probing）。</b>把預訓練的視覺與語言編碼器權重鎖住，只拿自己的資料訓練最末端的輸出層。吃很少 GPU 記憶體、資料少也能跑，但彈性最低，因為中間特徵完全沒辦法跟著調整。</li>
+  <li lang="en"><b>Parameter-efficient fine-tuning, mainly LoRA.</b> Keep every original weight matrix <i>W</i> frozen, and learn a small low-rank update <i>ΔW = B A</i> beside it (typically a few percent of the parameters; small bottleneck <b>adapters</b> work on a related idea). LoRA gets close to full fine-tuning quality at a fraction of the GPU memory, leaves the base model intact, and saves each task's adaptation as a small file you can swap in and out.</li>
+  <li lang="zh-Hant"><b>參數高效微調，最常用的是 LoRA。</b>原本的權重矩陣 <i>W</i> 全部凍結，在旁邊額外學一個很小的低秩更新 <i>ΔW = B A</i>（通常只佔總參數的幾個百分比；<b>adapter</b> 也是類似思路）。LoRA 用遠少於全量微調的 GPU 記憶體就能拿到接近的表現，不破壞原始模型，而且每個任務的微調結果只是一個很小的檔案，隨時可以切換。</li>
+  <li lang="en"><b>Full fine-tuning.</b> Unfreeze and train every weight in the network. Gives the highest flexibility when your robot or domain differs sharply from pretraining, at the highest GPU memory and data cost, and with the highest risk of <b>catastrophic forgetting</b> (the exact problem continual learning works on).</li>
+  <li lang="zh-Hant"><b>全量微調（full fine-tuning）。</b>解凍並訓練網路裡的每一個權重。當你的機器人或場域跟預訓練差很多時彈性最高，但吃最多 GPU 記憶體跟資料，也最容易發生<b>災難性遺忘</b>（正是前面持續學習想解決的問題）。</li>
+</ul>
+
+<table class="t">
+  <tr><th><span lang="en">Method</span><span lang="zh-Hant">做法</span></th><th><span lang="en">What is trained</span><span lang="zh-Hant">訓練哪些參數</span></th><th><span lang="en">GPU memory</span><span lang="zh-Hant">GPU 記憶體</span></th><th><span lang="en">Data needed</span><span lang="zh-Hant">需要資料量</span></th><th><span lang="en">Main risk</span><span lang="zh-Hant">主要風險</span></th></tr>
+  <tr><td><span lang="en">Use as is (prompting)</span><span lang="zh-Hant">直接用（prompting）</span></td><td><span lang="en">none</span><span lang="zh-Hant">無</span></td><td><span lang="en">inference only</span><span lang="zh-Hant">僅推論</span></td><td><span lang="en">none</span><span lang="zh-Hant">無</span></td><td><span lang="en">weak on new robots or views</span><span lang="zh-Hant">新機體或視角表現差</span></td></tr>
+  <tr><td><span lang="en">Freeze backbone + head</span><span lang="zh-Hant">凍結主幹＋新 head</span></td><td><span lang="en">output head only</span><span lang="zh-Hant">僅輸出 head</span></td><td><span lang="en">low</span><span lang="zh-Hant">低</span></td><td><span lang="en">small</span><span lang="zh-Hant">少</span></td><td><span lang="en">least flexible; features stay fixed</span><span lang="zh-Hant">彈性最低，特徵無法調整</span></td></tr>
+  <tr><td><span lang="en">LoRA / adapters</span><span lang="zh-Hant">LoRA / adapter</span></td><td><span lang="en">low-rank updates (a few %)</span><span lang="zh-Hant">低秩旁支（幾個 %）</span></td><td><span lang="en">moderate</span><span lang="zh-Hant">中</span></td><td><span lang="en">small to medium</span><span lang="zh-Hant">少到中</span></td><td><span lang="en">less capacity for huge domain shifts</span><span lang="zh-Hant">極大域落差時容量較受限</span></td></tr>
+  <tr><td><span lang="en">Full fine-tuning</span><span lang="zh-Hant">全量微調</span></td><td><span lang="en">every weight</span><span lang="zh-Hant">全部權重</span></td><td><span lang="en">high</span><span lang="zh-Hant">高</span></td><td><span lang="en">large</span><span lang="zh-Hant">多</span></td><td><span lang="en">overfitting &amp; catastrophic forgetting</span><span lang="zh-Hant">過擬合與災難性遺忘</span></td></tr>
+</table>
+
+<p lang="en"><mark>Rule of thumb: little data or a small GPU → freeze the backbone or use LoRA; lots of data and compute (and a big shift from pretraining) → full fine-tuning.</mark></p>
+<p lang="zh-Hant"><mark>經驗法則：資料少或 GPU 小，就凍結主幹或用 LoRA；資料跟算力都夠多、而且跟預訓練差異很大，才做全量微調。</mark></p>
+
+<div class="callout">
+  <p lang="en"><b>TODO (figure):</b> A side-by-side diagram of the four adaptation regimes (frozen vs trainable blocks) with a zoomed inset showing a LoRA layer keeping weight matrix <i>W</i> frozen while adding the low-rank bypass <i>B A</i> beside it.</p>
+  <p lang="zh-Hant"><b>待補圖：</b>四種微調方式的並排示意圖（標出凍結與可訓練區塊），搭配局部放大展示 LoRA 層怎麼凍結原本的權重矩陣 <i>W</i>、只在旁邊加上低秩旁支 <i>B A</i>。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="deeper" class="deeper"><small><span lang="en">Part 7 · Go deeper</span><span lang="zh-Hant">第 7 部分 · 延伸</span></small><span lang="en">ROS 2 frameworks and reading list per layer</span><span lang="zh-Hant">各層的 ROS 2 框架與閱讀清單</span></h2>
+<p lang="en">After the session, use this page as a directory. Below are the standard open-source ROS 2 packages and one or two trusted references for each layer of the Part 1 map.</p>
+<p lang="zh-Hant">課後可以把這一節當成索引來查。下面照第 1 部分地圖的每一層，列出最常見的開源 ROS 2 框架，以及一兩份值得讀的經典資料。</p>
+
+<h3><span lang="en">Standard ROS 2 frameworks per layer</span><span lang="zh-Hant">每一層常用的 ROS 2 框架</span></h3>
+<ul>
+  <li><span lang="en"><b>State estimation:</b> <code>robot_localization</code> (EKF / UKF fusing odometry, IMU and global pose; course 04) and <code>slam_toolbox</code> / Cartographer (2D LiDAR SLAM; extended page X2).</span><span lang="zh-Hant"><b>狀態估測：</b><code>robot_localization</code>（用 EKF / UKF 融合 odometry、IMU 與全域 pose；第 04 堂）以及 <code>slam_toolbox</code> / Cartographer（2D 光達 SLAM；延伸閱讀 X2）。</span></li>
+  <li><span lang="en"><b>Perception:</b> OpenCV with <code>cv_bridge</code>, <code>image_pipeline</code> (camera calibration and rectification; X1), and ONNX Runtime / TensorRT / NVIDIA Isaac ROS for GPU inference on the robot (X3).</span><span lang="zh-Hant"><b>感知：</b>OpenCV 搭配 <code>cv_bridge</code>、<code>image_pipeline</code>（相機校正與去畸變；X1），以及在機器人上跑 GPU 推論的 ONNX Runtime / TensorRT / NVIDIA Isaac ROS（X3）。</span></li>
+  <li><span lang="en"><b>Decision:</b> <code>BehaviorTree.CPP</code> (behavior trees and blackboards; course 05) and Nav2's BT Navigator for coordinating navigation recoveries.</span><span lang="zh-Hant"><b>決策：</b><code>BehaviorTree.CPP</code>（行為樹與 blackboard；第 05 堂）以及協調導航與脫困流程的 Nav2 BT Navigator。</span></li>
+  <li><span lang="en"><b>Planning &amp; Control (mobile robots):</b> <b>Nav2</b> (costmaps, global planners such as Smac and NavFn, local controllers such as Regulated Pure Pursuit and MPPI, and recovery behaviors).</span><span lang="zh-Hant"><b>規劃與控制（移動機器人）：</b><b>Nav2</b>（costmap、Smac / NavFn 等全域規劃器、Regulated Pure Pursuit / MPPI 等局部控制器，以及脫困行為）。</span></li>
+  <li><span lang="en"><b>Planning &amp; Control (robot arms):</b> <b>MoveIt 2</b> (kinematics and IK solvers, collision checking, and OMPL sampling-based motion planning).</span><span lang="zh-Hant"><b>規劃與控制（機械手臂）：</b><b>MoveIt 2</b>（運動學與 IK 求解器、碰撞檢查，以及基於 OMPL 的取樣型運動規劃）。</span></li>
+  <li><span lang="en"><b>Control &amp; Actuators (hardware boundary):</b> <code>ros2_control</code> (a standard real-time hardware interface and controller manager separating algorithms from specific motors) and <b>micro-ROS</b> (running ROS 2 nodes directly on MCUs; Part 3).</span><span lang="zh-Hant"><b>控制與致動器（硬體邊界）：</b><code>ros2_control</code>（把控制演算法跟特定馬達硬體隔開的標準即時介面與控制器管理層）以及 <b>micro-ROS</b>（直接在 MCU 上跑 ROS 2 node；第 3 部分）。</span></li>
+  <li><span lang="en"><b>ROS 2 communication &amp; Simulation:</b> Fast DDS, Cyclone DDS and <code>rmw_zenoh</code> underneath ROS 2 (course 03); <b>Gazebo</b> and <b>NVIDIA Isaac Sim</b> beside the stack (Part 4).</span><span lang="zh-Hant"><b>ROS 2 通訊與模擬：</b>ROS 2 底下的 Fast DDS、Cyclone DDS 與 <code>rmw_zenoh</code>（第 03 堂）；stack 旁邊的 <b>Gazebo</b> 與 <b>NVIDIA Isaac Sim</b>（第 4 部分）。</span></li>
+</ul>
+
+<h3><span lang="en">A reading list per layer</span><span lang="zh-Hant">每一層的閱讀清單</span></h3>
+<ul>
+  <li><span lang="en"><b>Operating system &amp; Computer hardware (01, 02):</b> Remzi &amp; Andrea Arpaci-Dusseau, <i>Operating Systems: Three Easy Pieces</i> (OSTEP, free online); Randal Bryant &amp; David O'Hallaron, <i>Computer Systems: A Programmer's Perspective</i> (CS:APP).</span><span lang="zh-Hant"><b>作業系統與電腦硬體（01、02）：</b>Remzi &amp; Andrea Arpaci-Dusseau，<i>Operating Systems: Three Easy Pieces</i>（OSTEP，線上免費）；Randal Bryant &amp; David O'Hallaron，<i>Computer Systems: A Programmer's Perspective</i>（CS:APP）。</span></li>
+  <li><span lang="en"><b>ROS 2 communication (03):</b> Official ROS 2 documentation (Concepts: DDS, QoS, executors, clocks); James Kurose &amp; Keith Ross, <i>Computer Networking: A Top-Down Approach</i>.</span><span lang="zh-Hant"><b>ROS 2 通訊（03）：</b>ROS 2 官方文件（Concepts：DDS、QoS、executor、clock）；James Kurose &amp; Keith Ross，<i>Computer Networking: A Top-Down Approach</i>。</span></li>
+  <li><span lang="en"><b>State estimation (04):</b> Sebastian Thrun, Wolfram Burgard &amp; Dieter Fox, <i>Probabilistic Robotics</i>; Timothy Barfoot, <i>State Estimation for Robotics</i> (free PDF).</span><span lang="zh-Hant"><b>狀態估測（04）：</b>Sebastian Thrun、Wolfram Burgard &amp; Dieter Fox，<i>Probabilistic Robotics</i>；Timothy Barfoot，<i>State Estimation for Robotics</i>（免費 PDF）。</span></li>
+  <li><span lang="en"><b>Decision, Planning &amp; Control (05):</b> Michele Colledanchise &amp; Petter Ögren, <i>Behavior Trees in Robotics and AI</i> (free PDF); Steven LaValle, <i>Planning Algorithms</i> (free online); Kevin Lynch &amp; Frank Park, <i>Modern Robotics</i> (free book &amp; videos); Karl Åström &amp; Richard Murray, <i>Feedback Systems</i> (free online).</span><span lang="zh-Hant"><b>決策、規劃與控制（05）：</b>Michele Colledanchise &amp; Petter Ögren，<i>Behavior Trees in Robotics and AI</i>（免費 PDF）；Steven LaValle，<i>Planning Algorithms</i>（線上免費）；Kevin Lynch &amp; Frank Park，<i>Modern Robotics</i>（免費教材與影片）；Karl Åström &amp; Richard Murray，<i>Feedback Systems</i>（線上免費）。</span></li>
+  <li><span lang="en"><b>Perception &amp; Machine learning (06):</b> Stanford CS231n notes (<i>Deep Learning for Computer Vision</i>); Richard Szeliski, <i>Computer Vision: Algorithms and Applications</i> (free online); Richard Sutton &amp; Andrew Barto, <i>Reinforcement Learning: An Introduction</i> (free PDF).</span><span lang="zh-Hant"><b>感知與機器人學習（06）：</b>Stanford CS231n 講義（<i>Deep Learning for Computer Vision</i>）；Richard Szeliski，<i>Computer Vision: Algorithms and Applications</i>（線上免費）；Richard Sutton &amp; Andrew Barto，<i>Reinforcement Learning: An Introduction</i>（免費 PDF）。</span></li>
+  <li><span lang="en"><b>Frontier models &amp; system safety (07):</b> Physical Intelligence, <i>π<sub>0</sub>: A Vision-Language-Action Flow Model for General Robot Control</i> (2024); Edward Hu et al., <i>LoRA: Low-Rank Adaptation of Large Language Models</i> (2021); Yann LeCun, <i>A Path Towards Autonomous Machine Intelligence</i> (JEPA overview, 2022); ISO 10218 and ISO 3691-4 safety standards overview.</span><span lang="zh-Hant"><b>前線模型與系統安全（07）：</b>Physical Intelligence，<i>π<sub>0</sub>: A Vision-Language-Action Flow Model for General Robot Control</i>（2024）；Edward Hu 等，<i>LoRA: Low-Rank Adaptation of Large Language Models</i>（2021）；Yann LeCun，<i>A Path Towards Autonomous Machine Intelligence</i>（JEPA 概念，2022）；ISO 10218 與 ISO 3691-4 安全標準簡介。</span></li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="takehome"><small><span lang="en">Take home</span><span lang="zh-Hant">帶回家</span></small><span lang="en">What you can now explain</span><span lang="zh-Hant">你現在能解釋的事</span></h2>
+<p lang="en">Tick each one you could explain to a teammate without looking at this page.</p>
+<p lang="zh-Hant">不看這一頁也能跟隊友解釋清楚的，就打勾。</p>
+<ul class="goals">
+  <li><span lang="en">I can draw the robot stack from memory: the main path, what runs under it and beside it, and which course taught each part.</span><span lang="zh-Hant">我能憑記憶畫出機器人 stack：主要路徑、在它底下和旁邊跑的東西，以及每一塊是哪堂課教的。</span></li>
+  <li><span lang="en">I can place any node, ours or a library's, in a box of the map, and find my own group's box.</span><span lang="zh-Hant">我能把任何一個 node（我們的或函式庫的）放進地圖的某個方塊，也找得到我自己這組的方塊。</span></li>
+  <li><span lang="en">I can explain what a header stamp is, and compute a message's age.</span><span lang="zh-Hant">我能解釋 header stamp 是什麼，並算出一則 message 的年紀。</span></li>
+  <li><span lang="en">I can explain why a topic can arrive at a steady rate and still be old, and check both with <code>ros2 topic hz</code> and <code>ros2 topic delay</code>.</span><span lang="zh-Hant">我能解釋為什麼一個 topic 可以穩定地到達、卻還是很舊，並用 <code>ros2 topic hz</code> 和 <code>ros2 topic delay</code> 檢查兩者。</span></li>
+  <li><span lang="en">I can choose a queue depth: short for sensor data, longer for events that must not be lost.</span><span lang="zh-Hant">我能選 queue 深度：感測器資料要短，不能漏掉的事件要長一點。</span></li>
+  <li><span lang="en">I can turn an age into a position error (speed × age), and say why a detection should be placed with the pose from its stamp.</span><span lang="zh-Hant">我能把年紀換算成位置誤差（速度 × 年紀），並說出為什麼偵測結果要用它 stamp 那一刻的 pose 來定位。</span></li>
+  <li><span lang="en">I can explain why hard real-time wheel loops run on the MCU while ROS 2 runs on Linux, and compare a serial bridge with micro-ROS.</span><span lang="zh-Hant">我能解釋為什麼硬即時的輪速迴圈跑在 MCU、ROS 2 跑在 Linux，並比較 serial bridge 跟 micro-ROS。</span></li>
+  <li><span lang="en">I can explain what a watchdog catches, why an e-stop must be wired in hardware as a fail-safe default, and what each safety layer cannot catch.</span><span lang="zh-Hant">我能解釋 watchdog 攔得住什麼、為什麼 e-stop 必須用硬體接成 fail-safe 預設，以及每一層安全機制攔不住什麼。</span></li>
+  <li><span lang="en">I can list what simulation tests well, what the sim-to-real gap leaves out, and how domain randomization helps reduce it.</span><span lang="zh-Hant">我能說出模擬適合測什麼、sim-to-real gap 漏了什麼，以及 domain randomization 怎麼縮小這個落差。</span></li>
+  <li><span lang="en">I can place a factory arm, a warehouse AMR, a self-driving car and a humanoid on the Part 1 map and explain why each invests in different boxes.</span><span lang="zh-Hant">我能把工廠手臂、倉儲 AMR、自駕車和人形機器人放上第 1 部分地圖，並解釋為什麼各自的重心在不同方塊。</span></li>
+  <li><span lang="en">I can compare a modular stack with a hybrid learned stack, and explain which parts (Sensors, low-level Control, Actuators, timing, safety) stay even when a model merges the middle.</span><span lang="zh-Hant">我能比較模組化 stack 跟混合學習型 stack，並解釋就算模型合併了中間幾層，哪些部分（感測器、低階控制、致動器、時間與安全）依然留著。</span></li>
+  <li><span lang="en">I can map common robotics engineering roles to layers of the map and explain why real-world data is the bottleneck for learned stacks.</span><span lang="zh-Hant">我能把常見的機器人工程職務對應到地圖的各層，並解釋為什麼真實資料是學習型 stack 的瓶頸。</span></li>
+  <li><span lang="en">I can explain the difference between a VLA and a world action model (pixel space vs latent JEPA), and what catastrophic forgetting is.</span><span lang="zh-Hant">我能解釋 VLA 跟 world action model（像素空間 vs 潛在空間 JEPA）的差別，以及什麼是災難性遺忘。</span></li>
+  <li><span lang="en">I can choose between prompting, freezing the backbone, LoRA and full fine-tuning based on data, GPU memory and forgetting risk.</span><span lang="zh-Hant">我能依照資料量、GPU 記憶體與遺忘風險，在直接 prompting、凍結主幹、LoRA 跟全量微調之間做選擇。</span></li>
+</ul>
+
+<h2 id="credits" data-map="no"><small><span lang="en">Attribution</span><span lang="zh-Hant">出處</span></small><span lang="en">Credits</span><span lang="zh-Hant">致謝</span></h2>
+<ul class="credits">
+  <li><span lang="en">The code is in <code>code/</code>. Every example was run in <code>dit-course</code> (ROS 2 Humble on <code>ros:humble-ros-base-jammy</code>) on 2026-12-12, and the output above is from those runs. The demos run in real time, so the last digit of a measured time can differ from run to run.</span><span lang="zh-Hant">程式碼在 <code>code/</code>。每個範例都在 2026-12-12 於 <code>dit-course</code>（<code>ros:humble-ros-base-jammy</code> 上的 ROS 2 Humble）跑過，上面的輸出都來自那些執行。這些 demo 照真實時間跑，所以量到的時間最後一位數每次可能不一樣。</span></li>
+  <li><span lang="en">Part 5 industry facts (snapshot as of 2026): International Federation of Robotics (IFR), <i>World Robotics 2026</i> industrial robot stock; Amazon Robotics announcements on its one-millionth deployed robot (2025) and Proteus / next-generation Proteus (aboutamazon.com, 2025–2026); Waymo Safety Impact reports and <i>EMMA: End-to-End Multimodal Model for Autonomous Driving</i> (waymo.com, 2024–2026); Tesla FSD v12–v14 public release notes; Wayve Embodied AI driver announcements (wayve.ai, 2025–2026); Boston Dynamics electric Atlas production unveiling (bostondynamics.com, Jan 2026); Agility Robotics Digit deployments (agilityrobotics.com, 2025–2026); Figure AI Helix announcements (figure.ai, 2025–2026).</span><span lang="zh-Hant">第 5 部分業界資料（截至 2026 年快照）：國際機器人聯盟（IFR）<i>World Robotics 2026</i> 工業機器人運作數量；Amazon Robotics 一百萬台部署里程碑（2025）與 Proteus / 新一代 Proteus 公開資料（aboutamazon.com，2025–2026）；Waymo 安全報告與 <i>EMMA</i> 論文（waymo.com，2024–2026）；Tesla FSD v12–v14 公開版本資訊；Wayve Embodied AI 公開資訊（wayve.ai，2025–2026）；Boston Dynamics 全電版 Atlas 量產發表（bostondynamics.com，2026 年 1 月）；Agility Robotics Digit 部署資料（agilityrobotics.com，2025–2026）；Figure AI Helix 公開資料（figure.ai，2025–2026）。</span></li>
+  <li><span lang="en">Part 6 research frontier (snapshot as of 2026, refresh before teaching): Physical Intelligence <i>π<sub>0</sub></i> (2024–2026); Google DeepMind <i>Gemini Robotics</i> (2025–2026); NVIDIA <i>Isaac GR00T</i> (2025–2026); Meta AI <i>V-JEPA</i> / Yann LeCun JEPA architecture (2022–2026); Hu et al., <i>LoRA</i> (2021).</span><span lang="zh-Hant">第 6 部分研究前線（截至 2026 年快照，上課前請重新核對）：Physical Intelligence <i>π<sub>0</sub></i>（2024–2026）；Google DeepMind <i>Gemini Robotics</i>（2025–2026）；NVIDIA <i>Isaac GR00T</i>（2025–2026）；Meta AI <i>V-JEPA</i> / Yann LeCun JEPA 架構（2022–2026）；Hu 等，<i>LoRA</i>（2021）。</span></li>
+</ul>
+
+<footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101 · Course 07</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · 第 7 堂</span></footer>
+</div>
+<script src="../assets/archmap.js"></script>
+<script src="../assets/worksheet.js"></script>
+</body>
+</html>

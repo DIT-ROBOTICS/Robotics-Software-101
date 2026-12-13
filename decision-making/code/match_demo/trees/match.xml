@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The toy match's strategy. The subtrees are in tasks.xml. Read in Part 3 of the worksheet. -->
+<root BTCPP_format="4" main_tree_to_execute="Match">
+
+  <!-- The mission loop: pick a crate, take it, put it in our zone, again until none is left. -->
+  <BehaviorTree ID="Match">
+    <KeepRunningUntilFailure>
+      <Sequence>
+        <NextTask crate="{crate}"/>
+        <SubTree ID="Take" crate="{crate}" holding="{holding}"/>
+        <SubTree ID="Put" crate="{crate}" holding="{holding}" score="{score}"/>
+      </Sequence>
+    </KeepRunningUntilFailure>
+  </BehaviorTree>
+
+</root>

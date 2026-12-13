@@ -1,0 +1,53 @@
+<svg class="fig" viewBox="0 0 880 492" role="img" aria-label="The 3 by 2 metre field with three passive beacon posts at its edges and a marker on the right wall. The true path is a 1 metre square that returns to the start. Wheel odometry for four laps starts on the square, then drifts further every lap; its lap ends are 5, 13, 20 and 28 centimetres from the start.">
+<rect x="56" y="34" width="600" height="400" fill="#fff" stroke="#d9dfe7"/>
+<text x="56" y="456" font-size="11" fill="#5a6779" text-anchor="middle">0</text>
+<path d="M156.0 34 V434" stroke="#d9dfe7" stroke-width="1"/>
+<text x="156" y="456" font-size="11" fill="#5a6779" text-anchor="middle">0.5</text>
+<path d="M256.0 34 V434" stroke="#d9dfe7" stroke-width="1"/>
+<text x="256" y="456" font-size="11" fill="#5a6779" text-anchor="middle">1</text>
+<path d="M356.0 34 V434" stroke="#d9dfe7" stroke-width="1"/>
+<text x="356" y="456" font-size="11" fill="#5a6779" text-anchor="middle">1.5</text>
+<path d="M456.0 34 V434" stroke="#d9dfe7" stroke-width="1"/>
+<text x="456" y="456" font-size="11" fill="#5a6779" text-anchor="middle">2</text>
+<path d="M556.0 34 V434" stroke="#d9dfe7" stroke-width="1"/>
+<text x="556" y="456" font-size="11" fill="#5a6779" text-anchor="middle">2.5</text>
+<text x="656" y="456" font-size="11" fill="#5a6779" text-anchor="middle">3</text>
+<text x="42" y="438" font-size="11" fill="#5a6779" text-anchor="end">0</text>
+<path d="M56 334.0 H656" stroke="#d9dfe7" stroke-width="1"/>
+<text x="42" y="338" font-size="11" fill="#5a6779" text-anchor="end">0.5</text>
+<path d="M56 234.0 H656" stroke="#d9dfe7" stroke-width="1"/>
+<text x="42" y="238" font-size="11" fill="#5a6779" text-anchor="end">1</text>
+<path d="M56 134.0 H656" stroke="#d9dfe7" stroke-width="1"/>
+<text x="42" y="138" font-size="11" fill="#5a6779" text-anchor="end">1.5</text>
+<text x="42" y="38" font-size="11" fill="#5a6779" text-anchor="end">2</text>
+<rect x="49" y="427" width="14" height="14" rx="2" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+<rect x="49" y="27" width="14" height="14" rx="2" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+<rect x="649" y="227" width="14" height="14" rx="2" fill="#f6edd0" stroke="#8a6500" stroke-width="1.5"/>
+<rect x="651" y="142" width="10" height="24" fill="#fff" stroke="#8a6500" stroke-width="2"/>
+<path d="M651 154 H661" stroke="#8a6500" stroke-width="2"/>
+<polyline points="256.0,334.0 456.0,334.0 456.0,134.0 256.0,134.0 256.0,334.0" fill="none" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="257.0,334.0 277.0,334.0 297.0,334.0 317.0,334.1 337.0,334.1 357.0,334.2 377.0,334.3 397.0,334.4 417.0,334.5 437.0,334.6 456.0,334.8 456.0,334.8 456.0,334.8 456.0,334.8 456.0,333.8 456.6,313.8 457.2,293.8 457.8,273.8 458.4,253.8 459.0,234.2 459.2,214.5 459.5,194.5 459.7,174.5 460.0,154.5 460.3,135.5 460.3,135.5 460.3,135.5 460.3,135.5 459.3,135.5 439.3,134.8 419.4,134.1 399.4,133.4 379.4,132.7 359.4,132.0 339.4,131.3 319.4,130.6 299.4,129.8 279.4,129.0 260.5,128.3 260.5,128.3 260.5,128.3 260.5,128.3 260.4,129.3 259.2,149.2 258.0,169.2 256.8,189.2 255.5,209.2 254.2,229.1 252.9,249.1 251.6,269.0 250.2,289.0 248.8,308.9 247.5,327.9 247.5,327.9 247.5,327.9 247.4,327.9 248.4,328.0 268.4,329.7 288.3,331.5 308.2,333.3 328.1,335.1 348.0,337.0 368.0,338.9 387.9,340.8 407.8,342.7 427.6,344.6 446.5,346.4 446.5,346.4 446.5,346.4 446.5,346.4 446.6,345.5 449.0,325.6 451.3,305.7 453.7,285.9 456.1,266.0 458.5,246.2 461.0,226.3 463.4,206.5 465.9,186.6 468.3,166.8 470.7,147.9 470.7,147.9 470.7,147.9 470.7,147.9 469.7,147.8 449.9,144.9 430.1,142.0 410.3,139.1 390.5,136.1 370.8,133.1 351.0,130.1 331.2,127.1 311.4,124.1 291.7,121.0 272.9,118.1 272.9,118.1 272.9,118.1 272.9,118.1 272.7,119.1 269.3,138.8 265.8,158.5 262.3,178.2 258.8,197.8 255.3,217.5 251.8,237.2 248.3,256.9 244.7,276.6 241.2,296.3 237.8,315.0 237.8,315.0 237.8,315.0 237.8,315.0 238.8,315.2 258.4,319.1 278.0,323.0 297.6,326.9 317.2,330.9 336.8,334.9 356.4,338.9 376.0,342.8 395.6,346.8 415.2,350.8 433.8,354.7 433.8,354.7 433.8,354.7 433.7,354.7 434.0,353.7 438.4,334.2 442.8,314.7 447.3,295.2 451.8,275.7 456.3,256.2 460.8,236.7 465.3,217.2 469.8,197.7 474.4,178.3 478.7,159.8 478.7,159.8 478.7,159.8 478.7,159.8 477.7,159.6 458.3,154.6 439.0,149.7 419.6,144.8 400.2,139.9 380.8,134.9 361.4,129.9 342.1,124.9 322.7,119.9 303.4,114.9 285.0,110.1 285.0,110.1 285.0,110.1 285.1,110.1 284.8,111.1 279.4,130.3 274.0,149.6 268.6,168.8 263.2,188.1 257.8,207.3 252.4,226.6 247.0,245.8 241.5,265.1 236.0,284.3 230.8,302.6 230.8,302.6 230.8,302.6 230.8,302.5 231.7,302.8 250.9,308.7 270.0,314.6 289.1,320.5 308.2,326.4 327.3,332.3 346.4,338.2 365.5,344.2 384.6,350.1 403.7,356.1 421.8,361.8 421.8,361.8 421.8,361.8 421.8,361.8 422.1,360.8 428.5,341.9 434.8,322.9 441.2,303.9 447.5,285.0 453.9,266.0 460.3,247.1 466.7,228.1 473.1,209.2 479.6,190.3 485.7,172.3 485.7,172.3 485.7,172.3 485.7,172.3 484.8,172.0 466.0,165.2 447.2,158.3 428.4,151.4 409.7,144.5 390.9,137.6 372.2,130.7 353.5,123.7 334.7,116.7 316.0,109.7 298.2,103.0 298.1,103.0 298.1,103.0 298.1,103.0 297.7,103.9 290.2,122.5 282.7,141.0 275.2,159.6 267.7,178.1 260.2,196.6 252.6,215.1 245.0,233.6 237.4,252.1 229.8,270.6 222.5,288.2 222.5,288.2 222.5,288.2 222.5,288.1" fill="none" stroke="#c4561c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="247.4" cy="327.9" r="5" fill="#fff" stroke="#c4561c" stroke-width="2"/>
+<text x="237" y="332" font-size="12" fill="#c4561c" text-anchor="end" font-weight="700">1</text>
+<circle cx="237.8" cy="315.0" r="5" fill="#fff" stroke="#c4561c" stroke-width="2"/>
+<text x="228" y="319" font-size="12" fill="#c4561c" text-anchor="end" font-weight="700">2</text>
+<circle cx="230.8" cy="302.5" r="5" fill="#fff" stroke="#c4561c" stroke-width="2"/>
+<text x="221" y="307" font-size="12" fill="#c4561c" text-anchor="end" font-weight="700">3</text>
+<circle cx="222.5" cy="288.1" r="5" fill="#fff" stroke="#c4561c" stroke-width="2"/>
+<text x="213" y="292" font-size="12" fill="#c4561c" text-anchor="end" font-weight="700">4</text>
+<circle cx="256.0" cy="334.0" r="6" fill="#0d1b2a"/>
+<text x="264" y="356" font-size="12" fill="#0d1b2a" text-anchor="start" font-weight="700" lang="en">start and true end</text><text x="264" y="356" font-size="12" fill="#0d1b2a" text-anchor="start" font-weight="700" lang="zh-Hant">起點，也是真正的終點</text>
+<text x="68" y="424" font-size="11.5" fill="#8a6500" text-anchor="start" lang="en">beacon 1</text><text x="68" y="424" font-size="11.5" fill="#8a6500" text-anchor="start" lang="zh-Hant">信標 1</text>
+<text x="68" y="56" font-size="11.5" fill="#8a6500" text-anchor="start" lang="en">beacon 2</text><text x="68" y="56" font-size="11.5" fill="#8a6500" text-anchor="start" lang="zh-Hant">信標 2</text>
+<text x="644" y="256" font-size="11.5" fill="#8a6500" text-anchor="end" lang="en">beacon 3</text><text x="644" y="256" font-size="11.5" fill="#8a6500" text-anchor="end" lang="zh-Hant">信標 3</text>
+<text x="644" y="158" font-size="11.5" fill="#8a6500" text-anchor="end" lang="en">marker</text><text x="644" y="158" font-size="11.5" fill="#8a6500" text-anchor="end" lang="zh-Hant">標記</text>
+<polyline points="680.0,36.0 706.0,36.0" fill="none" stroke="#0d1b2a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="714" y="40" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="en">true path: a 1 m square</text><text x="714" y="40" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="zh-Hant">真正的路徑：1 m 的正方形</text>
+<polyline points="680.0,60.0 706.0,60.0" fill="none" stroke="#c4561c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="714" y="64" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="en">wheel odometry, 4 laps</text><text x="714" y="64" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="zh-Hant">輪子 odometry，4 圈</text>
+<circle cx="693" cy="100" r="5" fill="#fff" stroke="#c4561c" stroke-width="2"/>
+<text x="714" y="104" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="en">where odometry thinks</text><text x="714" y="104" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="zh-Hant">odometry 以為的</text>
+<text x="714" y="120" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="en">each lap ended</text><text x="714" y="120" font-size="12.5" fill="#0d1b2a" text-anchor="start" lang="zh-Hant">每圈終點</text>
+<text x="356" y="476" font-size="11.5" fill="#5a6779" text-anchor="middle">x (m)</text>
+<text x="42" y="20" font-size="11.5" fill="#5a6779" text-anchor="end">y (m)</text>
+</svg>

@@ -47,7 +47,7 @@ worksheets differ in what they aim for:
 
 So every worksheet has **two layers**:
 
-- **Core.** The numbered Parts that the session covers. Together they fill about 3 hours, which
+- **Core.** The numbered Parts that the session covers. Together they fill about 3.5 hours, which
   leaves the rest of the 4 for the hands-on, breaks and questions. A member who only reads the
   core leaves with a correct mental model, and with no gaps they don't know about.
   **Times never appear on the page.** The timetable is for the presenter, in the course's
@@ -148,6 +148,7 @@ Start from [`_template/index.html`](_template/index.html). Its pieces:
 | Code note | `<span class="hl" data-note="..." data-note-zh="...">lines</span>` inside a `pre` | a one-sentence note on hover |
 | Terminal | `<pre class="term">` with `.m`, `.a`, `.b`, `.ok`, `.cm` spans | real output |
 | Figure | inline `<svg class="fig" role="img" aria-label="...">` in `figure.wide` | drawn on white, actor colours |
+| Architecture map | `<figure class="archmap" data-map="series" data-here="c1">` (or `data-map="os"`, optional `mini` class and `data-parts`) | "where are we" stack or OS layer map, drawn by `assets/archmap.js` |
 | Take home | `<ul class="goals"><li>I can …</li></ul>` (`li.deeper` for Go deeper items) | what to be able to explain |
 
 Write figures as inline SVG by hand, in the actor colours, with an `aria-label` that says what

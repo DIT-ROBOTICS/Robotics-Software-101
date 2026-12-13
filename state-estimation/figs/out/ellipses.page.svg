@@ -1,0 +1,23 @@
+<svg class="fig" viewBox="0 0 760 210" role="img" aria-label="The EKF driving the first 1 metre side, its position uncertainty drawn as a 2-sigma ellipse every 0.5 seconds. Between fixes, heading uncertainty leaks sideways so the ellipse grows wider. At 2 s and 4 s a LiDAR beacon range-and-bearing fix arrives and shrinks the dashed ellipse into a small filled one.">
+<path d="M60.0 90.0 H700.0" stroke="#0d1b2a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<ellipse cx="135.6" cy="90.0" rx="20.9" ry="20.5" transform="rotate(-90.0 135.6 90.0)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6"/>
+<ellipse cx="215.6" cy="89.9" rx="23.9" ry="21.7" transform="rotate(-90.0 215.6 89.9)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6"/>
+<ellipse cx="295.6" cy="89.9" rx="27.7" ry="22.8" transform="rotate(-90.0 295.6 89.9)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6"/>
+<ellipse cx="375.7" cy="89.7" rx="32.1" ry="23.9" transform="rotate(-90.0 375.7 89.7)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6" stroke-dasharray="4 3"/>
+<ellipse cx="385.5" cy="92.2" rx="12.9" ry="10.2" transform="rotate(157.9 385.5 92.2)" fill="#e3edfb" fill-opacity=".75" stroke="#2266d3" stroke-width="2.6"/>
+<ellipse cx="465.4" cy="91.4" rx="14.8" ry="12.2" transform="rotate(157.7 465.4 91.4)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6"/>
+<ellipse cx="545.4" cy="90.5" rx="16.5" ry="14.0" transform="rotate(156.9 545.4 90.5)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6"/>
+<ellipse cx="625.5" cy="89.6" rx="18.0" ry="15.7" transform="rotate(155.1 625.5 89.6)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6"/>
+<ellipse cx="705.5" cy="88.6" rx="19.5" ry="17.4" transform="rotate(151.8 705.5 88.6)" fill="none" fill-opacity=".75" stroke="#2266d3" stroke-width="1.6" stroke-dasharray="4 3"/>
+<ellipse cx="700.7" cy="87.1" rx="12.4" ry="8.7" transform="rotate(155.4 700.7 87.1)" fill="#e3edfb" fill-opacity=".75" stroke="#2266d3" stroke-width="2.6"/>
+<circle cx="380.0" cy="140" r="5" fill="#8a6500"/>
+<text x="380" y="162" font-size="12" fill="#8a6500" text-anchor="middle" font-weight="700" lang="en">LiDAR beacon fix</text><text x="380" y="162" font-size="12" fill="#8a6500" text-anchor="middle" font-weight="700" lang="zh-Hant">光達信標定位</text>
+<circle cx="700.0" cy="140" r="5" fill="#8a6500"/>
+<text x="700" y="162" font-size="12" fill="#8a6500" text-anchor="middle" font-weight="700" lang="en">LiDAR beacon fix</text><text x="700" y="162" font-size="12" fill="#8a6500" text-anchor="middle" font-weight="700" lang="zh-Hant">光達信標定位</text>
+<circle cx="60.0" cy="90.0" r="4" fill="#0d1b2a"/>
+<text x="60" y="144" font-size="12" fill="#0d1b2a" text-anchor="start" lang="en">start</text><text x="60" y="144" font-size="12" fill="#0d1b2a" text-anchor="start" lang="zh-Hant">起點</text>
+<text x="111" y="26" font-size="12.5" fill="#2266d3" text-anchor="start" font-weight="700" lang="en">every 0.5 s, predict only: the ellipse grows, most of all sideways</text><text x="111" y="26" font-size="12.5" fill="#2266d3" text-anchor="start" font-weight="700" lang="zh-Hant">每 0.5 s，只有 predict：橢圓變大，橫向長得最多</text>
+<text x="60" y="196" font-size="12" fill="#5a6779" text-anchor="start" lang="en">dashed: just before a fix · filled: just after · drawn to scale, at 2σ</text><text x="60" y="196" font-size="12" fill="#5a6779" text-anchor="start" lang="zh-Hant">虛線：定位前一刻 · 填色：定位後 · 照實際比例畫，2σ</text>
+<path d="M636.0 190 h64.0" stroke="#0d1b2a" stroke-width="2"/>
+<text x="668" y="182" font-size="11" fill="#0d1b2a" text-anchor="middle">10 cm</text>
+</svg>

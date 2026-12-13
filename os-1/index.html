@@ -26,6 +26,10 @@
 
 <nav class="map" aria-label="Session map" data-home="../index.html"></nav>
 
+<figure class="archmap" data-map="series" data-here="c1">
+<figcaption><span lang="en">Where OS‑1 sits: the operating system and computer hardware at the bottom of the stack, below ROS 2 communication and every robot layer above it.</span><span lang="zh-Hant">OS‑1 所在的位置：最底下的作業系統與電腦硬體層，在 ROS 2 通訊以及上面所有機器人軟體層之下。</span></figcaption>
+</figure>
+
 <div class="outline" id="outline">
   <div class="outline-h"><span lang="en">In this session</span><span lang="zh-Hant">這堂課的大綱</span></div>
   <ol>
@@ -275,6 +279,10 @@ L3 cache:                                8 MiB (2 instances)</pre>
 <p lang="en">Hundreds of programs want the same cores, the same RAM and the same devices. The <span class="who os">Linux kernel</span> is the program that hands them out: which program runs on which core and for how long, which part of RAM belongs to whom, who may use which device. Every other program has to ask the kernel. <mark>The rest of this course is about the kernel's rules</mark>: for running programs (processes), for stopping them (signals), and for files and devices (permissions).</p>
 <p lang="zh-Hant">幾百個程式都想用同樣的核心、同樣的 RAM、同樣的裝置。<span class="who os">Linux 核心</span>就是負責分配的那個程式：哪個程式在哪個核心上跑、跑多久，RAM 的哪一塊屬於誰，誰可以用哪個裝置。其他每個程式都得去問核心。<mark>這堂課接下來講的，就是核心的規則</mark>：關於正在跑的程式（process）、關於停止它們（signal），以及關於檔案和裝置（權限）。</p>
 
+<figure class="archmap" data-map="os" data-parts="os-1">
+<figcaption><span lang="en">One Linux computer, from your keyboard down to the hardware. The numbered pills mark which Part of OS‑1 lands on each box; a small copy of this map sits at the start of each later Part so you always see where it fits.</span><span lang="zh-Hant">一台 Linux 電腦的分層，從鍵盤前的你一路往下到硬體。數字標記 OS‑1 的各個部分落在哪一塊；後面每個部分開頭都有這張圖的縮小版，讓你隨時看得出它接在哪裡。</span></figcaption>
+</figure>
+
 <div class="quiz">
   <button><span lang="en"><b>RAM is full, so Linux moves some of it to the SSD (this is called <i>swap</i>).</b> What happens to the robot?</span><span lang="zh-Hant"><b>RAM 滿了，Linux 把一部分搬到 SSD 上（這叫 <i>swap</i>）。</b>機器人會怎樣？</span><span class="ans"><span lang="en">Everything slows down, badly: data that took 100 ns to read now takes tens of microseconds, hundreds of times longer. Control loops come late. <code>free -h</code> shows how much swap is in use.</span><span lang="zh-Hant">所有東西都變得很慢：原本 100 ns 就讀得到的資料，現在要幾十微秒，慢了幾百倍。控制迴圈開始遲到。<code>free -h</code> 會顯示用了多少 swap。</span></span></button>
   <button><span lang="en"><b>A node starts slowly the first time and fast the second time.</b> Why?</span><span lang="zh-Hant"><b>一個 node 第一次啟動很慢，第二次就很快。</b>為什麼？</span><span class="ans"><span lang="en">The first time, its files (Python, the libraries) are read from the SSD. The kernel keeps a copy in otherwise unused RAM, so the second start reads them from RAM. That copy is the <code>buff/cache</code> column of <code>free -h</code>.</span><span lang="zh-Hant">第一次，它的檔案（Python、函式庫）要從 SSD 讀。核心會把一份副本留在沒在用的 RAM 裡，所以第二次啟動是從 RAM 讀。那份副本就是 <code>free -h</code> 的 <code>buff/cache</code> 欄。</span></span></button>
@@ -290,6 +298,7 @@ L3 cache:                                8 MiB (2 instances)</pre>
 
 <!-- ============================================================ -->
 <h2 id="process"><small><span lang="en">Part 3</span><span lang="zh-Hant">第 3 部分</span></small><span lang="en">A node is a process</span><span lang="zh-Hant">node 就是一個 process</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os1-p3"><figcaption><span lang="en">Part 3: user-space processes, containers, system calls and the kernel's process table.</span><span lang="zh-Hant">第 3 部分：使用者空間的 process、容器、system call 與核心的 process 紀錄。</span></figcaption></figure>
 
 <h3><span lang="en">What the kernel keeps for each process</span><span lang="zh-Hant">核心為每個 process 記錄的東西</span></h3>
 <p lang="en">Part 1 said a process is a program that is running. With Part 2's picture we can say what that means. <code>driver.py</code> is a file on the SSD. So is <code>/usr/bin/python3</code>, the program that runs it, and so are the ROS libraries it uses. To run a program, the <span class="who os">kernel</span> copies it from the SSD into RAM (Part 2 showed why) and gives it a core to run on. The running program, together with everything the kernel keeps track of for it, is a <b>process</b>.</p>
@@ -505,6 +514,7 @@ rclcpp_components</pre>
 
 <!-- ============================================================ -->
 <h2 id="signals"><small><span lang="en">Part 4</span><span lang="zh-Hant">第 4 部分</span></small><span lang="en">Stopping a process: signals</span><span lang="zh-Hant">停止 process：signal</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os1-p4"><figcaption><span lang="en">Part 4: signals from your terminal or <code>kill</code>, across the system call boundary to processes.</span><span lang="zh-Hant">第 4 部分：從終端機或 <code>kill</code> 發出的 signal，跨過 system call 邊界送到 process。</span></figcaption></figure>
 
 <p lang="en">Nothing outside a process can reach into it and stop it. Instead, the <span class="who os">kernel</span> delivers it a <b>signal</b>: a short notice with a number and a name. <code>kill</code> is the command that asks the kernel to send one; despite its name, it only sends a notice. These are the signals you will meet:</p>
 <p lang="zh-Hant">process 外面的東西沒辦法伸手進去把它停掉。取而代之的是，<span class="who os">核心</span>送給它一個 <b>signal</b>：一個帶編號和名字的簡短通知。<code>kill</code> 就是請核心送 signal 的指令；雖然叫 kill，它只是送一個通知。你會遇到的 signal 有這些：</p>
@@ -611,6 +621,7 @@ real	0m0.310s
 
 <!-- ============================================================ -->
 <h2 id="daemons"><small><span lang="en">Part 5</span><span lang="zh-Hant">第 5 部分</span></small><span lang="en">Daemons: processes with no terminal</span><span lang="zh-Hant">daemon：沒有終端機的 process</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os1-p5"><figcaption><span lang="en">Part 5: daemons, processes detached from your terminal.</span><span lang="zh-Hant">第 5 部分：daemon，和你的終端機切斷關係的 process。</span></figcaption></figure>
 
 <h3><span lang="en">When the SSH session drops</span><span lang="zh-Hant">SSH 斷線的時候</span></h3>
 <p lang="en">On a robot you usually work over SSH: your terminal is on your laptop, and the shell runs on the robot. When the connection drops, from bad Wi‑Fi or a closed laptop lid, the robot's side of the terminal disappears. The kernel then sends <b>SIGHUP</b> ("hang up") to the terminal's foreground process group: the launcher and every node in it. We did exactly that to a terminal running our launch. Five seconds later:</p>
@@ -776,6 +787,7 @@ tmux attach -t robot</pre>
 
 <!-- ============================================================ -->
 <h2 id="perms"><small><span lang="en">Part 6</span><span lang="zh-Hant">第 6 部分</span></small><span lang="en">Who may touch this file</span><span lang="zh-Hant">誰可以碰這個檔案</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os1-p6"><figcaption><span lang="en">Part 6: the kernel's permission checks on files and device files.</span><span lang="zh-Hant">第 6 部分：核心對檔案與裝置檔的權限檢查。</span></figcaption></figure>
 
 <p lang="en">Every process runs as a <b>user</b>, and every file belongs to one user and one group. Before a process opens a file, the <span class="who os">kernel</span> compares the two. <code>id</code> shows who you are:</p>
 <p lang="zh-Hant">每個 process 都以某個<b>使用者</b>的身分執行，每個檔案都屬於一個使用者和一個群組。process 要開檔案之前，<span class="who os">核心</span>會比對這兩者。<code>id</code> 告訴你你是誰：</p>
@@ -842,6 +854,7 @@ drwxr-xr-x 2 member member 60 Nov 20 17:31 my_pkg</pre>
 
 <!-- ============================================================ -->
 <h2 id="libs"><small><span lang="en">Part 7</span><span lang="zh-Hant">第 7 部分</span></small><span lang="en">Code you didn't compile</span><span lang="zh-Hant">不是你編譯的程式碼</span></h2>
+<figure class="archmap mini" data-map="os" data-here="os1-p7"><figcaption><span lang="en">Part 7: shared libraries on the SSD, loaded into your process at start time.</span><span lang="zh-Hant">第 7 部分：放在 SSD 上的共享函式庫，在程式啟動時載入 process。</span></figcaption></figure>
 
 <p lang="en">Most of the code in a running node isn't yours. A C++ node is an <b>executable</b>, but much of its code sits in <b>shared libraries</b> (<code>.so</code> files): ROS's client library, the message types, DDS. They are separate files, found and loaded <mark>when the program starts, not when it is built</mark>. <code>ldd</code> lists what a program needs and where each one was found (in a shell that sourced ROS; three lines of many):</p>
 <p lang="zh-Hant">正在跑的 node 裡，大部分的程式碼都不是你的。C++ node 是一個<b>執行檔</b>，但它的很多程式碼放在<b>共享函式庫</b>（<code>.so</code> 檔）裡：ROS 的 client library、message 型別、DDS。它們是獨立的檔案，<mark>在程式啟動時才被找到並載入，而不是在編譯時</mark>。<code>ldd</code> 會列出一個程式需要什麼、各自在哪裡找到（在 source 過 ROS 的 shell 裡；節錄三行）：</p>
@@ -1040,6 +1053,7 @@ lr-x------ 1 root root 64 Nov 20 09:29 11 -> /dev/shm/fastrtps_port7413_el
 
 <footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101 · OS‑1</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣 · OS‑1</span></footer>
 </div>
+<script src="../assets/archmap.js"></script>
 <script src="../assets/worksheet.js"></script>
 </body>
 </html>

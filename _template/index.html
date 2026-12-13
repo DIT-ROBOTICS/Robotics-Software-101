@@ -29,6 +29,19 @@
 
 <nav class="map" aria-label="Session map" data-home="../index.html"></nav>
 
+<!-- "Where are we" maps (assets/archmap.js; load it before worksheet.js at the bottom of the page).
+     An empty figure, and the script draws the map into it, in both languages:
+       <figure class="archmap" data-map="series" data-here="c2"></figure>
+           the robot software stack with this course's layer marked (c1 to c7); add class="archmap mini"
+           for the small one that floats beside the text
+       <figure class="archmap" data-map="os" data-parts="os-1" data-here="os1-p4"></figure>
+           the layers of one Linux computer (OS-1 and OS-2), with the course's Part numbers on the
+           layers each Part touches, and one Part marked
+       <figure class="archmap mini" data-map="os" data-here="os1-p4"></figure>
+           small OS map for the start of a Part, floated right beside the text (full width on a phone)
+     A <figcaption> inside the figure stays under the map. The tour page (../tour.html) uses the series
+     map; the header of assets/archmap.js lists every id that data-here accepts. -->
+
 <!-- ============================================================ -->
 <h2 id="silent"><small><span lang="en">Part 1</span><span lang="zh-Hant">第 1 部分</span></small><span lang="en">A node that goes silent</span><span lang="zh-Hant">一個突然安靜的 node</span></h2>
 

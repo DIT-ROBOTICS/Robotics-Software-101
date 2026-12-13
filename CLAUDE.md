@@ -15,7 +15,7 @@ Course materials for the DIT robotics club. Read `README.md` (format and teachin
   punctuation, ROS terms in English. See "Languages" in README.md.
 - **No times on any page.** The timetable goes in the course's `SESSION.md`, for the presenter.
 - The model is the NTHU OS26 worksheets (os26.sys-nthu.tw), adapted to a club: one 4-hour live
-  session per course, a core of about 3 hours, and "Go deeper" material for later. See README.md.
+  session per course, a core of about 3.5 hours, and "Go deeper" material for later. See README.md.
 - In a walkthrough, mark each section's kind (`before`, `bug`, `fix`, `recap`) so the move from the
   bug to the fix is impossible to miss. The first section is "before the bug shows up", never
   "it works": the bug is already in the code.

@@ -4,7 +4,7 @@ For the presenter. Members never see this file: the worksheet shows no times. (T
 so anyone can still read it on GitHub. Keep it to timing and teaching notes.)
 
 The session is about 4 hours. The core Parts below fill about 1 h 40 min in this short example; a
-real course aims at about 3 hours, which leaves the rest for the hands-on, breaks and questions.
+real course aims at about 3.5 hours, which leaves the rest for the hands-on, breaks and questions.
 
 | Part | Time | What happens |
 |---|---|---|

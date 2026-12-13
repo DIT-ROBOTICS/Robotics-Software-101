@@ -200,8 +200,8 @@ const STEPS = [
       return { hot: ['line', 'hp'], call: { who: wheels, act: 'x_odo + STEP, P_odo + Q', ret: '90.0 ± 4.4' } }; } },
 
   { part: B, title: T(`Steps 3 to 7: the bell keeps spreading`, '第 3 到 7 步：鐘形一直攤開'),
-    narr: T(`Five more steps of the same: σ goes 5.3, 6.1, 6.8, 7.4, 8.0. The guess is 190.0; the robot is really at 184.3. Look at the last two rows of the table. The error itself goes up and down (6.4, then 3.9, then 2.4): each step's slip is random, and sometimes one cancels the last. But σ, how far off the guess could be, only goes up. <mark>P only ever has Q added to it (line 31), so it can only grow.</mark> This is drift from Part 3, written as one line of code.`,
-            `同樣的事再五步：σ 變成 5.3、6.1、6.8、7.4、8.0。猜測是 190.0；機器人其實在 184.3。看表格最後兩列。誤差本身會忽大忽小（6.4、3.9、2.4）：每一步的打滑是隨機的，有時候剛好抵銷上一步。但 σ，也就是猜測可能差多少，只會往上。<mark>P 只會一直被加上 Q（第 31 行），所以它只會變大。</mark>這就是第 3 部分的漂移，寫成一行程式碼。`),
+    narr: T(`Five more steps of the same: σ goes 5.3, 6.1, 6.8, 7.4, 8.0. The guess is 190.0; the robot is really at 184.3. Look at the last two rows of the table. The error itself goes up and down (6.4, then 3.9, then 2.4): each step's slip is random, and sometimes one cancels the last. But σ, how far off the guess could be, only goes up. <mark>P only ever has Q added to it (line 31), so it can only grow.</mark> This is drift from Part 2, written as one line of code.`,
+            `同樣的事再五步：σ 變成 5.3、6.1、6.8、7.4、8.0。猜測是 190.0；機器人其實在 184.3。看表格最後兩列。誤差本身會忽大忽小（6.4、3.9、2.4）：每一步的打滑是隨機的，有時候剛好抵銷上一步。但 σ，也就是猜測可能差多少，只會往上。<mark>P 只會一直被加上 Q（第 31 行），所以它只會變大。</mark>這就是第 2 部分的漂移，寫成一行程式碼。`),
     apply: s => { s.k = 7; s.cur = [31]; for (let k = 3; k <= 7; k++) s.rows.push(odoRow(k)); s.fresh = 6;
       return { hot: ['line', 'hp'], call: { who: wheels, act: 'P_odo + Q, five times', ret: '190.0 ± 8.0', bad: true } }; } },
 

@@ -79,8 +79,8 @@ ros2 launch pipeline.launch.py</pre>
 <p lang="en">A <b>robot stack</b> is all the software and hardware of a robot, drawn as layers. Read the map in two parts: the main loop from top to bottom, and the three foundation bands underneath.</p>
 <p lang="zh-Hant"><b>機器人 stack</b> 指的是一台機器人所有的軟體和硬體，畫成一層一層。這張地圖分兩部分讀：由上往下的主要迴圈，以及底下三層地基。</p>
 
-<p lang="en"><b>The main loop</b> runs top to bottom, starting from the real world and the robot's task. Perception (06) and State estimation (04) sit side by side because both read from Sensors, and both feed into Decision, Planning and Control (05):</p>
-<p lang="zh-Hant"><b>主要迴圈</b>由上往下走，從真實世界與機器人的任務開始。感知（06）和狀態估測（04）並排，因為兩者都讀感測器的資料，也一起交給決策、規劃與控制（05）：</p>
+<p lang="en"><b>The main loop</b> runs top to bottom, starting from the real world and the robot's task. Perception and State estimation (04) sit side by side because both read from Sensors, and both feed into Decision, Planning and Control (05). Machine learning (06) is the bracket on the left, not a layer: a learned model can fill Perception, Decision or Control:</p>
+<p lang="zh-Hant"><b>主要迴圈</b>由上往下走，從真實世界與機器人的任務開始。感知和狀態估測（04）並排，因為兩者都讀感測器的資料，也一起交給決策、規劃與控制（05）。機器學習（06）是左邊的括號，不是其中一層：感知、決策或控制都可以換成學出來的模型：</p>
 
 <table class="t">
   <tr><th><span lang="en">Box</span><span lang="zh-Hant">方塊</span></th><th><span lang="en">Answers</span><span lang="zh-Hant">回答什麼</span></th><th><span lang="en">Hands on</span><span lang="zh-Hant">交出去的東西</span></th><th><span lang="en">Course</span><span lang="zh-Hant">課</span></th></tr>

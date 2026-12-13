@@ -54,15 +54,15 @@
   const g = (id, body, cls) => `<g class="am-el ${cls || ''}" data-id="${id}">${body}</g>`;
 
   /* ---------- the series map: the robot stack, and which course teaches which layer ---------- */
-  // ids: c07 (the landscape band and bracket), world, sensors, perc, est, dpc (the course 05 box),
+  // ids: c07 (the landscape band and bracket), c06 (the learning bracket on the left), world, sensors, perc, est, dpc (the course 05 box),
   // decide, plan, control, act, ros, os, hw
   const SERIES_HERE = {
-    c1: 'os hw', c2: 'os hw', c3: 'ros', c4: 'est', c5: 'dpc decide plan control', c6: 'perc', c7: 'c07',
+    c1: 'os hw', c2: 'os hw', c3: 'ros', c4: 'est', c5: 'dpc decide plan control', c6: 'c06 perc decide control', c7: 'c07',
   };
   const SERIES_PARENT = { decide: 'dpc', plan: 'dpc', control: 'dpc' };
 
   function seriesFull() {
-    const W = 760, X0 = 58, X1 = 704, CW = X1 - X0;
+    const W = 802, X0 = 100, X1 = 746, CW = X1 - X0;
     let s = '', y = 12;
     // course 07: a band on top and a bracket down the right side, over every layer
     {
@@ -87,10 +87,9 @@
     s += arrow(X0 + half / 2, 180, X0 + half / 2, 198) + arrow(xR + half / 2, 180, xR + half / 2, 198);
     y = 200;
     {
-      const [c1, w1] = chip(X0 + 14, y + 12, '06');
-      s += g('perc', rect(X0, y, half, 68, 'am-box') + c1 +
-        tx(X0 + 22 + w1, y + 26, 'Perception', '感知', 'am-t') +
-        tx(X0 + 14, y + 52, 'learned models: from pixels to detections', '學出來的模型：從像素到偵測結果', 'am-d'));
+      s += g('perc', rect(X0, y, half, 68, 'am-box') +
+        tx(X0 + 14, y + 26, 'Perception', '感知', 'am-t') +
+        tx(X0 + 14, y + 52, 'objects and obstacles from camera and LiDAR', '從相機和 LiDAR 找出物件和障礙物', 'am-d'));
       const [c2, w2] = chip(xR + 14, y + 12, '04');
       s += g('est', rect(xR, y, half, 68, 'am-box') + c2 +
         tx(xR + 22 + w2, y + 26, 'State estimation', '狀態估測', 'am-t') +
@@ -120,8 +119,14 @@
       tx(X0 + 14, y + 25, 'Actuators', '致動器', 'am-t') +
       tx(X0 + 320, y + 25, 'motors and motor drivers · servos', '馬達與馬達驅動器 · 伺服馬達', 'am-d'));
     // the loop back to the world, up the left side
-    s += `<g class="am-flow"><path d="M${X0} 500 H${X0 - 26} V100 H${X0 - 8}"/><polygon points="${X0},100 ${X0 - 9},95.5 ${X0 - 9},104.5"/></g>` +
-      side(X0 - 34, 300, 'the robot moves, the world changes', '機器人動了，世界跟著變', -90);
+    s += `<g class="am-flow"><path d="M${X0} 500 H${X0 - 68} V100 H${X0 - 8}"/><polygon points="${X0},100 ${X0 - 9},95.5 ${X0 - 9},104.5"/></g>` +
+      side(X0 - 76, 300, 'the robot moves, the world changes', '機器人動了，世界跟著變', -90);
+    // course 06: a bracket down the left side, over the boxes a learned model can fill
+    {
+      const [c, cw] = chip(X0 - 44, 222, '06');
+      s += g('c06', `<path class="am-brk" d="M${X0 - 4} 234 H${X0 - 14} V432 H${X0 - 4} M${X0 - 14} 348 H${X0 - 4}"/>` + c +
+        side(X0 - 30, 340, 'learned models', '學出來的模型', -90));
+    }
     // the foundation
     s += tx(X0, 548, 'Under every layer above', '上面每一層的底下', 'am-k');
     s += `<path class="am-rule" d="M${X0 + 190} 544 H${X1}"/>`;
@@ -140,7 +145,7 @@
   }
 
   function seriesMini() {
-    const W = 400, X0 = 34, X1 = 368, CW = X1 - X0;
+    const W = 424, X0 = 58, X1 = 392, CW = X1 - X0;
     let s = '';
     {
       const [c, cw] = chip(X0 + 8, 10, '07', 16);
@@ -155,8 +160,8 @@
     const half = (CW - 8) / 2, xR = X0 + half + 8;
     s += arrow(X0 + half / 2, 98, X0 + half / 2, 107) + arrow(xR + half / 2, 98, xR + half / 2, 107);
     {
-      const [c1, w1] = chip(X0 + 8, 116, '06', 16), [c2, w2] = chip(xR + 8, 116, '04', 16);
-      s += g('perc', rect(X0, 108, half, 32, 'am-box') + c1 + tx(X0 + 14 + w1, 129, 'Perception', '感知', 'am-t3'));
+      const [c2, w2] = chip(xR + 8, 116, '04', 16);
+      s += g('perc', rect(X0, 108, half, 32, 'am-box') + tx(X0 + 10, 129, 'Perception', '感知', 'am-t3'));
       s += g('est', rect(xR, 108, half, 32, 'am-box') + c2 + tx(xR + 14 + w2, 129, 'State estimation', '狀態估測', 'am-t3'));
     }
     s += arrow(X0 + half / 2, 140, X0 + half / 2, 149) + arrow(xR + half / 2, 140, xR + half / 2, 149);
@@ -172,7 +177,11 @@
     }
     s += arrow(X0 + CW / 2, 222, X0 + CW / 2, 231);
     s += row('act', 232, 24, 'am-hw', 'Actuators', '致動器');
-    s += `<g class="am-flow"><path d="M${X0} 244 H${X0 - 16} V52 H${X0 - 7}"/><polygon points="${X0},52 ${X0 - 8},48 ${X0 - 8},56"/></g>`;
+    s += `<g class="am-flow"><path d="M${X0} 244 H${X0 - 44} V52 H${X0 - 7}"/><polygon points="${X0},52 ${X0 - 8},48 ${X0 - 8},56"/></g>`;
+    {
+      const [c, cw] = chip(X0 - 36, 152, '06', 16);
+      s += g('c06', `<path class="am-brk" d="M${X0 - 3} 124 H${X0 - 10} V197 H${X0 - 3}"/>` + c);
+    }
     s += `<path class="am-rule" d="M${X0} 266 H${X1}"/>`;
     const bands = [['ros', 'am-mw', ['03'], 'ROS 2 communication', 'ROS 2 通訊'], ['os', 'am-os', ['01', '02'], 'Operating system', '作業系統'], ['hw', 'am-hw', [], 'Hardware', '硬體']];
     bands.forEach(([id, cls, ch, en, zh], i) => {
@@ -345,8 +354,8 @@
     } else {
       d = mini ? seriesMini() : seriesFull(); parent = SERIES_PARENT;
       here = here.split(/\s+/).map(h => SERIES_HERE[h] || h).join(' ').trim();
-      label = ['The robot software stack, top to bottom: the real world and the task; sensors; perception (course 06) and state estimation (course 04) side by side; decision, planning and control (course 05); actuators, which act on the world again. Under them: ROS 2 communication (course 03), the operating system (courses 01 and 02) and the computer hardware. Course 07 ties every layer together.',
-        '機器人軟體 stack，由上到下：真實世界與任務；感測器；並排的感知（第 6 堂）和狀態估測（第 4 堂）；決策、規劃與控制（第 5 堂）；致動器，再作用回世界。它們底下是 ROS 2 通訊（第 3 堂）、作業系統（第 1、2 堂）和電腦硬體。第 7 堂把每一層串起來。'];
+      label = ['The robot software stack, top to bottom: the real world and the task; sensors; perception and state estimation (course 04) side by side; decision, planning and control (course 05); actuators, which act on the world again. Course 06, machine learning, is a bracket beside perception, decision and control: a learned model can fill any of them. Under them: ROS 2 communication (course 03), the operating system (courses 01 and 02) and the computer hardware. Course 07 ties every layer together.',
+        '機器人軟體 stack，由上到下：真實世界與任務；感測器；並排的感知和狀態估測（第 4 堂）；決策、規劃與控制（第 5 堂）；致動器，再作用回世界。第 6 堂機器學習是旁邊的括號，涵蓋感知、決策和控制：每一格都可以換成學出來的模型。它們底下是 ROS 2 通訊（第 3 堂）、作業系統（第 1、2 堂）和電腦硬體。第 7 堂把每一層串起來。'];
     }
     const one = (d, cls) => `<svg class="fig am ${cls}" viewBox="0 0 ${d.W} ${d.H}" role="img" aria-label="${esc(L(label[0], label[1]))}">${d.body}</svg>`;
     // a full map also carries its small version: on a phone the full one's text would be too small to read

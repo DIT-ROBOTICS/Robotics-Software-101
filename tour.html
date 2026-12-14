@@ -81,8 +81,10 @@
   <li lang="zh-Hant">分辨 process 和執行緒，並說出排程器怎麼讓它們輪流；</li>
   <li lang="en">choose an executor and callback groups, and predict which callback waits for which;</li>
   <li lang="zh-Hant">選擇 executor 和 callback group，並預測哪個 callback 會等哪個；</li>
-  <li lang="en">spot a data race on a shared counter and fix it; follow a byte from a serial port into your node.</li>
-  <li lang="zh-Hant">找出共用計數器上的 data race 並修好它；跟著一個 byte 從 serial port 走進你的 node。</li>
+  <li lang="en">spot a data race on a shared counter and fix it; follow a byte from a serial port into your node;</li>
+  <li lang="zh-Hant">找出共用計數器上的 data race 並修好它；跟著一個 byte 從 serial port 走進你的 node；</li>
+  <li lang="en">say how firmware on a microcontroller differs: a super loop or FreeRTOS tasks, and how micro-ROS makes the MCU a ROS node.</li>
+  <li lang="zh-Hant">說出微控制器上的韌體有什麼不同：super loop 或 FreeRTOS 的 task，以及 micro-ROS 怎麼讓 MCU 變成一個 ROS node。</li>
 </ul>
 <p class="muted" lang="en"><b>Why it is worth it:</b> deadlocked executors, callbacks that never run and "why is my loop late?" are hard to reason about without this model. It is also the bridge to firmware: interrupts and device I/O are where Linux meets the microcontroller.</p>
 <p class="muted" lang="zh-Hant"><b>為什麼值得：</b>卡死的 executor、永遠不會執行的 callback、「為什麼我的 loop 會遲到？」，沒有這個模型很難想清楚。它也是通往韌體的橋：中斷和裝置 I/O 就是 Linux 和微控制器相遇的地方。</p>
@@ -149,8 +151,8 @@
 <ul>
   <li lang="en">explain overfitting, gradients, Bayes' theorem, cross-entropy, KL divergence, and why losses come from maximum likelihood and MAP;</li>
   <li lang="zh-Hant">說明過擬合、梯度、貝氏定理、cross-entropy、KL divergence，以及為什麼常見的 loss 來自最大概似與 MAP；</li>
-  <li lang="en">derive backprop by hand on a three-layer neural network and check the gradients against numbers;</li>
-  <li lang="zh-Hant">親手在三層神經網路上推導 backprop，並用數字驗證梯度；</li>
+  <li lang="en">explain the idea behind backprop: an error signal flowing backward through the same weights, so one backward pass gives every gradient;</li>
+  <li lang="zh-Hant">說明 backprop 背後的直覺：誤差訊號沿著同一組權重往回流，所以跑一次反向傳播就拿到所有梯度；</li>
   <li lang="en">say what CNNs, RNNs and Transformers each assume about their input and where each one fits;</li>
   <li lang="zh-Hant">說出 CNN、RNN 和 Transformer 各自對輸入做了什麼假設，以及各自適合用在哪裡；</li>
   <li lang="en">place self-supervised learning, generative models (VAE, flow matching, diffusion) and reinforcement learning on one map.</li>

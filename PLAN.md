@@ -131,9 +131,11 @@ presenter decides per room whether to teach a recap or pass over it quickly.
    2026-12-10: the executor swap alone is safe, 5 of 5 runs gave 200000, because callbacks with no
    group share the node's default mutually exclusive group; with one group each, 6 of 6 runs lost
    updates, 121k–171k.)
-2. **Virtual memory:** every process gets its own address space; pages; why a bad pointer is a
-   segfault in your process and not a corrupted neighbour. Shared memory between processes: how
-   DDS can pass large messages without copying (and why containers set `ipc: host`).
+2. **Virtual memory (short; cut 2026-12-15 to make room for Part 5's lock implementation):**
+   every process gets its own address space, so a bad pointer is a segfault in your process and
+   not a corrupted neighbour. One sentence on shared memory (how DDS can pass large messages
+   without copying, and why containers set `ipc: host`). Pages and page tables move to Go deeper;
+   Part 6's box makes the MCU contrast (one address space, no protection).
 3. **Threads and the OS scheduler:** process vs thread (threads share one address space, which is
    what makes the puzzle possible). More threads than cores, so the kernel takes turns:
    scheduling schemes from the familiar to Linux's: first come first served, round robin with a
@@ -159,11 +161,25 @@ presenter decides per room whether to teach a recap or pass over it quickly.
    own small C++ example, taught here in full. (Course 05 takes the same rule up to the
    blackboard, where the lock lives in a library and order becomes a game-logic question; don't
    teach those here.)
+   **How a lock is built** (added 2026-12-15, the part that carries over to firmware): a lock
+   needs one step no other core can split, and only the hardware can give it: an atomic
+   test-and-set or compare-and-swap (on x86 a `lock`-prefixed instruction; on Cortex-M3 and up,
+   `LDREX`/`STREX`; Cortex-M0 has neither). A spinlock built from `std::atomic_flag` (about 6
+   lines, worth showing). Why spinning wastes a core, so a Linux mutex sleeps instead: the fast
+   path stays in user space, and only a contended lock asks the kernel to put the thread to sleep
+   (futex). On a single-core MCU there is no other core, so the critical section is "turn off
+   interrupts" (FreeRTOS `taskENTER_CRITICAL`), which must stay a few lines long. FreeRTOS mutex
+   vs binary semaphore: the mutex has priority inheritance, linked back to Part 3's priorities
+   (priority inversion itself stays in Go deeper). The Go deeper box on `std::atomic` folds into
+   this.
 6. **Interrupts and devices:** one idea: how a byte gets from the UART to your node. Polling vs
    interrupts vs DMA; the interrupt on the MCU side, the driver and `read()` on the Linux side
    (`/proc/interrupts`). Exceptions in one paragraph, linked back to Part 2's segfault. A short
-   box: the same ideas on an MCU with an RTOS (tasks, priorities, timer interrupts; FreeRTOS),
-   linked back to Part 3's priorities.
+   box: the same ideas on an MCU. What an embedded system is (one program, one address space, no
+   virtual memory: linked back to Part 2), the super loop, then an RTOS (tasks, priorities, timer
+   interrupts; FreeRTOS, linked back to Part 3's priorities), and micro-ROS vs a serial bridge
+   (rclc on the MCU, the agent on the computer; course 07 Part 3 goes further). Added 2026-12-15
+   so the series also speaks to firmware members.
 
 **Code shown (OS‑2 Parts 1, 3, 4, 5; about 50 lines on the page in all):** Part 1: the two
 callbacks' body (`count_++`, 3 lines), the two group lines and the one-line executor swap; output
@@ -179,8 +195,10 @@ faults and the out-of-memory killer; priority inversion; seeing where a hung pro
 (`py-spy dump`, gdb `thread apply all bt`).
 
 **Why it matters:** concurrency bugs in ROS (deadlocked executors, callbacks that never run, data
-races between timers and subscriptions) are hard to reason about without this model, and "why is
-my loop late on the robot?" starts from the scheduler. It is also the bridge to firmware:
+races between timers and subscriptions) are hard to reason about without this model, and the
+same locks, built from the same atomic instructions, protect data shared between a task and an
+interrupt handler in firmware; and "why is my loop late on the robot?" starts from the
+scheduler. It is also the bridge to firmware:
 interrupts and device I/O are where Linux meets the MCU.
 
 **Built (2026-12-10, `os-2/`):** two recaps (ROS 2 C++ + executors and callback groups before
@@ -190,6 +208,10 @@ and priority inversion, PREEMPT_RT, cache lines, OOM), Walkthrough 1 (`walk/coun
 (plain C/C++, `make`). Deadlock example is `ask_blocking` (C++), fixed by the recap's `add_client`.
 Polling vs blocking is measured with `reader.c` on a named pipe; `/proc/interrupts` is read on the
 host (Docker hides it). The image gained `gdb`. Core with quick recaps: about 3 h 25 min.
+
+**Planned rework (2026-12-15, plan only, the site is not rebuilt yet):** Part 2 shortened, Part 5
+gains "how a lock is built" (above). The page still has the full Part 2 and no lock-building
+section.
 
 ## 3. Networking & Virtualization
 

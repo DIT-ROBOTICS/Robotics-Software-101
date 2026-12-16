@@ -67,8 +67,8 @@ docker run -it --rm --name dm -v "$PWD/decision-making/code":/code dit-course ba
 # inside the container:
 cd /code &amp;&amp; colcon build
 source install/setup.bash</pre>
-  <p lang="en">The code is in <a href="code/"><code>decision-making/code/</code></a>, one ROS 2 package called <code>match_demo</code>. No robot needed: the match is simulated.</p>
-  <p lang="zh-Hant">程式碼在 <a href="code/"><code>decision-making/code/</code></a>，是一個叫 <code>match_demo</code> 的 ROS 2 package。不需要機器人：比賽是模擬的。</p>
+  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/decision-making/code"><code>decision-making/code/</code></a>, one ROS 2 package called <code>match_demo</code>. No robot needed: the match is simulated.</p>
+  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/decision-making/code"><code>decision-making/code/</code></a>，是一個叫 <code>match_demo</code> 的 ROS 2 package。不需要機器人：比賽是模擬的。</p>
 </div>
 
 <!-- ============================================================ -->
@@ -1587,8 +1587,8 @@ before the start: rival x = 2.42 m
 <p lang="zh-Hant">規劃出來的路徑只是地圖上的一條線；要有 controller 送出速度指令、馬達跟著轉，機器人才會動。在我們的機器人上，有兩層回授迴圈接起這段路：nav 的路徑 controller 輸出 <code>cmd_vel</code>，底盤韌體再讓每顆輪子跟上目標轉速。</p>
 
 <h3><span lang="en">Recap: the wheel PI loop</span><span lang="zh-Hant">複習：每顆輪子的 PI 迴圈</span></h3>
-<p lang="en">The club's STM32 tutorial already covers encoders, PID and mecanum kinematics. Here is where that loop sits in the stack: inverse kinematics turns <code>cmd_vel</code> into target speeds for each wheel, and the chassis firmware runs a <b>PI</b> loop per wheel at <b>1 kHz</b> from a hardware timer interrupt (as in <a href="../os-2/index.html#io">OS‑2, Part 6</a>). Three facts explain its shape:</p>
-<p lang="zh-Hant">社團的 STM32 教學已經介紹過編碼器、PID 和麥克納姆輪運動學。它在整座 stack 裡的位置是這樣的：逆運動學把 <code>cmd_vel</code> 轉成每顆輪子的目標轉速，底盤韌體再透過硬體 timer interrupt 以 <b>1 kHz</b> 對每顆輪子跑一個 <b>PI</b> 迴圈（見 <a href="../os-2/index.html#io">OS‑2 第 6 部分</a>）。三個重點就能說明它為什麼長這樣：</p>
+<p lang="en">The club's STM32 tutorial already covers encoders, PID and mecanum kinematics. Here is where that loop sits in the stack: inverse kinematics turns <code>cmd_vel</code> into target speeds for each wheel, and the chassis firmware runs a <b>PI</b> loop per wheel at <b>1 kHz</b> from a hardware timer interrupt (as in <a href="../os-2/index.html#devices">OS‑2, Part 6</a>). Three facts explain its shape:</p>
+<p lang="zh-Hant">社團的 STM32 教學已經介紹過編碼器、PID 和麥克納姆輪運動學。它在整座 stack 裡的位置是這樣的：逆運動學把 <code>cmd_vel</code> 轉成每顆輪子的目標轉速，底盤韌體再透過硬體 timer interrupt 以 <b>1 kHz</b> 對每顆輪子跑一個 <b>PI</b> 迴圈（見 <a href="../os-2/index.html#devices">OS‑2 第 6 部分</a>）。三個重點就能說明它為什麼長這樣：</p>
 <ul>
   <li><span lang="en"><b>Why I is there:</b> proportional gain (P) pushes harder when error is large, but against friction or load it settles slightly short of the target. Adding an integral term (I) sums past error until that steady-state error disappears.</span><span lang="zh-Hant"><b>為什麼需要 I：</b>比例項（P）在誤差大時出力大，但面對摩擦力或負載時，單靠 P 會停在比目標稍慢的地方。加上積分項（I）累積過去的誤差，就能消除這個穩態誤差。</span></li>
   <li><span lang="en"><b>Why the integral is clamped:</b> if a wheel stalls against a wall or a crate, an unclamped integral keeps growing (<b>windup</b>), causing a sudden lurch once the wheel breaks free. Clamping the integral prevents that backlog.</span><span lang="zh-Hant"><b>為什麼積分要加限幅（clamp）：</b>如果輪子頂到牆或箱子卡住了，沒有限幅的積分會越積越大（<b>windup</b>），一旦脫困機器人就會猛衝出去。替積分設上下限就能擋住這個問題。</span></li>

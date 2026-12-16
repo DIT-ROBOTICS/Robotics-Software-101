@@ -306,7 +306,7 @@ html.zh .kicker, html.zh .ws h2 small, html.zh .case-h, html.zh .try-h, html.zh 
              background: var(--sig); color: #fff; font-weight: 700; text-decoration: none; }
 .ws a.tour:hover { background: var(--sig-ink); }
 html.zh .ccard .cno, html.zh .ccard .sides b, html.zh .ccard .st, html.zh .ccard .yt { letter-spacing: .04em; }
-@media (max-width: 640px) { .ws { padding: 1rem 1rem 3rem; } .masthead { padding: 1.1rem 1.1rem .9rem; } .ws h1 { font-size: 2rem; } .ws h2 { font-size: 1.45rem; } }
+@media (max-width: 640px) { .ws { padding: 3.4rem 1rem 3rem; } .masthead { padding: 1.1rem 1.1rem .9rem; } .ws h1 { font-size: 2rem; } .ws h2 { font-size: 1.45rem; } }
 
 /* ---------- architecture maps: "where are we" (archmap.js draws them) ----------
    <figure class="archmap" data-map="series" data-here="c4"></figure>; add class "mini" for the

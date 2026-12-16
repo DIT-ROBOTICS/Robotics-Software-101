@@ -97,7 +97,7 @@ courses/
 │   ├── walk.css       walk.js          the walkthrough engine
 │   └── laser.css      laser.js         the laser pointer, K (loaded by the two above)
 ├── docker/            the dit-course image every course runs its examples in
-├── tools/             publish-code.sh builds the members' main branch; main-README*.md are its READMEs (English, 中文)
+├── tools/             publish-code.sh builds the members' main branch; check-links.py checks every local link and #anchor; main-README*.md are its READMEs (English, 中文)
 ├── _template/         a complete example course: copy it to start one
 │   ├── index.html     the worksheet
 │   ├── SESSION.md     the presenter's timetable (not shown to members)
@@ -227,6 +227,7 @@ The repo is public and has two branches:
 After committing on `gh-pages`:
 
 ```sh
+python3 tools/check-links.py    # no broken local links or #anchors before you push
 tools/publish-code.sh            # rebuild main from gh-pages if the code changed
 git push origin gh-pages main
 ```

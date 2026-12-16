@@ -106,8 +106,8 @@ docker exec -it laptop bash</pre>
         msg = String(data=f'hello {self.n}')
         self.pub.publish(msg)
         self.get_logger().info(f'sent: {msg.data}')</pre>
-<p class="notes-hint" lang="en">The code is in <a href="code/"><code>code/</code></a>: <code>talker.py</code>, <code>listener.py</code>, and <code>map_pub.py</code> for Part 3.</p>
-<p class="notes-hint" lang="zh-Hant">程式碼在 <a href="code/"><code>code/</code></a>：<code>talker.py</code>、<code>listener.py</code>，還有第 3 部分用的 <code>map_pub.py</code>。</p>
+<p class="notes-hint" lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/networking/code"><code>code/</code></a>: <code>talker.py</code>, <code>listener.py</code>, and <code>map_pub.py</code> for Part 3.</p>
+<p class="notes-hint" lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/networking/code"><code>code/</code></a>：<code>talker.py</code>、<code>listener.py</code>，還有第 3 部分用的 <code>map_pub.py</code>。</p>
 
 <h3><span lang="en">Silent on one network, fine on two</span><span lang="zh-Hant">同一個網路上沒聲音，分開就會動</span></h3>
 <p lang="en">On a robot, ROS usually runs in containers started with <code>--net host</code> (Part 5 shows why). So we start our two containers the same way, and run the talker in the robot and the listener in the laptop:</p>

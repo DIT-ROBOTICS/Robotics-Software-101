@@ -29,5 +29,8 @@ again.
 | `os-2/code/` | Course 02: Memory, Concurrency and Devices |
 | `networking/code/` | Course 03: Networking and Virtualization |
 | `state-estimation/code/` | Course 04: State Estimation |
+| `decision-making/code/` | Course 05: Decision-Making, Planning and Control |
+| `ml/code/` | Course 06: Machine Learning |
+| `landscape/code/` | Course 07: Robot Software Landscape |
 
 Each course page starts with the command that opens the container for that course.

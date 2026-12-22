@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same mission loop, plus a clock: from 90 s on, stop the mission and go home. Part 3. -->
+<root BTCPP_format="4" main_tree_to_execute="Match">
+
+  <BehaviorTree ID="Match">
+    <ReactiveFallback>
+      <Sequence>
+        <ScriptCondition code="match_time >= 90"/>
+        <SubTree ID="GoHome"/>
+      </Sequence>
+      <KeepRunningUntilFailure>
+        <Sequence>
+          <NextTask crate="{crate}"/>
+          <SubTree ID="Take" crate="{crate}" holding="{holding}"/>
+          <SubTree ID="Put" crate="{crate}" holding="{holding}" score="{score}"/>
+        </Sequence>
+      </KeepRunningUntilFailure>
+    </ReactiveFallback>
+  </BehaviorTree>
+
+</root>

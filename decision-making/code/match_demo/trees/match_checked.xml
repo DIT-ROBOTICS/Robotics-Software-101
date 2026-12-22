@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixed tree: real grab check, retry once, skip the crate on failure, plus the 90 s clock. Part 4. -->
+<root BTCPP_format="4" main_tree_to_execute="Match">
+
+  <BehaviorTree ID="Match">
+    <ReactiveFallback>
+      <Sequence>
+        <ScriptCondition code="match_time >= 90"/>
+        <SubTree ID="GoHome"/>
+      </Sequence>
+      <KeepRunningUntilFailure>
+        <Sequence>
+          <NextTask crate="{crate}"/>
+          <Fallback>
+            <Sequence>
+              <SubTree ID="TakeChecked" crate="{crate}" holding="{holding}"/>
+              <SubTree ID="Put" crate="{crate}" holding="{holding}" score="{score}"/>
+            </Sequence>
+            <Gripper cmd="open"/>
+          </Fallback>
+        </Sequence>
+      </KeepRunningUntilFailure>
+    </ReactiveFallback>
+  </BehaviorTree>
+
+</root>

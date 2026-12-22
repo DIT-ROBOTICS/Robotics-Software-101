@@ -9,7 +9,7 @@ The random numbers are seeded, so you get the same numbers we got.
 """
 import numpy as np
 
-BEACONS = np.array([[0.0, 0.0], [0.0, 2.0], [3.0, 1.0]])    # the same field as sim.py
+BEACONS = np.array([[0.0, 0.0], [0.0, 2.0], [3.0, 1.0]])    # the field in the worksheet
 NOISE = 0.02                                                # each distance: about 2 cm off
 
 

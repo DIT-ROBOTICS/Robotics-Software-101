@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The toy robot's tasks, one subtree each. Both match trees use them. Read in Part 3. -->
+<root BTCPP_format="4">
+
+  <!-- Take: drive to the crate, close the gripper, check that it holds the crate. -->
+  <BehaviorTree ID="Take">
+    <Sequence>
+      <GoTo goal="{crate}"/>
+      <Gripper cmd="close"/>
+      <CheckGrab timeout="3.0" holding="{holding}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- TakeChecked: drive to the crate, try twice to close and confirm a real grab. Part 4. -->
+  <BehaviorTree ID="TakeChecked">
+    <Sequence>
+      <GoTo goal="{crate}"/>
+      <RetryUntilSuccessful num_attempts="2">
+        <Sequence>
+          <Gripper cmd="close"/>
+          <CheckGrab timeout="1.5" fail_on_timeout="true" holding="{holding}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Put: drive to our zone, open the gripper, check it opened, count the points. -->
+  <BehaviorTree ID="Put">
+    <Sequence>
+      <GoTo goal="zone"/>
+      <Gripper cmd="open"/>
+      <CheckOpen/>
+      <AddScore crate="{crate}" holding="{holding}" score="{score}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- GoHome: drive to our zone and let go of whatever we hold. -->
+  <BehaviorTree ID="GoHome">
+    <Sequence>
+      <GoTo goal="zone"/>
+      <Gripper cmd="open"/>
+      <CheckOpen/>
+    </Sequence>
+  </BehaviorTree>
+
+</root>

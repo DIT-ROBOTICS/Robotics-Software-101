@@ -28,5 +28,8 @@ docker build -t dit-course docker/
 | `os-2/code/` | 第 2 堂：記憶體、並行與裝置 |
 | `networking/code/` | 第 3 堂：網路與虛擬化 |
 | `state-estimation/code/` | 第 4 堂：狀態估測 |
+| `decision-making/code/` | 第 5 堂：決策、規劃與控制 |
+| `ml/code/` | 第 6 堂：機器學習 |
+| `landscape/code/` | 第 7 堂：機器人軟體全貌 |
 
 每堂課的頁面一開始都會給你開啟這堂課容器的那一行指令。

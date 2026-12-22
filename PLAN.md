@@ -209,9 +209,14 @@ and priority inversion, PREEMPT_RT, cache lines, OOM), Walkthrough 1 (`walk/coun
 Polling vs blocking is measured with `reader.c` on a named pipe; `/proc/interrupts` is read on the
 host (Docker hides it). The image gained `gdb`. Core with quick recaps: about 3 h 25 min.
 
-**Planned rework (2026-12-15, plan only, the site is not rebuilt yet):** Part 2 shortened, Part 5
-gains "how a lock is built" (above). The page still has the full Part 2 and no lock-building
-section.
+**Rework built (2026-12-23):** Part 2 is the two demos (`addr`, `crash`) plus one paragraph each on
+the per-process table and shared memory; pages, the figure and `/dev/shm` moved to a Go deeper box.
+Part 5 ends with "How a lock is built" (`race_spin.cpp`: a 2-line `std::atomic_flag` spinlock) and
+"Spinning or sleeping" (`hold.cpp`: same 0.43 s on the clock, 0.36 s CPU spinning vs ~0.01 s with
+`std::mutex`; futex in words). The MCU locks (interrupts-off critical section, FreeRTOS mutex vs
+binary semaphore, priority inheritance) sit in Part 6's Beyond Linux box, after FreeRTOS is
+introduced. Go deeper cut: gdb, PREEMPT_RT, `std::atomic` (folded into Part 5). SESSION.md: Part 2
+15 min, Part 5 55 min; core still 3 h 25.
 
 ## 3. Networking & Virtualization
 

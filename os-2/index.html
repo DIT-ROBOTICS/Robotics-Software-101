@@ -52,14 +52,14 @@
       <p lang="en">A request and a response in C++: a server, and a client that hands ROS a response callback.</p>
       <p lang="zh-Hant">C++ 裡的 request 和 response：一個 server，以及一個把 response callback 交給 ROS 的 client。</p></div></li>
     <li><span class="no">05</span><div><a href="#sync"><span lang="en">Sharing memory safely</span><span lang="zh-Hant">安全地共用記憶體</span></a>
-      <p lang="en">Why <code>count_++</code> loses updates, data races and race conditions, the mutex, and a callback that waits for a reply and freezes forever. This answers the puzzle.</p>
-      <p lang="zh-Hant">為什麼 <code>count_++</code> 會掉更新、data race 和 race condition、mutex，以及一個等回覆、永遠凍住的 callback。謎題在這裡解開。</p></div></li>
+      <p lang="en">Why <code>count_++</code> loses updates, data races and race conditions, the mutex, and a callback that waits for a reply and freezes forever. This answers the puzzle. Then how a lock is built from one atomic instruction, and why a mutex sleeps instead of spinning.</p>
+      <p lang="zh-Hant">為什麼 <code>count_++</code> 會掉更新、data race 和 race condition、mutex，以及一個等回覆、永遠凍住的 callback。謎題在這裡解開。接著是鎖怎麼用一個 atomic 指令做出來，以及為什麼 mutex 會去睡而不是自旋。</p></div></li>
     <li><span class="no">06</span><div><a href="#devices"><span lang="en">Interrupts and devices</span><span lang="zh-Hant">中斷與裝置</span></a>
-      <p lang="en">How a byte gets from a UART to your node: polling, interrupts and DMA, on the MCU and on Linux; then embedded systems, FreeRTOS and micro-ROS.</p>
-      <p lang="zh-Hant">一個位元組怎麼從 UART 走到你的 node：輪詢、中斷和 DMA，在 MCU 上和在 Linux 上；再來是嵌入式系統、FreeRTOS 和 micro-ROS。</p></div></li>
+      <p lang="en">How a byte gets from a UART to your node: polling, interrupts and DMA, on the MCU and on Linux; then embedded systems, FreeRTOS, locks on an MCU and micro-ROS.</p>
+      <p lang="zh-Hant">一個位元組怎麼從 UART 走到你的 node：輪詢、中斷和 DMA，在 MCU 上和在 Linux 上；再來是嵌入式系統、FreeRTOS、MCU 上的鎖和 micro-ROS。</p></div></li>
     <li class="deeper"><span class="no">07</span><div><a href="#deeper"><span lang="en">Go deeper: tools and details for later</span><span lang="zh-Hant">延伸：之後再看的工具和細節</span></a>
-      <p lang="en">For after the session: gdb on a stuck node, <code>std::atomic</code>, lock order and priority inversion, real-time Linux, cache lines, running out of memory.</p>
-      <p lang="zh-Hant">課後再看：用 gdb 看卡住的 node、<code>std::atomic</code>、拿鎖的順序和優先權反轉、即時 Linux、cache line、記憶體用完。</p></div></li>
+      <p lang="en">For after the session: pages, page tables and <code>/dev/shm</code>; lock order and priority inversion; cache lines; running out of memory.</p>
+      <p lang="zh-Hant">課後再看：分頁、分頁表與 <code>/dev/shm</code>；拿鎖的順序和優先權反轉；cache line；記憶體用完。</p></div></li>
   </ol>
 </div>
 
@@ -322,39 +322,9 @@ int main(void) {
 <p lang="en"><mark>The same address holds 2 in one process and 1 in the other.</mark> So that address can't be a place in RAM. It is a <b>virtual address</b>: a number that means something only inside one process.</p>
 <p lang="zh-Hant"><mark>同一個位址，在一個 process 裡是 2，在另一個裡是 1。</mark>所以這個位址不可能是 RAM 裡的某個位置。它是<b>虛擬位址</b>（virtual address）：一個只在某個 process 裡才有意義的數字。</p>
 
-<h3><span lang="en">Pages and the page table</span><span lang="zh-Hant">分頁和分頁表</span></h3>
-<p lang="en">Think of seat numbers in two cinemas: seat F12 exists in both, but they are different seats. The kernel cuts memory into <b>pages</b> of 4096 bytes, and keeps one <b>page table</b> per process: for each virtual page the process uses, which page of real RAM it is. On every memory access, a part of the CPU looks the address up in the current process's table. <mark>Every process has its own table, so every process has its own memory</mark>, even when the numbers look the same.</p>
-<p lang="zh-Hant">想像兩間電影院的座位號碼：兩間都有 F12，但那是不同的座位。核心把記憶體切成一塊塊 4096 位元組的<b>分頁</b>（page），並且幫每個 process 準備一張<b>分頁表</b>（page table）：這個 process 用到的每個虛擬分頁，對應到真正 RAM 裡的哪一頁。每次存取記憶體，CPU 裡有個部分會去目前這個 process 的表裡查位址。<mark>每個 process 都有自己的表，所以每個 process 都有自己的記憶體</mark>，就算數字看起來一樣。</p>
+<p lang="en">Think of seat numbers in two cinemas: seat F12 exists in both, but they are different seats. The kernel keeps a table for each process that says where each of its addresses really is in RAM, and the CPU looks up every memory access in the current process's table. <mark>Every process has its own table, so every process has its own memory</mark>, even when the numbers look the same. (How the table is built from pages is in Go deeper.)</p>
+<p lang="zh-Hant">想像兩間電影院的座位號碼：兩間都有 F12，但那是不同的座位。核心替每個 process 維護一張表，記錄它的每個位址實際上在 RAM 的哪裡；每次存取記憶體，CPU 都會在目前這個 process 的表裡查一次。<mark>每個 process 都有自己的表，所以每個 process 都有自己的記憶體</mark>，就算數字看起來一樣。（這張表怎麼用分頁組成，放在延伸。）</p>
 
-<figure class="wide">
-<svg class="fig" role="img" viewBox="0 0 720 250" aria-label="Two processes, parent and child, each use virtual address 0x...3010 for x. Each process's page table maps it to a different page of RAM: the parent's to a page holding 1, the child's to a page holding 2. A third page in RAM, /dev/shm, appears in both tables: shared memory.">
-  <style>.v{font:12px var(--mono,monospace)}.l{font:12px var(--sans,system-ui)}.h{font:700 12px var(--sans,system-ui)}</style>
-  <rect x="10" y="20" width="170" height="80" rx="6" fill="#e3edfb" stroke="#2266d3"/>
-  <text x="22" y="40" class="h" fill="#2266d3" lang="en">parent, PID 45</text><text x="22" y="40" class="h" fill="#2266d3" lang="zh-Hant">父 process，PID 45</text>
-  <text x="22" y="64" class="v">x @ 0x…3010</text>
-  <text x="22" y="86" class="v" fill="#5a6779">shm @ 0x…a000</text>
-  <rect x="10" y="140" width="170" height="80" rx="6" fill="#fde8da" stroke="#c4561c"/>
-  <text x="22" y="160" class="h" fill="#c4561c" lang="en">child, PID 46</text><text x="22" y="160" class="h" fill="#c4561c" lang="zh-Hant">子 process，PID 46</text>
-  <text x="22" y="184" class="v">x @ 0x…3010</text>
-  <text x="22" y="206" class="v" fill="#5a6779">shm @ 0x…a000</text>
-  <rect x="250" y="20" width="150" height="80" rx="6" fill="#ecedef" stroke="#6b6f76"/>
-  <text x="262" y="40" class="h" fill="#6b6f76" lang="en">page table (45)</text><text x="262" y="40" class="h" fill="#6b6f76" lang="zh-Hant">分頁表（45）</text>
-  <text x="262" y="64" class="v">…3 → RAM p.7</text><text x="262" y="86" class="v">…a → RAM p.9</text>
-  <rect x="250" y="140" width="150" height="80" rx="6" fill="#ecedef" stroke="#6b6f76"/>
-  <text x="262" y="160" class="h" fill="#6b6f76" lang="en">page table (46)</text><text x="262" y="160" class="h" fill="#6b6f76" lang="zh-Hant">分頁表（46）</text>
-  <text x="262" y="184" class="v">…3 → RAM p.2</text><text x="262" y="206" class="v">…a → RAM p.9</text>
-  <rect x="490" y="10" width="220" height="230" rx="6" fill="#fff" stroke="#3d4a5c"/>
-  <text x="502" y="30" class="h" lang="en">RAM (real pages)</text><text x="502" y="30" class="h" lang="zh-Hant">RAM（真正的分頁）</text>
-  <rect x="510" y="50" width="180" height="34" rx="4" fill="#fde8da" stroke="#c4561c"/><text x="520" y="72" class="v">p.2   x = 2</text>
-  <rect x="510" y="110" width="180" height="34" rx="4" fill="#e3edfb" stroke="#2266d3"/><text x="520" y="132" class="v">p.7   x = 1</text>
-  <rect x="510" y="180" width="180" height="34" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="520" y="202" class="v">p.9   /dev/shm</text>
-  <g stroke="#3d4a5c" stroke-width="1.5" fill="none"><path d="M180 60 H250"/><path d="M180 180 H250"/></g>
-  <g stroke="#2266d3" stroke-width="2" fill="none"><path d="M400 60 C450 60 460 127 510 127"/></g>
-  <g stroke="#c4561c" stroke-width="2" fill="none"><path d="M400 180 C450 180 460 67 510 67"/></g>
-  <g stroke="#7c3aed" stroke-width="2" fill="none" stroke-dasharray="5 4"><path d="M400 82 C450 82 460 195 510 195"/><path d="M400 202 C450 202 470 200 510 200"/></g>
-</svg>
-<figcaption><span lang="en">The same virtual address, two tables, two real pages. A page that appears in both tables (dashed) is shared memory. Page numbers are made up; the addresses are from the run above.</span><span lang="zh-Hant">同一個虛擬位址、兩張表、兩個真正的分頁。同一頁同時出現在兩張表裡（虛線），就是共享記憶體。分頁編號是編的；位址來自上面那次執行。</span></figcaption>
-</figure>
 
 <h3><span lang="en">A bad pointer crashes only you</span><span lang="zh-Hant">壞掉的指標只會讓你自己當掉</span></h3>
 <p lang="en">What if a program uses an address that isn't in its table? <code>crash.c</code> writes to address 16:</p>
@@ -369,20 +339,9 @@ writing to 0x10 ...
 <p lang="en">The CPU finds no entry for that address and stops the instruction. It hands the problem to the <span class="who os">kernel</span>, which sees the process has no right to that page and sends it the signal SIGSEGV (OS‑1, Part 4: exit status 139 is 128 + 11, signal 11). <mark>Your process dies; every other process is untouched, because the bad address was never in their tables either.</mark> A bug in one node can't scribble over another node. Two threads of one process, though, share one table: a thread's bad pointer takes the whole process down, and its good pointers can change what the other threads see. That is the puzzle's <code>count_</code>.</p>
 <p lang="zh-Hant">CPU 在表裡找不到那個位址，就停下那個指令，把問題交給<span class="who os">核心</span>。核心發現這個 process 沒有權利用那一頁，就送給它 SIGSEGV 這個 signal（OS‑1 第 4 部分：結束狀態 139 是 128 + 11，第 11 號 signal）。<mark>你的 process 死了；其他 process 都沒事，因為那個壞位址本來就不在它們的表裡。</mark>一個 node 的 bug 沒辦法亂寫到另一個 node。不過，同一個 process 的兩個執行緒共用同一張表：一個執行緒的壞指標會讓整個 process 掛掉，而它正常的指標也能改到其他執行緒看到的東西。謎題裡的 <code>count_</code> 就是這樣。</p>
 
-<h3><span lang="en">Shared memory: one page, two tables</span><span lang="zh-Hant">共享記憶體：同一頁，兩張表</span></h3>
-<p lang="en">Sometimes two processes <i>want</i> to share. The kernel can put the same real page in two page tables (the dashed lines in the figure): whatever one process writes there, the other reads at once, with no copy. On Linux such memory shows up as files in <code>/dev/shm</code>, a folder that lives in RAM. Start a node and look:</p>
-<p lang="zh-Hant">有時候兩個 process <i>想要</i>共用。核心可以把同一個真正的分頁放進兩張分頁表（圖裡的虛線）：一個 process 寫進去的東西，另一個馬上就讀得到，完全不用複製。在 Linux 上，這種記憶體會以 <code>/dev/shm</code> 裡的檔案出現，那是一個放在 RAM 裡的資料夾。啟動一個 node 來看看：</p>
-<pre class="term"><span class="m"># T1</span>
-<span class="ok"># ros2 run os2_demo node_basics</span>
-<span class="m"># T2</span>
-<span class="ok"># ls -l /dev/shm</span>
--rw-r--r-- 1 root root 549408 Dec  9 17:53 <span class="a">fastrtps_6d28cac4c5b1fc34</span>
--rw-r--r-- 1 root root      0 Dec  9 17:53 fastrtps_6d28cac4c5b1fc34_el
--rw-r--r-- 1 root root  52400 Dec  9 17:53 <span class="a">fastrtps_port7411</span>
--rw-r--r-- 1 root root      0 Dec  9 17:53 fastrtps_port7411_el
--rw-r--r-- 1 root root     32 Dec  9 17:53 sem.fastrtps_port7411_mutex</pre>
-<p lang="en">Those files are <span class="who mw">DDS</span> (Fast DDS, the default in Humble). <mark>When two nodes run on the same computer, DDS passes messages through shared memory instead of the network</mark>, so a big camera image doesn't get copied byte by byte. A container gets its own <code>/dev/shm</code> by default, so two containers can't share these pages unless both are started with <code>ipc: host</code>. Course 03 shows what goes wrong when one side has it and the other doesn't.</p>
-<p lang="zh-Hant">這些檔案是 <span class="who mw">DDS</span> 的（Fast DDS，Humble 的預設）。<mark>兩個 node 跑在同一台電腦上時，DDS 會透過共享記憶體傳 message，而不是走網路</mark>，所以一張大的相機影像不用一個位元組一個位元組地複製。容器預設有自己的 <code>/dev/shm</code>，所以除非兩個容器都用 <code>ipc: host</code> 啟動，否則它們沒辦法共用這些分頁。第 3 堂課會看到一邊有、一邊沒有時會出什麼問題。</p>
+<h3><span lang="en">Shared memory, on purpose</span><span lang="zh-Hant">刻意共用的記憶體</span></h3>
+<p lang="en">Sometimes two processes <i>want</i> to share. The kernel can put the same real memory in both tables: whatever one writes, the other reads at once, with no copy. <span class="who mw">DDS</span> uses this: <mark>two nodes on the same computer pass messages through shared memory instead of the network</mark>, so a big camera image is not copied byte by byte. A container gets its own shared memory by default, which is why containers that must share it are started with <code>ipc: host</code> (course 03). Go deeper shows the files DDS leaves in <code>/dev/shm</code>.</p>
+<p lang="zh-Hant">有時候兩個 process <i>想要</i>共用。核心可以把同一塊真正的記憶體放進兩張表：一邊寫進去，另一邊馬上就讀得到，不用複製。<span class="who mw">DDS</span> 就是這樣用的：<mark>兩個 node 跑在同一台電腦上時，DDS 透過共享記憶體傳 message，而不是走網路</mark>，所以一張大的相機影像不用一個位元組一個位元組地複製。容器預設有自己的共享記憶體，所以需要共用的容器要用 <code>ipc: host</code> 啟動（第 3 堂）。延伸裡可以看到 DDS 在 <code>/dev/shm</code> 留下的檔案。</p>
 
 <div class="quiz">
   <button><span lang="en">A node has a bug that writes through a bad pointer. Can it corrupt another node's data?</span><span lang="zh-Hant">某個 node 有 bug，透過壞指標寫入。它有可能弄壞另一個 node 的資料嗎？</span><span class="ans"><span lang="en">Not if the other node is another process: its pages aren't in this process's table. The bad write ends this process with a segfault. (Inside one process, it can: threads share one table.)</span><span lang="zh-Hant">如果另一個 node 是別的 process，就不會：它的分頁不在這個 process 的表裡。壞的寫入只會讓這個 process segfault 結束。（同一個 process 裡就有可能：執行緒共用同一張表。）</span></span></button>
@@ -722,6 +681,32 @@ RCLCPP_INFO(get_logger(), "got %ld", reply-&gt;sum);</pre>
 <p lang="en"><b>The fix: never wait inside a callback.</b> Hand ROS a response callback instead, exactly as <code>add_client</code> in the recap does; its output above is the fixed program running. (The other way out: put the client in its own callback group and use a multi-threaded executor, so a second thread can handle the reply while the first one waits. It works, but every waiting callback ties up a thread.)</p>
 <p lang="zh-Hant"><b>修法：永遠不要在 callback 裡等。</b>改成交給 ROS 一個 response callback，就像複習裡的 <code>add_client</code> 那樣；上面它的輸出就是修好的程式在跑。（另一個出路：把 client 放進它自己的 callback group，再用 multi-threaded executor，這樣第一個執行緒在等的時候，第二個執行緒可以處理回覆。這樣可以動，但每個在等的 callback 都會佔住一個執行緒。）</p>
 
+<h3><span lang="en">How a lock is built</span><span lang="zh-Hant">鎖是怎麼做出來的</span></h3>
+<p lang="en">A mutex is shared data too: one value that says "taken" or "free". If locking were "read the value; if it is free, write taken", two threads could both read "free" and both walk in: the same load, add, store race as <code>counter++</code>. <mark>So a lock needs one step that no other core can split, and only the hardware can give it.</mark> CPUs have <b>atomic</b> instructions for this, such as <b>test-and-set</b> (set a flag and return what it was, in one step) and <b>compare-and-swap</b>. On x86 they are instructions with a <code>lock</code> prefix; on ARM Cortex-M3 and up, a pair called <code>LDREX</code>/<code>STREX</code> (a load, then a store that fails if anyone touched that memory in between, so you try again). C++ gives them to you as <code>std::atomic</code>, and that is enough to build a lock in two lines (<code>race_spin.cpp</code>):</p>
+<p lang="zh-Hant">mutex 本身也是共用的資料：一個值，表示「被拿走了」或「空著」。如果上鎖的做法是「讀這個值；如果空著，就寫成被拿走」，兩個執行緒可能都讀到「空著」，然後一起走進去：跟 <code>counter++</code> 一樣的載入、加、存回 race。<mark>所以鎖需要一個沒有別的核心能從中間切開的步驟，而只有硬體給得了。</mark>CPU 為此提供了 <b>atomic</b>（不可分割）指令，例如 <b>test-and-set</b>（一步之內把旗標設起來，並傳回它原本的值）和 <b>compare-and-swap</b>。在 x86 上，它們是加了 <code>lock</code> 前綴的指令；在 ARM Cortex-M3 以上，是一對叫 <code>LDREX</code>/<code>STREX</code> 的指令（先載入，再存回；如果中間有人碰過那塊記憶體，存回就會失敗，於是再試一次）。C++ 把它們包成 <code>std::atomic</code>，用它兩行就能做出一個鎖（<code>race_spin.cpp</code>）：</p>
+<pre data-lang="cpp"><span class="hl" data-note="The whole lock: one flag that both threads share." data-note-zh="整個鎖就是這一個兩個執行緒共用的旗標。">std::atomic_flag taken = ATOMIC_FLAG_INIT;</span>
+
+<span class="hl" data-note="Set the flag and get its old value in one atomic step. If it was already set, someone else holds the lock: try again." data-note-zh="在一個不可分割的步驟裡設起旗標並拿到它原本的值。如果原本就是設起來的，代表別人拿著鎖：再試一次。">void lock()   { while (taken.test_and_set(std::memory_order_acquire)) { } }</span>
+void unlock() { taken.clear(std::memory_order_release); }</pre>
+<pre class="term"><span class="ok"># ./race_spin</span>
+<span class="ok">expected 2000000, got 2000000</span></pre>
+<p lang="en">This is a <b>spinlock</b>: a thread that finds it taken keeps trying, in a loop. For one number you don't even need a lock: <code>std::atomic&lt;int&gt;</code> makes <code>++</code> itself one atomic instruction. As soon as two values must change together, though, you need a lock again.</p>
+<p lang="zh-Hant">這叫做 <b>spinlock</b>（自旋鎖）：發現鎖被拿走的執行緒，會在迴圈裡一直重試。如果只是一個數字，連鎖都不用：<code>std::atomic&lt;int&gt;</code> 讓 <code>++</code> 本身就變成一個 atomic 指令。不過只要有兩個值必須一起改，就又需要鎖了。</p>
+
+<h3><span lang="en">Spinning or sleeping</span><span lang="zh-Hant">自旋還是睡覺</span></h3>
+<p lang="en">A spinning thread keeps a CPU busy the whole time it waits. That is fine when the lock is held for a few nanoseconds, as in <code>race_spin</code>, and a waste when it is held longer. <code>hold.cpp</code> has two threads take turns holding a lock for 1 ms, 200 times each, once with <code>std::mutex</code> and once with the spinlock (<code>user</code> + <code>sys</code> is the CPU time used, as in Part 6):</p>
+<p lang="zh-Hant">自旋的執行緒在等待的整段時間裡，都佔著一顆 CPU。如果鎖只被拿幾奈秒，像 <code>race_spin</code> 那樣，這沒問題；拿得久一點就是浪費。<code>hold.cpp</code> 讓兩個執行緒輪流拿著鎖 1 ms，各 200 次，一次用 <code>std::mutex</code>，一次用 spinlock（<code>user</code> + <code>sys</code> 是用掉的 CPU 時間，跟第 6 部分一樣）：</p>
+<pre class="term"><span class="ok"># time ./hold mutex</span>
+real	0m0.434s
+<span class="a">user	0m0.000s</span>
+sys	0m0.014s
+<span class="ok"># time ./hold spin</span>
+real	0m0.432s
+<span class="b">user	0m0.357s</span>
+sys	0m0.003s</pre>
+<p lang="en">The same time on the clock, but the spinlock spent 0.36 s of CPU doing nothing useful, and with more threads than cores (Part 3) that CPU was taken from someone else. <mark><code>std::mutex</code> on Linux does both: it first tries the atomic instruction in user space, which costs almost nothing when the lock is free, and only when the lock is taken does it ask the <span class="who os">kernel</span> to put the thread to sleep</mark> (the <code>futex</code> system call); the unlock wakes it up. That is why a mutex nobody else wants is cheap.</p>
+<p lang="zh-Hant">時鐘上的時間一樣，但 spinlock 花了 0.36 s 的 CPU 什麼有用的事都沒做；而執行緒比核心多的時候（第 3 部分），這些 CPU 是從別人那裡搶來的。<mark>Linux 上的 <code>std::mutex</code> 兩種都做：先在使用者空間試一次 atomic 指令，鎖空著時幾乎不花任何成本；只有鎖被拿走時，才請<span class="who os">核心</span>讓這個執行緒去睡</mark>（<code>futex</code> 系統呼叫），解鎖時再把它叫醒。所以沒人搶的 mutex 很便宜。</p>
+
 <div class="quiz">
   <button><span lang="en">Two callbacks in different groups both read and write <code>map_</code>. You add a mutex to the one that writes. Is it fixed?</span><span lang="zh-Hant">兩個在不同 group 的 callback 都會讀寫 <code>map_</code>。你在寫的那個加了 mutex。修好了嗎？</span><span class="ans"><span lang="en">No. Every thread that touches <code>map_</code> must take the same mutex, readers included; otherwise the reader can see it half-written.</span><span lang="zh-Hant">沒有。每個碰 <code>map_</code> 的執行緒都要拿同一個 mutex，讀的也算；不然讀的那邊可能看到寫到一半的東西。</span></span></button>
   <button><span lang="en"><code>ask_blocking</code> runs on a multi-threaded executor, with everything in the default group. Does it still freeze?</span><span lang="zh-Hant"><code>ask_blocking</code> 改用 multi-threaded executor，所有東西都在預設 group。它還會凍住嗎？</span><span class="ans"><span lang="en">Yes. The reply's handling is in the same mutually exclusive default group as the waiting timer callback, so no other thread may take it. The client needs a group of its own.</span><span lang="zh-Hant">會。處理回覆的工作跟正在等的 timer callback 在同一個 mutually exclusive 的預設 group 裡，所以別的執行緒不能接手。client 需要自己的 group。</span></span></button>
@@ -824,6 +809,13 @@ LOC: <span class="a">249411561</span> interrupts</pre>
   <p lang="zh-Hant"><b>嵌入式系統</b>是裝在設備裡、只做一件事的電腦：驅動輪子、讀編碼器、轉伺服馬達的那塊板子。它的微控制器（MCU，例如 STM32 或 ESP32）把 CPU、一點 RAM 和 flash、以及周邊（UART、timer、PWM、ADC）放在同一顆晶片上。大多數<b>沒有虛擬記憶體</b>：只有一個位址空間，韌體就是一個佔用整顆晶片的程式。所以第 2 部分的保護沒有了：壞掉的指標不會 segfault，而是默默蓋掉別的東西。最簡單的韌體是 <b>super loop</b>：<code>while (1)</code> 輪流檢查每件工作，中斷處理常式設好旗標讓它來接。這樣可以運作，直到某件工作很慢，其他工作全都排在它後面等。</p>
   <p lang="en">Bigger firmware often runs a small real-time operating system such as FreeRTOS. It has <b>tasks</b> (its threads), each with a fixed <b>priority</b>, and the highest-priority ready task always runs: Part 3's priority scheme, with nothing fair about it. A <b>timer interrupt</b> (the tick, often every 1 ms) lets it switch tasks and wake sleeping ones on time. Interrupt handlers stay short: a UART handler puts the byte in a queue, and a task waiting on that queue wakes up and handles it, exactly like the blocked <code>read()</code> above. Because nothing else competes, a control loop here can run every millisecond, on time, every time.</p>
   <p lang="zh-Hant">比較大的韌體常會跑一個小型的即時作業系統，例如 FreeRTOS。它有<b>任務</b>（task，相當於它的執行緒），每個都有固定的<b>優先權</b>，而且永遠是優先權最高的就緒任務在跑：就是第 3 部分的優先權排程，完全不講公平。<b>timer 中斷</b>（tick，通常每 1 ms 一次）讓它能切換任務，並準時叫醒睡著的任務。中斷處理常式都很短：UART 的處理常式把位元組放進一個 queue，在那個 queue 上等的任務醒來處理它，跟上面被擋住的 <code>read()</code> 一模一樣。因為沒有別人來搶，這裡的控制迴圈可以每毫秒準時跑一次，每一次都準時。</p>
+  <p lang="en"><b>Locks on an MCU.</b> An MCU usually has one core, so no other core can split your read-modify-write. What can is an interrupt handler, or another task that the tick switches to. So the simplest lock is to turn interrupts off for a moment:</p>
+  <p lang="zh-Hant"><b>MCU 上的鎖。</b>MCU 通常只有一個核心，所以沒有別的核心能切開你的讀、改、寫。會切開它的是中斷處理常式，或是 tick 切換過去的另一個任務。所以最簡單的鎖，就是暫時把中斷關掉：</p>
+  <pre data-lang="cpp"><span class="hl" data-note="Most interrupts off: no handler and no task switch can run until the exit." data-note-zh="關掉大部分中斷：在 exit 之前，不會有任何處理常式或任務切換插進來。">taskENTER_CRITICAL();</span>
+count++;
+taskEXIT_CRITICAL();</pre>
+  <p lang="en">While interrupts are off, the UART's next byte waits and so does the tick, so <mark>a critical section must stay a few lines long</mark>. (Cortex-M0 has no <code>LDREX</code>/<code>STREX</code>, so even its atomics work this way.) For longer work shared between tasks, FreeRTOS has a <b>mutex</b>: a task that finds it taken sleeps, as with <code>std::mutex</code> in Part 5. It looks just like a <b>binary semaphore</b>, with one difference that matters. A mutex has an owner, so when a high-priority task waits for a mutex that a low-priority task holds, FreeRTOS lifts the holder to the high priority until it unlocks (<b>priority inheritance</b>, Part 3's priorities again; Go deeper shows what goes wrong without it). A binary semaphore has no owner, and is for signalling instead: an interrupt handler gives it to wake a task.</p>
+  <p lang="zh-Hant">中斷關掉的時候，UART 的下一個位元組要等，tick 也要等，所以<mark>臨界區段只能有短短幾行</mark>。（Cortex-M0 沒有 <code>LDREX</code>/<code>STREX</code>，所以它連 atomic 操作都是這樣做的。）任務之間要共用比較久的工作，FreeRTOS 有 <b>mutex</b>：發現它被拿走的任務會去睡，跟第 5 部分的 <code>std::mutex</code> 一樣。它看起來跟 <b>binary semaphore</b>（二元號誌）一模一樣，只差一個重要的地方。mutex 有擁有者，所以當高優先權的任務在等一個被低優先權任務拿著的 mutex，FreeRTOS 會把拿著它的任務暫時拉到高優先權，直到它解鎖（<b>優先權繼承</b>，又是第 3 部分的優先權；延伸會說明少了它會出什麼錯）。binary semaphore 沒有擁有者，是拿來發訊號的：中斷處理常式 give 它，來叫醒一個任務。</p>
   <p lang="en">How does the MCU talk to ROS? One way is a <b>serial bridge</b>: the firmware sends bytes in a format the team designs, and a node on the computer turns them into topics. The other is <b>micro-ROS</b>: the firmware itself runs ROS 2 nodes (with the small <code>rclc</code> API, usually on FreeRTOS or Zephyr), and a <b>micro-ROS agent</b> on the computer carries their messages over serial or UDP into DDS. To the rest of the robot the MCU then looks like any other node, with topics, services and QoS. The trip of the byte in the figure above is the same either way; what changes is who defines the format. Course 07 compares the two and asks what happens when the link drops.</p>
   <p lang="zh-Hant">MCU 怎麼和 ROS 溝通？一種是<b>序列橋接</b>（serial bridge）：韌體照團隊自己設計的格式送出位元組，電腦上的一個 node 把它們轉成 topic。另一種是 <b>micro-ROS</b>：韌體本身就跑 ROS 2 node（用精簡的 <code>rclc</code> API，通常跑在 FreeRTOS 或 Zephyr 上），電腦上的 <b>micro-ROS agent</b> 透過 serial 或 UDP 把它們的 message 接進 DDS。這樣在機器人其他部分看來，MCU 就跟任何一個 node 一樣，有 topic、service 和 QoS。上圖那個位元組走的路兩種方式都一樣；改變的是格式由誰來定。第 7 堂會比較這兩種做法，並討論連線斷掉時會發生什麼事。</p>
 </div>
@@ -832,27 +824,51 @@ LOC: <span class="a">249411561</span> interrupts</pre>
 <h2 id="deeper" class="deeper"><small><span lang="en">Part 7 · Go deeper</span><span lang="zh-Hant">第 7 部分 · 延伸</span></small><span lang="en">Tools and details for later</span><span lang="zh-Hant">之後再看的工具和細節</span></h2>
 
 <details class="deeper">
-  <summary><span lang="en">Go deeper: where is a stuck program waiting? (gdb)</span><span lang="zh-Hant">延伸：卡住的程式在等什麼？（gdb）</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
-  <p lang="en">When a node freezes, as <code>ask_blocking</code> did, gdb can show where each thread is waiting. Start the container with <code>--cap-add SYS_PTRACE</code> (it lets gdb look inside another process), freeze the node, then attach to it and print the call stack of its first thread:</p>
-  <p lang="zh-Hant">node 凍住的時候（像 <code>ask_blocking</code> 那樣），gdb 可以告訴你每個執行緒在哪裡等。用 <code>--cap-add SYS_PTRACE</code> 啟動容器（它讓 gdb 能看進另一個 process 裡面），讓 node 凍住，然後連上它，印出它第一個執行緒的呼叫堆疊：</p>
-<pre class="term"><span class="ok"># gdb -p $(pgrep -x ask_blocking) -batch -ex "thread apply 1 bt"</span>   <span class="m"># shortened</span>
-Thread 1 (LWP 148) "ask_blocking":
-#0  syscall () from libc.so.6
-#4  std::__future_base::_State_baseV2::wait()
-#6  std::future&lt;...AddTwoInts_Response...&gt;::get()
-<span class="b">#8  AskBlocking::on_timer()</span>
-#11 rclcpp::GenericTimer&lt;...&gt;::execute_callback()
-#12 rclcpp::Executor::execute_any_executable(...)
-#13 rclcpp::executors::SingleThreadedExecutor::spin()
-#14 rclcpp::spin(...)</pre>
-  <p lang="en">Read it from the bottom: <code>spin()</code>, the executor runs a timer callback, <code>on_timer()</code> calls <code>get()</code> on a future, and the future waits. That is the whole deadlock in one stack. For Python nodes, <code>py-spy dump --pid PID</code> does the same.</p>
-  <p lang="zh-Hant">從下往上讀：<code>spin()</code>、executor 跑一個 timer callback、<code>on_timer()</code> 對一個 future 呼叫 <code>get()</code>、future 在等。整個 deadlock 就在這一個堆疊裡。Python 的 node 可以用 <code>py-spy dump --pid PID</code> 做同樣的事。</p>
-</details>
-
-<details class="deeper">
-  <summary><span lang="en">Go deeper: <code>std::atomic</code>, a counter without a mutex</span><span lang="zh-Hant">延伸：<code>std::atomic</code>，不用 mutex 的計數器</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
-  <p lang="en">For a single number, C++ has <code>std::atomic&lt;int&gt;</code>. Its <code>++</code> becomes one indivisible instruction (on x86, an add with a <code>lock</code> prefix): the CPU makes sure no other core touches that memory in the middle. No lost updates and no mutex, but only for one variable at a time: as soon as two values must change together, you need a mutex again.</p>
-  <p lang="zh-Hant">如果只是一個數字，C++ 有 <code>std::atomic&lt;int&gt;</code>。它的 <code>++</code> 會變成一個不可分割的指令（在 x86 上是加了 <code>lock</code> 前綴的加法）：CPU 保證做到一半時，沒有別的核心能碰那塊記憶體。不會掉更新，也不用 mutex，但一次只能保護一個變數：只要有兩個值必須一起改，就又需要 mutex 了。</p>
+  <summary><span lang="en">Go deeper: pages, page tables and <code>/dev/shm</code></span><span lang="zh-Hant">延伸：分頁、分頁表與 <code>/dev/shm</code></span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
+  <p lang="en">Part 2's table, in more detail. The kernel cuts memory into <b>pages</b> of 4096 bytes, and keeps one <b>page table</b> per process: for each virtual page the process uses, which page of real RAM it is. On every memory access, a part of the CPU (the <b>MMU</b>, memory management unit) looks the address up in the current process's table, so the lookup costs almost nothing.</p>
+  <p lang="zh-Hant">第 2 部分那張表，再講細一點。核心把記憶體切成一塊塊 4096 位元組的<b>分頁</b>（page），並幫每個 process 準備一張<b>分頁表</b>（page table）：這個 process 用到的每個虛擬分頁，對應到真正 RAM 裡的哪一頁。每次存取記憶體，CPU 裡的一個部分（<b>MMU</b>，記憶體管理單元）會在目前這個 process 的表裡查位址，所以查表幾乎不花時間。</p>
+<figure class="wide">
+<svg class="fig" role="img" viewBox="0 0 720 250" aria-label="Two processes, parent and child, each use virtual address 0x...3010 for x. Each process's page table maps it to a different page of RAM: the parent's to a page holding 1, the child's to a page holding 2. A third page in RAM, /dev/shm, appears in both tables: shared memory.">
+  <style>.v{font:12px var(--mono,monospace)}.l{font:12px var(--sans,system-ui)}.h{font:700 12px var(--sans,system-ui)}</style>
+  <rect x="10" y="20" width="170" height="80" rx="6" fill="#e3edfb" stroke="#2266d3"/>
+  <text x="22" y="40" class="h" fill="#2266d3" lang="en">parent, PID 45</text><text x="22" y="40" class="h" fill="#2266d3" lang="zh-Hant">父 process，PID 45</text>
+  <text x="22" y="64" class="v">x @ 0x…3010</text>
+  <text x="22" y="86" class="v" fill="#5a6779">shm @ 0x…a000</text>
+  <rect x="10" y="140" width="170" height="80" rx="6" fill="#fde8da" stroke="#c4561c"/>
+  <text x="22" y="160" class="h" fill="#c4561c" lang="en">child, PID 46</text><text x="22" y="160" class="h" fill="#c4561c" lang="zh-Hant">子 process，PID 46</text>
+  <text x="22" y="184" class="v">x @ 0x…3010</text>
+  <text x="22" y="206" class="v" fill="#5a6779">shm @ 0x…a000</text>
+  <rect x="250" y="20" width="150" height="80" rx="6" fill="#ecedef" stroke="#6b6f76"/>
+  <text x="262" y="40" class="h" fill="#6b6f76" lang="en">page table (45)</text><text x="262" y="40" class="h" fill="#6b6f76" lang="zh-Hant">分頁表（45）</text>
+  <text x="262" y="64" class="v">…3 → RAM p.7</text><text x="262" y="86" class="v">…a → RAM p.9</text>
+  <rect x="250" y="140" width="150" height="80" rx="6" fill="#ecedef" stroke="#6b6f76"/>
+  <text x="262" y="160" class="h" fill="#6b6f76" lang="en">page table (46)</text><text x="262" y="160" class="h" fill="#6b6f76" lang="zh-Hant">分頁表（46）</text>
+  <text x="262" y="184" class="v">…3 → RAM p.2</text><text x="262" y="206" class="v">…a → RAM p.9</text>
+  <rect x="490" y="10" width="220" height="230" rx="6" fill="#fff" stroke="#3d4a5c"/>
+  <text x="502" y="30" class="h" lang="en">RAM (real pages)</text><text x="502" y="30" class="h" lang="zh-Hant">RAM（真正的分頁）</text>
+  <rect x="510" y="50" width="180" height="34" rx="4" fill="#fde8da" stroke="#c4561c"/><text x="520" y="72" class="v">p.2   x = 2</text>
+  <rect x="510" y="110" width="180" height="34" rx="4" fill="#e3edfb" stroke="#2266d3"/><text x="520" y="132" class="v">p.7   x = 1</text>
+  <rect x="510" y="180" width="180" height="34" rx="4" fill="#efe8fd" stroke="#7c3aed"/><text x="520" y="202" class="v">p.9   /dev/shm</text>
+  <g stroke="#3d4a5c" stroke-width="1.5" fill="none"><path d="M180 60 H250"/><path d="M180 180 H250"/></g>
+  <g stroke="#2266d3" stroke-width="2" fill="none"><path d="M400 60 C450 60 460 127 510 127"/></g>
+  <g stroke="#c4561c" stroke-width="2" fill="none"><path d="M400 180 C450 180 460 67 510 67"/></g>
+  <g stroke="#7c3aed" stroke-width="2" fill="none" stroke-dasharray="5 4"><path d="M400 82 C450 82 460 195 510 195"/><path d="M400 202 C450 202 470 200 510 200"/></g>
+</svg>
+<figcaption><span lang="en">The same virtual address, two tables, two real pages. A page that appears in both tables (dashed) is shared memory. Page numbers are made up; the addresses are from the run above.</span><span lang="zh-Hant">同一個虛擬位址、兩張表、兩個真正的分頁。同一頁同時出現在兩張表裡（虛線），就是共享記憶體。分頁編號是編的；位址來自上面那次執行。</span></figcaption>
+</figure>
+  <p lang="en">Sometimes two processes <i>want</i> to share. The kernel can put the same real page in two page tables (the dashed lines in the figure): whatever one process writes there, the other reads at once, with no copy. On Linux such memory shows up as files in <code>/dev/shm</code>, a folder that lives in RAM. Start a node and look:</p>
+  <p lang="zh-Hant">有時候兩個 process <i>想要</i>共用。核心可以把同一個真正的分頁放進兩張分頁表（圖裡的虛線）：一個 process 寫進去的東西，另一個馬上就讀得到，完全不用複製。在 Linux 上，這種記憶體會以 <code>/dev/shm</code> 裡的檔案出現，那是一個放在 RAM 裡的資料夾。啟動一個 node 來看看：</p>
+<pre class="term"><span class="m"># T1</span>
+<span class="ok"># ros2 run os2_demo node_basics</span>
+<span class="m"># T2</span>
+<span class="ok"># ls -l /dev/shm</span>
+-rw-r--r-- 1 root root 549408 Dec  9 17:53 <span class="a">fastrtps_6d28cac4c5b1fc34</span>
+-rw-r--r-- 1 root root      0 Dec  9 17:53 fastrtps_6d28cac4c5b1fc34_el
+-rw-r--r-- 1 root root  52400 Dec  9 17:53 <span class="a">fastrtps_port7411</span>
+-rw-r--r-- 1 root root      0 Dec  9 17:53 fastrtps_port7411_el
+-rw-r--r-- 1 root root     32 Dec  9 17:53 sem.fastrtps_port7411_mutex</pre>
+  <p lang="en">Those files are <span class="who mw">DDS</span> (Fast DDS, the default in Humble). <mark>When two nodes run on the same computer, DDS passes messages through shared memory instead of the network</mark>, so a big camera image doesn't get copied byte by byte. A container gets its own <code>/dev/shm</code> by default, so two containers can't share these pages unless both are started with <code>ipc: host</code>. Course 03 shows what goes wrong when one side has it and the other doesn't.</p>
+  <p lang="zh-Hant">這些檔案是 <span class="who mw">DDS</span> 的（Fast DDS，Humble 的預設）。<mark>兩個 node 跑在同一台電腦上時，DDS 會透過共享記憶體傳 message，而不是走網路</mark>，所以一張大的相機影像不用一個位元組一個位元組地複製。容器預設有自己的 <code>/dev/shm</code>，所以除非兩個容器都用 <code>ipc: host</code> 啟動，否則它們沒辦法共用這些分頁。第 3 堂課會看到一邊有、一邊沒有時會出什麼問題。</p>
 </details>
 
 <details class="deeper">
@@ -861,12 +877,6 @@ Thread 1 (LWP 148) "ask_blocking":
   <p lang="zh-Hant">執行緒 1 先鎖 <code>a</code> 再鎖 <code>b</code>；執行緒 2 先鎖 <code>b</code> 再鎖 <code>a</code>。如果兩個都拿到了自己的第一個鎖，就會永遠等對方的。規則：永遠用同樣的順序拿鎖（或用 <code>std::scoped_lock lock(a, b);</code> 一次拿兩個）。</p>
   <p lang="en"><b>Priority inversion</b>: a low-priority thread holds a mutex that a high-priority thread needs, and a medium-priority thread keeps the low one from running, so the high one waits behind the medium one. It famously reset the Mars Pathfinder lander in 1997. Real-time systems fix it with <i>priority inheritance</i>: while the low thread holds the lock, it borrows the high thread's priority.</p>
   <p lang="zh-Hant"><b>優先權反轉</b>（priority inversion）：低優先權的執行緒拿著高優先權執行緒需要的 mutex，而中優先權的執行緒一直讓低的那個跑不到，結果高的那個反而排在中的後面。1997 年火星探路者號（Mars Pathfinder）就因為這個一直重開機，非常有名。即時系統用<i>優先權繼承</i>（priority inheritance）解決：低的執行緒拿著鎖的期間，借用高的那個的優先權。</p>
-</details>
-
-<details class="deeper">
-  <summary><span lang="en">Go deeper: real-time Linux (PREEMPT_RT)</span><span lang="zh-Hant">延伸：即時 Linux（PREEMPT_RT）</span> <small><span lang="en">read after the session</span><span lang="zh-Hant">課後再讀</span></small></summary>
-  <p lang="en"><code>chrt</code> gave us a 25 µs worst case on a quiet run, but ordinary Linux still has places where the kernel can't be interrupted for a while. The PREEMPT_RT version of the kernel removes most of them, so a real-time thread's worst case stays small even under heavy load. Robot arms and some legged robots run their control loops this way on a PC; ros2_control is built for it. Most mobile robots don't need it, because the hard loop is on the microcontroller.</p>
-  <p lang="zh-Hant"><code>chrt</code> 在安靜的情況下給了我們 25 µs 的最壞情況，但一般的 Linux 還是有些地方，核心會有一段時間不能被打斷。PREEMPT_RT 版本的核心拿掉了其中大部分，所以即使負載很重，即時執行緒的最壞情況也能保持很小。機械手臂和一些腿式機器人就是這樣在 PC 上跑控制迴圈；ros2_control 就是為此設計的。大部分移動機器人不需要，因為硬性的迴圈在微控制器上。</p>
 </details>
 
 <details class="deeper">
@@ -892,9 +902,10 @@ Thread 1 (LWP 148) "ask_blocking":
   <li><span lang="en">I can explain why a timer callback is late on a busy computer.</span><span lang="zh-Hant">我能解釋為什麼在忙碌的電腦上，timer callback 會遲到。</span></li>
   <li><span lang="en">I can say what the executor does, and why callback groups, not the number of threads, decide which callbacks may run at the same time.</span><span lang="zh-Hant">我能說出 executor 做了什麼，以及為什麼決定哪些 callback 能同時跑的是 callback group，而不是執行緒的數量。</span></li>
   <li><span lang="en">I can explain why <code>count_++</code> loses updates in two threads, and fix it with one group or with <code>std::lock_guard</code>.</span><span lang="zh-Hant">我能解釋為什麼兩個執行緒裡的 <code>count_++</code> 會掉更新，並用一個 group 或 <code>std::lock_guard</code> 修好它。</span></li>
+  <li><span lang="en">I can explain why a lock needs an atomic instruction, and when a thread should spin or sleep while it waits.</span><span lang="zh-Hant">我能解釋為什麼鎖需要 atomic 指令，以及等待時什麼時候該自旋、什麼時候該睡。</span></li>
   <li><span lang="en">I can explain why waiting for a service reply inside a callback deadlocks, and write the client so it doesn't.</span><span lang="zh-Hant">我能解釋為什麼在 callback 裡等 service 的回覆會 deadlock，並把 client 寫成不會這樣。</span></li>
   <li><span lang="en">I can explain polling, interrupts and DMA, and trace a byte from a UART to a <code>read()</code> in a node.</span><span lang="zh-Hant">我能解釋輪詢、中斷和 DMA，並追蹤一個位元組從 UART 到 node 裡的 <code>read()</code>。</span></li>
-  <li class="deeper"><span lang="en">I can find where a stuck program is waiting with gdb.</span><span lang="zh-Hant">我能用 gdb 找出卡住的程式在等什麼。</span></li>
+  <li><span lang="en">I can say how a microcontroller protects shared data: a short critical section with interrupts off, or a FreeRTOS mutex with priority inheritance.</span><span lang="zh-Hant">我能說出微控制器怎麼保護共用的資料：關掉中斷的短臨界區段，或是有優先權繼承的 FreeRTOS mutex。</span></li>
 </ul>
 
 <h2 id="credits" data-map="no"><small><span lang="en">Attribution</span><span lang="zh-Hant">出處</span></small><span lang="en">Credits</span><span lang="zh-Hant">致謝</span></h2>

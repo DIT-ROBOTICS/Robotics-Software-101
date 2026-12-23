@@ -619,6 +619,43 @@ real	0m0.310s
   <p lang="zh-Hant">（在 Dockerfile 裡，同樣的設定是 <code>STOPSIGNAL SIGINT</code>。）</p>
 </div>
 
+<details class="deeper">
+  <summary><span lang="en">Measured on our robot: stopping the Nav2 container</span><span lang="zh-Hant">在我們的機器人上實測：停掉 Nav2 容器</span> <small><span lang="en">real logs</span><span lang="zh-Hant">真實 log</span></small></summary>
+  <p lang="en">We tried the box above on a club robot, on the container that runs Nav2. Its compose file had none of the fixes: the command was <code>bash -c "cd … &amp;&amp; source … &amp;&amp; ros2 launch … 2&gt;&amp;1 | tee nav2_log.txt"</code>, with <code>tty: true</code>. The pipe at the end means bash has to stay around to connect <code>ros2 launch</code> to <code>tee</code>, so <b>PID 1 is bash</b>, not the launcher. We ran <code>docker compose up</code> in one terminal and <code>time docker compose stop</code> in another, three times.</p>
+  <p lang="zh-Hant">我們在社團的一台機器人上試了上面那個框，對象是跑 Nav2 的容器。它的 compose 檔一個修正都沒有：command 是 <code>bash -c "cd … &amp;&amp; source … &amp;&amp; ros2 launch … 2&gt;&amp;1 | tee nav2_log.txt"</code>，再加上 <code>tty: true</code>。最後那個 pipe 代表 bash 必須留著，幫 <code>ros2 launch</code> 和 <code>tee</code> 接管線，所以 <b>PID 1 是 bash</b>，不是 launcher。我們在一個終端機跑 <code>docker compose up</code>，在另一個跑 <code>time docker compose stop</code>，總共三次。</p>
+
+  <p lang="en"><b>1. As it was.</b> The stop took 7.4 s, and the log simply ended: not one node printed a shutdown line. Compose reported <code>exited with code 137</code>. Docker and the shell report "killed by a signal" as 128 + the signal's number (the launcher's −2 is Python's way of saying the same thing), so 137 = 128 + 9: <mark>SIGKILL. Nav2 never got a chance to shut down.</mark> Bash, as PID 1, ignored the SIGTERM, exactly as the box says.</p>
+  <p lang="zh-Hant"><b>1. 原本的樣子。</b>停止花了 7.4 秒，log 就這樣斷掉：沒有任何一個 node 印出關閉的訊息。compose 回報 <code>exited with code 137</code>。Docker 和 shell 用「128 + signal 編號」表示「被 signal 結束」（launcher 的 −2 是 Python 對同一件事的寫法），所以 137 = 128 + 9：<mark>SIGKILL。Nav2 完全沒有機會關閉。</mark>bash 當 PID 1，把 SIGTERM 忽略了，就跟框裡說的一樣。</p>
+
+  <p lang="en"><b>2. With the fixes.</b> We changed three things in an override file, without touching the team's compose file:</p>
+  <p lang="zh-Hant"><b>2. 加上修正。</b>我們用一個 override 檔改了三件事，沒有動到隊上的 compose 檔：</p>
+<pre>services:
+  navigation2-run:
+    command: bash -c "cd … &amp;&amp; source … &amp;&amp; exec ros2 launch --noninteractive …"
+    stop_signal: SIGINT
+    stop_grace_period: 10s</pre>
+  <ul>
+    <li lang="en"><code>exec</code>, and no pipe: bash <em>replaces itself</em> with <code>ros2 launch</code>, so the launcher becomes PID 1 and receives the signal.</li>
+    <li lang="zh-Hant"><code>exec</code>，而且不接 pipe：bash 會<em>把自己換成</em> <code>ros2 launch</code>，於是 launcher 變成 PID 1，signal 送得到它。</li>
+    <li lang="en"><code>--noninteractive</code>: the service still has <code>tty: true</code>, and this flag tells the launcher to pass SIGINT on to its nodes anyway, as if it had no terminal.</li>
+    <li lang="zh-Hant"><code>--noninteractive</code>：這個 service 還是有 <code>tty: true</code>，這個參數叫 launcher 不管有沒有終端機，都把 SIGINT 轉送給它的 node。</li>
+    <li lang="en"><code>stop_signal: SIGINT</code>, and 10 s before Docker gives up.</li>
+    <li lang="zh-Hant"><code>stop_signal: SIGINT</code>，並給 Docker 10 秒再放棄。</li>
+  </ul>
+  <p lang="en">Now every node shuts down in turn, a few milliseconds each. Each one runs its "preshutdown", deactivates, and says goodbye to the lifecycle manager ("Destroying bond"). <code>controller_server</code>, the node that sends velocity commands, is among them:</p>
+  <p lang="zh-Hant">這次每個 node 依序關閉，每個只花幾毫秒。每個 node 都跑了自己的 preshutdown、停用（Deactivating），再跟 lifecycle manager 道別（Destroying bond）。送速度命令的 <code>controller_server</code> 也在裡面：</p>
+  <figure class="fig"><a href="img/nav2-sigint-shutdown.webp"><img src="img/nav2-sigint-shutdown.webp" alt="Nav2 log after SIGINT: smoother_server, docking_server and controller_server each run rcl preshutdown, Deactivating, Destroying bond and Cleaning up, a few milliseconds apart." loading="lazy"></a></figure>
+  <p lang="en">But the process that holds all these nodes (Nav2 runs them in one process, <code>component_container_isolated</code>) still doesn't exit. After 5 s the launcher escalates to SIGTERM, just as in the <code>kill -INT</code> quiz; at 10 s Docker sends SIGKILL, and the exit code is 137 again:</p>
+  <p lang="zh-Hant">可是裝著這些 node 的那個 process（Nav2 把它們放在同一個 process 裡，<code>component_container_isolated</code>）還是沒有結束。5 秒後 launcher 升級成 SIGTERM，就跟 <code>kill -INT</code> 那題一樣；到了 10 秒，Docker 送出 SIGKILL，exit code 又是 137：</p>
+  <figure class="fig"><a href="img/nav2-sigint-escalate.webp"><img src="img/nav2-sigint-escalate.webp" alt="The end of the same log: map_server finishes its shutdown, then the launcher reports that component_container_isolated failed to terminate 5 seconds after SIGINT and escalates to SIGTERM; the container exits with code 137." loading="lazy"></a></figure>
+  <p lang="en">So the fix did its main job: the nodes were told, and they shut down in order. Why the process then hangs we have not found yet. The next step is to look at what its threads are waiting for while it hangs.</p>
+  <p lang="zh-Hant">所以修正做到了最重要的事：node 收到通知，也依序關閉了。至於 process 之後為什麼卡住，我們還沒找到原因。下一步是在它卡住時，看它的 thread 在等什麼。</p>
+
+  <p lang="en"><b>3. The same, without <code>stop_signal</code>.</b> We removed only that one line. Docker is back to SIGTERM, the launcher is PID 1 and doesn't catch SIGTERM, so it is ignored: the log stops right after startup, and the exit code is 137. <mark>Every one of the changes is needed</mark>: the right process as PID 1, a signal it catches, and a launcher that passes it on.</p>
+  <p lang="zh-Hant"><b>3. 同樣的設定，拿掉 <code>stop_signal</code>。</b>我們只刪了那一行。Docker 又改回送 SIGTERM，launcher 是 PID 1 而且不接 SIGTERM，所以 signal 被忽略：log 停在啟動完成的地方，exit code 是 137。<mark>每一個修改都少不了</mark>：PID 1 要是對的 process、要送它會接的 signal、launcher 要把它轉送出去。</p>
+  <figure class="fig"><a href="img/nav2-sigterm-ignored.webp"><img src="img/nav2-sigterm-ignored.webp" alt="Nav2 log without stop_signal: startup ends with Managed nodes are active and Creating bond timer, then nothing until navigation2-run exited with code 137." loading="lazy"></a></figure>
+</details>
+
 <!-- ============================================================ -->
 <h2 id="daemons"><small><span lang="en">Part 5</span><span lang="zh-Hant">第 5 部分</span></small><span lang="en">Daemons: processes with no terminal</span><span lang="zh-Hant">daemon：沒有終端機的 process</span></h2>
 <figure class="archmap mini" data-map="os" data-here="os1-p5"><figcaption><span lang="en">Part 5: daemons, processes detached from your terminal.</span><span lang="zh-Hant">第 5 部分：daemon，和你的終端機切斷關係的 process。</span></figcaption></figure>

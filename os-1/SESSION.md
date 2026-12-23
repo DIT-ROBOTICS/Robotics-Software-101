@@ -45,6 +45,12 @@ which tmux fuser strace gcc
   forwards SIGINT to its nodes only when it has no terminal (`--noninteractive` defaults to
   `not sys.stdin.isatty()`). Checked 2026-12-05: compose without a tty stops in 0.5 s, exit code −2;
   with `tty: true` it takes 5.7 s and ends in SIGTERM.
+- Part 4's "Measured on our robot" box (collapsed): the club's Nav2 container, tested 2026-12-23.
+  As it was (PID 1 = bash because of `| tee`): exit 137, no shutdown lines. With `exec`,
+  `--noninteractive`, `stop_signal: SIGINT`: every node deactivates, but the container process
+  hangs, the launcher escalates to SIGTERM, and Docker still SIGKILLs at 10 s. Without
+  `stop_signal`: ignored again. Open the box on the projector if the room asks "does this
+  happen on our robot?". Why the container hangs is not known yet.
 - Ctrl+C in Humble prints a `KeyboardInterrupt` traceback for every Python node. It is normal;
   say so before it scrolls past.
 - If time runs short (it will, unless the room is quick): move Try it 1 to

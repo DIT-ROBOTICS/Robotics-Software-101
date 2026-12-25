@@ -46,8 +46,8 @@
       <p lang="en">More threads than cores, so the kernel takes turns. Scheduling schemes from first come first served to real-time priorities, and why a busy CPU makes a timer late.</p>
       <p lang="zh-Hant">執行緒比核心多，所以核心得輪流分配。從先到先服務到即時優先權的排程方式，以及為什麼 CPU 一忙，timer 就會遲到。</p></div></li>
     <li><span class="no">04</span><div><a href="#executors"><span lang="en">The executor: a scheduler inside your node</span><span lang="zh-Hant">executor：node 裡面的排程器</span></a>
-      <p lang="en">How the executor picks the next callback, and why callback groups, not the executor, decide what runs at the same time. The first fix for the puzzle.</p>
-      <p lang="zh-Hant">executor 怎麼挑下一個 callback，以及為什麼決定哪些東西同時跑的是 callback group，不是 executor。謎題的第一個修法。</p></div></li>
+      <p lang="en">How the executor picks the next callback, and why callback groups, not the executor, decide what runs at the same time. The first fix for the puzzle. Then who turns the executor's loop: <code>spin()</code>, <code>spin_some()</code> and a node with its own loop.</p>
+      <p lang="zh-Hant">executor 怎麼挑下一個 callback，以及為什麼決定哪些東西同時跑的是 callback group，不是 executor。謎題的第一個修法。接著是誰在轉 executor 的迴圈：<code>spin()</code>、<code>spin_some()</code>，以及有自己迴圈的 node。</p></div></li>
     <li><span class="no">–</span><div><a href="#recap-srv"><span lang="en">Recap: services and clients</span><span lang="zh-Hant">複習：service 和 client</span></a>
       <p lang="en">A request and a response in C++: a server, and a client that hands ROS a response callback.</p>
       <p lang="zh-Hant">C++ 裡的 request 和 response：一個 server，以及一個把 response callback 交給 ROS 的 client。</p></div></li>
@@ -512,6 +512,50 @@ rear_  = create_wall_timer(10ms, [this] { on_scan(rear_); }, scans_group_);</spa
   <p lang="zh-Hant">常見的情況：一個 node 要規劃路徑（一個要 300 ms 的 callback），同時也要聽緊急停止的 topic。只有一個執行緒時，規劃途中來的停止指令最多要等 300 ms。給停止的 subscription 一個自己的 group，再用 multi-threaded executor，它就會馬上跑，就像複習裡的 <code>fast</code> timer。這兩個 callback 不能在沒有鎖的情況下共用資料。</p>
 </div>
 
+<h3 id="spin"><span lang="en">Who turns the loop</span><span lang="zh-Hant">誰在轉這個迴圈</span></h3>
+<p lang="en">The executor's loop runs only while some thread is inside one of its <code>spin</code> functions. Until now that was always <code>spin()</code>, which never returns. But many robot programs have a loop of their own: a control loop, or a behaviour-tree tick. They can't hand their thread to <code>spin()</code> forever, so they turn the executor's loop a little at a time:</p>
+<p lang="zh-Hant">executor 的迴圈，只有在某個執行緒進入它的某個 <code>spin</code> 函式時才會轉。到目前為止都是 <code>spin()</code>，它永遠不會返回。但很多機器人程式有自己的迴圈：控制迴圈，或 behaviour tree 的 tick。它們不能把自己的執行緒永遠交給 <code>spin()</code>，所以一次只轉一點 executor 的迴圈：</p>
+<table class="t">
+  <thead><tr><th><span lang="en">Call</span><span lang="zh-Hant">呼叫</span></th><th><span lang="en">What it does</span><span lang="zh-Hant">做什麼</span></th></tr></thead>
+  <tbody>
+    <tr><td><code>spin()</code></td><td><span lang="en">Runs the loop on this thread until shutdown. Your code runs only inside callbacks.</span><span lang="zh-Hant">在這個執行緒上一直跑迴圈，直到 shutdown。你的程式只在 callback 裡跑。</span></td></tr>
+    <tr><td><code>spin_some()</code></td><td><span lang="en">Runs the callbacks that are ready right now, each once, then returns. Called once per round of your own loop.</span><span lang="zh-Hant">把現在就緒的 callback 各跑一次，然後返回。在你自己的迴圈裡每一輪呼叫一次。</span></td></tr>
+    <tr><td><code>spin_all(t)</code></td><td><span lang="en">Like <code>spin_some()</code>, but keeps going until nothing is ready, or for at most <code>t</code>.</span><span lang="zh-Hant">跟 <code>spin_some()</code> 一樣，但會一直跑到沒有東西就緒為止，最多 <code>t</code> 這麼久。</span></td></tr>
+    <tr><td><code>spin_until_future_complete(f)</code></td><td><span lang="en">Spins until the reply in <code>f</code> arrives. For <code>main()</code>, never inside a callback: Part 5 shows what waiting inside a callback does.</span><span lang="zh-Hant">一直轉，直到 <code>f</code> 的回覆到了。給 <code>main()</code> 用，不要在 callback 裡用：第 5 部分會看到在 callback 裡等待的下場。</span></td></tr>
+  </tbody>
+</table>
+<p lang="en"><code>own_loop</code> is such a program. Its loop does 0.2 s of work per round and prints the newest message it has seen. A second thread publishes the current time every 20 ms, so each message says when it was sent. First, the loop never spins:</p>
+<p lang="zh-Hant"><code>own_loop</code> 就是這樣的程式。它的迴圈每一輪做 0.2 秒的工作，然後印出它看過最新的 message。另一個執行緒每 20 ms 發布一次目前時間，所以每個 message 都寫著自己是什麼時候送出的。先看迴圈完全不 spin 的時候：</p>
+<pre data-lang="cpp">for (int round = 0; round &lt; 10; ++round) {
+<span class="hl" data-note="Nothing here runs the executor: the subscription's callback never gets a turn." data-note-zh="這裡沒有任何東西在跑 executor：subscription 的 callback 永遠輪不到。">  // no spin of any kind</span>
+  std::printf("newest message: ...");
+  std::this_thread::sleep_for(200ms);  // the loop's own work
+}</pre>
+<pre class="term"><span class="ok"># ros2 run os2_demo own_loop none</span>
+ 0.08 s  newest message: none
+ 0.28 s  newest message: none
+ 0.48 s  newest message: none
+<span class="m"> ... none, every round</span></pre>
+<p lang="en">Fifty messages a second arrive at the process, and the loop sees none of them. No error, no warning: <mark>a subscription's callback runs only when something spins its executor.</mark> The fix is one line at the top of each round, <code>exec.spin_some();</code>:</p>
+<p lang="zh-Hant">每秒有 50 個 message 送到這個 process，迴圈卻一個都沒看到。沒有錯誤，也沒有警告：<mark>subscription 的 callback 只有在有人 spin 它的 executor 時才會跑。</mark>修法是在每一輪開頭加一行 <code>exec.spin_some();</code>：</p>
+<pre class="term"><span class="ok"># ros2 run os2_demo own_loop some</span>
+ 0.42 s  newest message: sent at  0.40 s ( 18 ms old)
+ 0.62 s  newest message: sent at  0.60 s ( 17 ms old)
+ 0.82 s  newest message: sent at  0.80 s ( 16 ms old)</pre>
+<p lang="en">Fresh data, and still one thread: the callback runs inside <code>spin_some()</code>, on the loop's own thread, so it and the loop never run at the same time, and they share <code>newest</code> without a lock. The catch: a slow callback now delays the loop, and a slow round delays the callbacks.</p>
+<p lang="zh-Hant">資料是新的，而且還是只有一個執行緒：callback 在 <code>spin_some()</code> 裡面跑，用的是迴圈自己的執行緒，所以它和迴圈不會同時跑，兩者共用 <code>newest</code> 也不需要鎖。代價是：慢的 callback 會拖慢迴圈，慢的一輪也會拖慢 callback。</p>
+<p lang="en">One more trap. The subscription above keeps 1 unread message (its queue depth, the number in <code>create_subscription</code>). With a queue of 10, the same loop reads old data:</p>
+<p lang="zh-Hant">還有一個陷阱。上面的 subscription 只保留 1 個未讀的 message（它的 queue depth，就是 <code>create_subscription</code> 裡那個數字）。queue 改成 10，同一個迴圈就會讀到舊資料：</p>
+<pre class="term"><span class="ok"># ros2 run os2_demo own_loop deep</span>
+ 0.42 s  newest message: sent at  0.22 s (199 ms old)
+ 0.62 s  newest message: sent at  0.42 s (198 ms old)
+ 0.82 s  newest message: sent at  0.62 s (196 ms old)
+<span class="ok"># ros2 run os2_demo own_loop all</span>      <span class="m"># the same queue, with spin_all(10ms)</span>
+ 0.42 s  newest message: sent at  0.40 s ( 18 ms old)
+ 0.62 s  newest message: sent at  0.60 s ( 17 ms old)</pre>
+<p lang="en"><code>spin_some()</code> runs each ready callback <i>once</i>, so it takes one message per call: the oldest. Ten new messages arrive per round, so the loop always reads the one from a full round ago. Either keep a queue of 1 when only the newest value matters, or use <code>spin_all()</code>, which keeps reading until the queue is empty.</p>
+<p lang="zh-Hant"><code>spin_some()</code> 每個就緒的 callback 只跑<i>一次</i>，所以每次呼叫只拿一個 message：最舊的那個。每一輪會來 10 個新 message，所以迴圈讀到的永遠是整整一輪之前的那個。只在乎最新值的話，queue 就設 1；不然就用 <code>spin_all()</code>，它會一直讀到 queue 空為止。</p>
+
 <!-- ============================================================ -->
 <h2 id="recap-srv"><small><span lang="en">Recap</span><span lang="zh-Hant">複習</span></small><span lang="en">Services and clients</span><span lang="zh-Hant">service 和 client</span></h2>
 <p lang="en">Part 5 ends with a deadlock that comes from a service call. This recap goes over services in C++. The full programs are <code>src/ref/add_server.cpp</code> and <code>src/ref/add_client.cpp</code>.</p>
@@ -901,6 +945,7 @@ taskEXIT_CRITICAL();</pre>
   <li><span lang="en">I can compare first come first served, round robin and priority scheduling, and say what Linux's fair share and <code>chrt</code> do.</span><span lang="zh-Hant">我能比較先到先服務、輪流和優先權排程，並說出 Linux 的公平份額和 <code>chrt</code> 做了什麼。</span></li>
   <li><span lang="en">I can explain why a timer callback is late on a busy computer.</span><span lang="zh-Hant">我能解釋為什麼在忙碌的電腦上，timer callback 會遲到。</span></li>
   <li><span lang="en">I can say what the executor does, and why callback groups, not the number of threads, decide which callbacks may run at the same time.</span><span lang="zh-Hant">我能說出 executor 做了什麼，以及為什麼決定哪些 callback 能同時跑的是 callback group，而不是執行緒的數量。</span></li>
+    <li><span lang="en">I can explain why a node with its own loop sees no messages until it calls <code>spin_some()</code>, and why a deep queue makes it read old data.</span><span lang="zh-Hant">我能解釋為什麼有自己迴圈的 node 在呼叫 <code>spin_some()</code> 之前收不到任何 message，以及為什麼 queue 太深會讓它讀到舊資料。</span></li>
   <li><span lang="en">I can explain why <code>count_++</code> loses updates in two threads, and fix it with one group or with <code>std::lock_guard</code>.</span><span lang="zh-Hant">我能解釋為什麼兩個執行緒裡的 <code>count_++</code> 會掉更新，並用一個 group 或 <code>std::lock_guard</code> 修好它。</span></li>
   <li><span lang="en">I can explain why a lock needs an atomic instruction, and when a thread should spin or sleep while it waits.</span><span lang="zh-Hant">我能解釋為什麼鎖需要 atomic 指令，以及等待時什麼時候該自旋、什麼時候該睡。</span></li>
   <li><span lang="en">I can explain why waiting for a service reply inside a callback deadlocks, and write the client so it doesn't.</span><span lang="zh-Hant">我能解釋為什麼在 callback 裡等 service 的回覆會 deadlock，並把 client 寫成不會這樣。</span></li>

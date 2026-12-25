@@ -148,6 +148,10 @@ presenter decides per room whether to teach a recap or pass over it quickly.
 4. **Executors and callback groups:** the executor is a second scheduler, inside one process: it
    picks which ready callback runs next. Single- vs multi-threaded executors; callback groups
    (mutually exclusive vs reentrant) decide what may run at the same time, not the executor.
+   Then "Who turns the loop" (added 2026-12-24, `own_loop.cpp`): `spin`, `spin_some`, `spin_all`,
+   `spin_until_future_complete`; a node with its own loop sees no messages until it spins
+   (`none` vs `some`), and with a queue of 10 `spin_some` reads data a full round old (`deep`,
+   ~200 ms) unless the queue is 1 or it uses `spin_all` (`all`). 05 Part 2 builds on this.
    Explains the puzzle. Pitfall: the node keeps only a weak reference to its groups, so a group
    held in a local variable is deleted when the constructor returns and its callbacks never run,
    with no error (hit while reproducing the puzzle).
@@ -401,7 +405,8 @@ names or parameter values appear.
    re-teach it. New here: the same rule at the scale of a shared world model. Each receiver spins
    its own executor on a background thread and writes the blackboard, while the tree ticks on
    another thread, so two threads touch the same data (one diagram of the threads).
-   - *Why give each receiver its own thread:* the tick loop (sleep, tick, repeat) holds the main
+   - *Why give each receiver its own thread:* (OS‑2 Part 4 "Who turns the loop" teaches `spin_some`
+     and the deep-queue lag on a small loop; here, only the match-scale version.) The tick loop (sleep, tick, repeat) holds the main
      thread for the whole match, and ROS callbacks run only when something spins their
      executor. Anything spun only from the main thread freezes once the match starts (show it
      with our own toy: a subscription on the engine's own node stops updating during the

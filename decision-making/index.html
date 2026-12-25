@@ -407,8 +407,8 @@ before the start: rival x = 2.42 m
 <figcaption><span lang="en">Real runs of <code>receiver_demo frozen</code>, <code>spin_some</code>, <code>spin_some 1</code> and <code>thread</code>: the age printed at 0.9, 1.9 and 2.9 s.</span><span lang="zh-Hant"><code>receiver_demo frozen</code>、<code>spin_some</code>、<code>spin_some 1</code>、<code>thread</code> 實際執行的結果：在 0.9、1.9、2.9 s 印出的資料年齡。</span></figcaption>
 </figure>
 
-<p lang="en">The surprise is <code>spin_some</code> with the default queue: we spin every 0.1 s, yet the data is half a second old. <code>spin_some()</code> takes at most one waiting message per subscription each time it is called, and the rival sends two per tick:</p>
-<p lang="zh-Hant">意外的是用預設佇列的 <code>spin_some</code>：我們每 0.1 s 就 spin 一次，資料卻舊了半秒。<code>spin_some()</code> 每被呼叫一次，每個 subscription 最多只處理一個在排隊的 message，而對手每次 tick 會送來兩筆：</p>
+<p lang="en">The surprise is <code>spin_some</code> with the default queue: we spin every 0.1 s, yet the data is half a second old. This is OS‑2's <code>own_loop deep</code> again, at match scale: <code>spin_some()</code> takes at most one waiting message per subscription each time it is called, and the rival sends two per tick:</p>
+<p lang="zh-Hant">意外的是用預設佇列的 <code>spin_some</code>：我們每 0.1 s 就 spin 一次，資料卻舊了半秒。這就是 OS‑2 的 <code>own_loop deep</code>，只是放大到比賽的規模：<code>spin_some()</code> 每被呼叫一次，每個 subscription 最多只處理一個在排隊的 message，而對手每次 tick 會送來兩筆：</p>
 
 <figure class="wide">
 <svg class="fig" viewBox="0 0 880 190" role="img" aria-label="The subscription's queue. With a queue of 10, two messages arrive per tick and spin_some takes one, the oldest; the queue stays full, so the message taken is 10 times 50 milliseconds, half a second, old. With a queue of 1, only the newest message is kept, and that is the one spin_some takes.">

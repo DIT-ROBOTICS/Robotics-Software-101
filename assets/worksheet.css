@@ -156,6 +156,8 @@ figure.wide { margin: 1.1rem 0 1.4rem; clear: both; }
 .fig.right { float: right; width: min(300px, 40%); margin: .2rem 0 1rem 1.5rem; }
 .fig img, figure.wide img { display: block; max-width: 100%; height: auto; border-radius: var(--r); }
 @media (max-width: 760px) { .fig.right { float: none; width: 100%; margin: 1rem 0; } }
+figure.video { margin: 1.1rem 0 1.4rem; clear: both; }
+figure.video iframe { display: block; width: 100%; max-width: 54rem; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: var(--r); background: var(--ink, #1b2333); }
 
 /* ---------- code ---------- */
 .ws pre .kw { color: #5746c9; } .ws pre .fn { color: #0b5fc0; } .ws pre .str { color: #1e7a4a; }

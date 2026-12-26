@@ -158,7 +158,10 @@ the figure shows. Render the page in a browser and look at it before publishing.
 
 Show the worksheet itself on the projector and scroll it; there are no slides. **K** toggles a
 laser pointer on every worksheet and walkthrough (`assets/laser.js`, loaded by `worksheet.js` and
-`walk.js`; no page includes it by hand).
+`walk.js`; no page includes it by hand). While it is on, hold the mouse button and drag to draw a
+red line, which fades a second after you let go; clicks and text selection are off until you press
+K again. Every code block on a worksheet has a Copy button (`worksheet.js`); on a terminal block it
+copies only the commands, without the prompt or the output.
 
 ## Walkthroughs
 

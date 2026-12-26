@@ -47,6 +47,15 @@ math[display="block"] { margin: .8rem 0; overflow-x: auto; overflow-y: hidden; }
 .ws pre { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: .8rem 1rem;
           overflow-x: auto; font-size: .84rem; line-height: 1.55; max-width: 56rem; }
 .ws pre code { background: none; padding: 0; font-size: 1em; }
+.ws .pre-wrap { position: relative; max-width: 56rem; margin: 1em 0; }
+.ws .pre-wrap > pre { margin: 0; }
+.try .pre-wrap { margin: .5rem 0; }
+.ws .pre-wrap > button.copy { position: absolute; top: .4rem; right: .45rem; z-index: 2;
+  font: 600 .7rem var(--sans); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 5px; padding: .15rem .5rem; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.ws .pre-wrap:hover > button.copy, .ws .pre-wrap > button.copy:focus-visible, .ws .pre-wrap > button.copy.done { opacity: 1; }
+.ws .pre-wrap > button.copy.done { color: var(--sig); border-color: var(--sig); }
+@media (hover: none) { .ws .pre-wrap > button.copy { opacity: .85; } }
 .muted { color: var(--muted); }
 .clear { clear: both; }
 

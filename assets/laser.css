@@ -20,3 +20,7 @@
   background: #ff2d2d; box-shadow: 0 0 12px 4px rgba(255, 45, 45, .55); pointer-events: none; display: none;
 }
 html.p-lasering, html.p-lasering * { cursor: none !important; }
+
+/* the drawn trail: a canvas over the whole window, never in the way of the mouse */
+.p-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 999; pointer-events: none; }
+html.p-lasering, html.p-lasering body { user-select: none; -webkit-user-select: none; touch-action: none; }

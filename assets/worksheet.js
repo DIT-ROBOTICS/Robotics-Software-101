@@ -10,6 +10,9 @@
 //  - Take home: <ul class="goals"><li>I can ...</li></ul>; ticks are saved in this browser only.
 //  - Code: <pre data-lang="py|cpp|sh"> gets light syntax colouring; <span class="hl" data-note="...">
 //    lines light up on hover and show their note.
+//  - Copy: every <pre> gets a Copy button. Code copies as it is; a terminal (<pre class="term">)
+//    copies only its commands (lines whose <span class="ok"> starts with "$ " or "# "), without
+//    the prompt, the output or the trailing "# comment".
 (function () {
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -152,6 +155,45 @@
     pre.addEventListener('mouseover', ev => { const el = ev.target.closest('.hl'); set(el && pre.contains(el) ? el : null); });
     pre.addEventListener('mouseleave', () => set(null));
     pre.addEventListener('click', ev => { const el = ev.target.closest('.hl'); set(el === cur ? null : el); }); // touch screens
+  });
+
+  /* ---------- code: copy buttons ---------- */
+  function copyText(pre) {
+    if (!pre.classList.contains('term')) return pre.textContent.replace(/\n+$/, '');
+    const cmds = [];
+    pre.querySelectorAll('.ok').forEach(sp => {
+      const m = /^[$#] ([\s\S]*)$/.exec(sp.textContent.trim());   // a command may span lines (\)
+      if (m) cmds.push(m[1]);
+    });
+    return cmds.join('\n');
+  }
+  function toClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise((ok, fail) => {                 // file:// and old browsers
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.append(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(e); }
+      ta.remove();
+    });
+  }
+  document.querySelectorAll('.ws pre').forEach(pre => {
+    const text = copyText(pre);
+    if (!text.trim()) return;                           // a terminal with output only
+    const wrap = document.createElement('div');
+    wrap.className = 'pre-wrap';
+    pre.replaceWith(wrap); wrap.append(pre);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy';
+    const label = () => pre.classList.contains('term') ? T2('Copy commands', '複製指令') : T2('Copy', '複製');
+    b.innerHTML = label();
+    b.addEventListener('click', () => {
+      toClipboard(copyText(pre)).then(
+        () => { b.innerHTML = T2('Copied', '已複製'); b.classList.add('done'); },
+        () => { b.innerHTML = T2('Select and copy', '請手動選取複製'); });
+      setTimeout(() => { b.innerHTML = label(); b.classList.remove('done'); }, 1500);
+    });
+    wrap.append(b);
   });
 })();
 

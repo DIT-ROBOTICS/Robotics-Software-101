@@ -63,7 +63,8 @@
   <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>. Then <code>git pull</code>, and if you haven't built the image since Course 04, <b>build it again</b>: this course needs BehaviorTree.CPP. From the top of the repository:</p>
   <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定。然後 <code>git pull</code>；如果第 4 堂之後還沒重新建置過 image，<b>再建置一次</b>：這堂課需要 BehaviorTree.CPP。在 repository 的最上層：</p>
 <pre data-lang="sh">docker build -t dit-course docker/
-docker run -it --rm --name dm -v "$PWD/decision-making/code":/code dit-course bash
+cd decision-making/code
+docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 # inside the container:
 cd /code &amp;&amp; colcon build
 source install/setup.bash</pre>

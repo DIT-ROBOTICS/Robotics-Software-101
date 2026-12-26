@@ -226,8 +226,14 @@
 <pre data-lang="sh">git clone --single-branch https://github.com/DIT-ROBOTICS/Robotics-Software-101.git
 cd Robotics-Software-101
 docker build -t dit-course docker/</pre>
-<p lang="en">The build downloads ROS 2 (about 1 GB), so do it at home, not on the room's Wi‑Fi. Before each course, <code>git pull</code> to get its code, and build again if <code>docker/Dockerfile</code> changed. Each worksheet starts with the one command that opens its container.</p>
-<p lang="zh-Hant">建置時會下載 ROS 2（大約 1 GB），請在家裡做，不要用教室的 Wi‑Fi。每堂課之前先 <code>git pull</code> 拿到這堂課的程式碼；如果 <code>docker/Dockerfile</code> 有改，就再建置一次。每份學習單一開始都會給你開啟容器的那一行指令。</p>
+<p lang="en">The build downloads ROS 2 (about 1 GB), so do it at home, not on the room's Wi‑Fi. Before each course, <code>git pull</code> to get its code, and build again if <code>docker/Dockerfile</code> changed. Every course opens its container the same way, from that course's <code>code/</code> folder:</p>
+<p lang="zh-Hant">建置時會下載 ROS 2（大約 1 GB），請在家裡做，不要用教室的 Wi‑Fi。每堂課之前先 <code>git pull</code> 拿到這堂課的程式碼；如果 <code>docker/Dockerfile</code> 有改，就再建置一次。每堂課都用同一個方式開啟容器，在那堂課的 <code>code/</code> 資料夾裡：</p>
+<pre data-lang="sh">cd os-1/code                  # the course you are doing
+docker run -it --rm --name dit -v "$PWD":/code dit-course bash
+# another terminal in the same container:
+docker exec -it dit bash</pre>
+<p lang="en">Inside the container, the course's code is at <code>/code</code>. Each worksheet repeats the command at the top, with anything that course adds.</p>
+<p lang="zh-Hant">在容器裡，這堂課的程式碼在 <code>/code</code>。每份學習單一開始也會再寫一次這個指令，以及那堂課多加的東西。</p>
 
 <footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣</span></footer>
 </div>

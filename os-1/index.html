@@ -63,13 +63,14 @@
 <div class="try" id="setup">
   <div class="try-h"><span lang="en">Before the session</span><span lang="zh-Hant">上課前</span></div>
   <div class="try-t"><span lang="en">Open the course container</span><span lang="zh-Hant">開啟課程容器</span></div>
-  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>: clone the repository and build <code>dit-course</code>. Then <code>git pull</code>, and from the top of the repository start terminal T1:</p>
-  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定：clone repository，建置 <code>dit-course</code>。然後 <code>git pull</code>，在 repository 的最上層開終端機 T1：</p>
-<pre data-lang="sh">docker run -it --rm --name os1 -v "$PWD/os-1/code":/code dit-course bash
+  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>: clone the repository and build <code>dit-course</code>. Then <code>git pull</code>, go into this course's <code>code/</code> folder, and start terminal T1:</p>
+  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定：clone repository，建置 <code>dit-course</code>。然後 <code>git pull</code>，進到這堂課的 <code>code/</code> 資料夾，開終端機 T1：</p>
+<pre data-lang="sh">cd os-1/code
+docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 # more terminals (T2, T3, ...), each in a new window:
-docker exec -it os1 bash</pre>
-  <p lang="en"><code>-v</code> puts this course's <code>code/</code> folder inside the container at <code>/code</code>, so a file you edit on your laptop changes inside the container too.</p>
-  <p lang="zh-Hant"><code>-v</code> 會把這堂課的 <code>code/</code> 資料夾放進容器的 <code>/code</code>，所以你在筆電上改檔案，容器裡也跟著改。</p>
+docker exec -it dit bash</pre>
+  <p lang="en"><code>-v</code> puts the folder you are in (<code>$PWD</code>) inside the container at <code>/code</code>, so a file you edit on your laptop changes inside the container too.</p>
+  <p lang="zh-Hant"><code>-v</code> 會把你所在的資料夾（<code>$PWD</code>）放進容器的 <code>/code</code>，所以你在筆電上改檔案，容器裡也跟著改。</p>
 </div>
 
 <!-- ============================================================ -->

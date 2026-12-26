@@ -57,14 +57,15 @@
 <div class="try" id="setup">
   <div class="try-h"><span lang="en">Before the session</span><span lang="zh-Hant">上課前</span></div>
   <div class="try-t"><span lang="en">Two containers: a "robot" and a "laptop"</span><span lang="zh-Hant">兩個容器：一台「機器人」和一台「筆電」</span></div>
-  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>. Then <code>git pull</code>, and <b>build the image again</b>: this course added network tools to it (<code>ip</code>, <code>ss</code>, <code>ping</code>, <code>tcpdump</code>). Everything today needs two containers, one playing the robot and one playing your laptop. From the top of the repository:</p>
-  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定。然後 <code>git pull</code>，並<b>重新建置 image</b>：這堂課在裡面加了網路工具（<code>ip</code>、<code>ss</code>、<code>ping</code>、<code>tcpdump</code>）。今天每件事都需要兩個容器，一個扮演機器人，一個扮演你的筆電。在 repository 的最上層：</p>
+  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>. Then <code>git pull</code>, and <b>build the image again</b>: this course added network tools to it (<code>ip</code>, <code>ss</code>, <code>ping</code>, <code>tcpdump</code>). Everything today needs two containers, one playing the robot and one playing your laptop. From the top of the repository (start every <code>docker run</code> below from <code>networking/code</code>):</p>
+  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定。然後 <code>git pull</code>，並<b>重新建置 image</b>：這堂課在裡面加了網路工具（<code>ip</code>、<code>ss</code>、<code>ping</code>、<code>tcpdump</code>）。今天每件事都需要兩個容器，一個扮演機器人，一個扮演你的筆電。在 repository 的最上層（下面每一行 <code>docker run</code> 都要在 <code>networking/code</code> 裡執行）：</p>
 <pre data-lang="sh">docker build -t dit-course docker/
+cd networking/code
 
 # T1, the robot:
-docker run -it --rm --name robot  -v "$PWD/networking/code":/code dit-course bash
-# T2, the laptop (in a new window):
-docker run -it --rm --name laptop -v "$PWD/networking/code":/code dit-course bash
+docker run -it --rm --name robot  -v "$PWD":/code dit-course bash
+# T2, the laptop (in a new window, also in networking/code):
+docker run -it --rm --name laptop -v "$PWD":/code dit-course bash
 # more terminals in a container you already started (T3, ...):
 docker exec -it laptop bash</pre>
   <p lang="en">Some Parts add options to these two <code>docker run</code> lines, such as <code>--net host</code>. To change them, leave both containers (Ctrl+D) and start them again with the new options. We ran everything on a Linux laptop; on Docker Desktop (Mac, Windows) the addresses you see will differ.</p>
@@ -79,7 +80,7 @@ docker exec -it laptop bash</pre>
 <p lang="zh-Hant">想像公寓大樓裡的一戶。它有自己的門、信箱上有自己的名字、有自己的門牌，所以從街上看，它就是一個獨立的家。但每一戶都蓋在同一個地基上。<mark><b>容器</b>（container）就像這樣：筆電上的幾個程式，各自拿到一份自己的系統視野</mark>（自己的 process、自己的檔案、自己的名字、自己的網路），但全都跑在筆電同一個作業系統上。</p>
 <p lang="en">You have used one already: every command in these courses runs in the <code>dit-course</code> container. Start one and look around:</p>
 <p lang="zh-Hant">你其實已經用過了：這些課的每個指令都在 <code>dit-course</code> 容器裡跑。啟動一個，四處看看：</p>
-<pre class="term"><span class="ok">$ docker run -it --rm --name robot -v "$PWD/networking/code":/code dit-course bash</span>
+<pre class="term"><span class="ok">$ docker run -it --rm --name robot -v "$PWD":/code dit-course bash</span>
 <span class="ok"># hostname</span>
 15fc08704593
 <span class="ok"># ps -e -o pid,cmd</span>
@@ -113,14 +114,14 @@ docker exec -it laptop bash</pre>
 <p lang="en">On a robot, ROS usually runs in containers started with <code>--net host</code> (Part 5 shows why). So we start our two containers the same way, and run the talker in the robot and the listener in the laptop:</p>
 <p lang="zh-Hant">在機器人上，ROS 通常跑在用 <code>--net host</code> 啟動的容器裡（第 5 部分會說明為什麼）。所以我們也這樣啟動兩個容器，在機器人裡跑 talker，在筆電裡跑 listener：</p>
 <pre class="term"><span class="m"># T1, the robot</span>
-<span class="ok">$ docker run -it --rm --name robot --net host -v "$PWD/networking/code":/code dit-course bash</span>
+<span class="ok">$ docker run -it --rm --name robot --net host -v "$PWD":/code dit-course bash</span>
 <span class="ok"># python3 talker.py</span>
 <span class="a">[INFO] [talker]: sent: hello 1</span>
 <span class="a">[INFO] [talker]: sent: hello 2</span>
 <span class="a">[INFO] [talker]: sent: hello 3</span>
 <span class="a">[INFO] [talker]: sent: hello 4</span></pre>
 <pre class="term"><span class="m"># T2, the laptop</span>
-<span class="ok">$ docker run -it --rm --name laptop --net host -v "$PWD/networking/code":/code dit-course bash</span>
+<span class="ok">$ docker run -it --rm --name laptop --net host -v "$PWD":/code dit-course bash</span>
 <span class="ok"># python3 listener.py</span>
 <span class="m">(nothing, ever)</span></pre>
 <p lang="en">Is the listener even connected? In T3 we ask ROS:</p>

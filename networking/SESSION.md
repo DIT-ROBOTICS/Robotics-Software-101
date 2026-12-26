@@ -30,7 +30,8 @@ This course added network tools to the image, so everyone must `git pull` and ru
 top of the repo:
 
 ```bash
-docker run -it --rm --name robot -v "$PWD/networking/code":/code dit-course bash
+cd networking/code
+docker run -it --rm --name robot -v "$PWD":/code dit-course bash
 which ip ss ping tcpdump iptables fastdds
 ```
 

@@ -66,18 +66,19 @@
 <div class="try" id="setup">
   <div class="try-h"><span lang="en">Before the session</span><span lang="zh-Hant">上課前</span></div>
   <div class="try-t"><span lang="en">One container, one build</span><span lang="zh-Hant">一個容器，建置一次</span></div>
-  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>. Then <code>git pull</code>, start the container from the top of the repository, and build this course's examples once:</p>
-  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定。然後 <code>git pull</code>，在 repository 的最上層啟動容器，把這堂課的範例建置一次：</p>
+  <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>. Then <code>git pull</code>, go into this course's <code>code/</code> folder, start the container, and build this course's examples once:</p>
+  <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定。然後 <code>git pull</code>，進到這堂課的 <code>code/</code> 資料夾，啟動容器，把這堂課的範例建置一次：</p>
 <pre data-lang="sh"># T1:
-docker run -it --rm --name os2 --cap-add SYS_NICE -v "$PWD/os-2/code":/code dit-course bash
+cd os-2/code
+docker run -it --rm --name dit --cap-add SYS_NICE -v "$PWD":/code dit-course bash
 cd /code &amp;&amp; colcon build
 source install/setup.bash
 
 # more terminals (T2, ...):
-docker exec -it os2 bash
+docker exec -it dit bash
 source /code/install/setup.bash</pre>
-  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>, one ROS 2 package called <code>os2_demo</code>. <code>--cap-add SYS_NICE</code> lets the container use real-time priorities; Part 3 needs it.</p>
-  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>，是一個叫 <code>os2_demo</code> 的 ROS 2 package。<code>--cap-add SYS_NICE</code> 讓容器可以用即時優先權，第 3 部分會用到。</p>
+  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>, one ROS 2 package called <code>os2_demo</code>. It is the same command as every course, plus <code>--cap-add SYS_NICE</code>, which lets the container use real-time priorities; Part 3 needs it.</p>
+  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>，是一個叫 <code>os2_demo</code> 的 ROS 2 package。指令跟每堂課一樣，只多了 <code>--cap-add SYS_NICE</code>：它讓容器可以用即時優先權，第 3 部分會用到。</p>
 </div>
 
 <!-- ============================================================ -->

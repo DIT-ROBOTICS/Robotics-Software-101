@@ -60,7 +60,8 @@
   <div class="try-t"><span lang="en">One container, two small demos</span><span lang="zh-Hant">一個容器，兩個小 demo</span></div>
   <p lang="en">If you haven't yet, do the one-time setup on the <a href="../index.html#before">course home page</a>, then <code>git pull</code>. This course needs nothing new in the image. From the top of the repository:</p>
   <p lang="zh-Hant">如果還沒做過，先照<a href="../index.html#before">課程首頁</a>做一次設定，然後 <code>git pull</code>。這堂課不需要在 image 裡加新東西。在 repository 的最上層：</p>
-<pre data-lang="sh">docker run -it --rm --name robot -v "$PWD/landscape/code":/code dit-course bash
+<pre data-lang="sh">cd landscape/code
+docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 # inside the container, for Part 2:
 ros2 launch pipeline.launch.py</pre>
   <p lang="en">The examples are two small demos, each a few short Python nodes: a camera → detector → controller chain (Part 2) and a fake microcontroller with a watchdog (Part 3). No robot and no GPU needed.</p>
@@ -243,7 +244,7 @@ average delay: 0.068</pre>
   <p lang="zh-Hant">在<a href="#setup">上課前</a>開好的容器裡。每次執行前，先說出你預期的年紀。</p>
 <pre data-lang="sh">ros2 launch pipeline.launch.py              # queue of 10
 ros2 launch pipeline.launch.py depth:=1     # keep only the newest
-# in a second terminal (docker exec -it robot bash), while one runs:
+# in a second terminal (docker exec -it dit bash), while one runs:
 ros2 topic hz /detections
 ros2 topic delay /detections
 ros2 topic delay /image</pre>
@@ -479,8 +480,8 @@ ros2 topic delay /image</pre>
 <div class="try">
   <div class="try-h"><span lang="en">Try it</span><span lang="zh-Hant">動手試</span></div>
   <div class="try-t"><span lang="en">Kill the driver, with and without the watchdog</span><span lang="zh-Hant">殺掉 driver，看看有沒有 watchdog 的差別</span></div>
-  <p lang="en">In the container from <a href="#setup">Before the session</a>, open two terminals (<code>docker exec -it robot bash</code> for the second). Before killing <code>driver.py</code>, say what you expect <code>fake_mcu.py</code> to print.</p>
-  <p lang="zh-Hant">在<a href="#setup">上課前</a>開好的容器裡，開兩個終端機（第二個用 <code>docker exec -it robot bash</code>）。在殺掉 <code>driver.py</code> 之前，先說出你預期 <code>fake_mcu.py</code> 會印什麼。</p>
+  <p lang="en">In the container from <a href="#setup">Before the session</a>, open two terminals (<code>docker exec -it dit bash</code> for the second). Before killing <code>driver.py</code>, say what you expect <code>fake_mcu.py</code> to print.</p>
+  <p lang="zh-Hant">在<a href="#setup">上課前</a>開好的容器裡，開兩個終端機（第二個用 <code>docker exec -it dit bash</code>）。在殺掉 <code>driver.py</code> 之前，先說出你預期 <code>fake_mcu.py</code> 會印什麼。</p>
 <pre data-lang="sh"># terminal 1: first without the watchdog, then with it
 python3 fake_mcu.py off
 python3 fake_mcu.py

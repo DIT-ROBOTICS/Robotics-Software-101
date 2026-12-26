@@ -24,7 +24,8 @@ Everything runs in the `dit-course` image with numpy only; no GPU, no downloads.
 Check, from the top of the repo:
 
 ```bash
-docker run -it --rm -v "$PWD/ml/code":/code dit-course python3 fit.py
+cd ml/code
+docker run -it --rm -v "$PWD":/code dit-course python3 fit.py
 ```
 
 It should print 12 rows, degree 3 at test error 0.0739 and degree 11 at 1.0328.

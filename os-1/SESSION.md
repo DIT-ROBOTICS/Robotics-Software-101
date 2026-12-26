@@ -32,7 +32,8 @@ downloads about 1 GB and can't happen on the room's Wi‑Fi. Then check, from th
 
 ```bash
 git pull
-docker run -it --rm --name os1 -v "$PWD/os-1/code":/code dit-course bash
+cd os-1/code
+docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 which tmux fuser strace gcc
 ```
 

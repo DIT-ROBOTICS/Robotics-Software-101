@@ -31,11 +31,12 @@ K toggles a laser pointer.
 Nothing new in the image. Check, from the top of the repo:
 
 ```bash
-docker run -it --rm --name robot -v "$PWD/landscape/code":/code dit-course bash
+cd landscape/code
+docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 # Part 2:
 ros2 launch pipeline.launch.py            # after 2 s: about 20 detections/s, age about 370 ms
 ros2 launch pipeline.launch.py depth:=1   # about 20 detections/s, age 50-85 ms
-# Part 3 (two terminals; docker exec -it robot bash):
+# Part 3 (two terminals; docker exec -it dit bash):
 python3 fake_mcu.py off                   # kill driver.py -> wheels stay at 0.50 m/s
 python3 fake_mcu.py                       # kill driver.py -> WATCHDOG stops in 0.20 s
 python3 driver.py

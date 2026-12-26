@@ -77,15 +77,15 @@ source install/setup.bash
 # more terminals (T2, ...):
 docker exec -it dit bash
 source /code/install/setup.bash</pre>
-  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>, one ROS 2 package called <code>os2_demo</code>. It is the same command as every course, plus <code>--cap-add SYS_NICE</code>, which lets the container use real-time priorities; Part 3 needs it.</p>
-  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>，是一個叫 <code>os2_demo</code> 的 ROS 2 package。指令跟每堂課一樣，只多了 <code>--cap-add SYS_NICE</code>：它讓容器可以用即時優先權，第 3 部分會用到。</p>
+  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>: a ROS 2 workspace with one package, <code>src/os2_demo</code>, and plain C programs in <code>c/</code>. It is the same command as every course, plus <code>--cap-add SYS_NICE</code>, which lets the container use real-time priorities; Part 3 needs it.</p>
+  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/os-2/code"><code>os-2/code/</code></a>：一個 ROS 2 workspace，裡面有一個 package <code>src/os2_demo</code>，以及放在 <code>c/</code> 的一般 C 程式。指令跟每堂課一樣，只多了 <code>--cap-add SYS_NICE</code>：它讓容器可以用即時優先權，第 3 部分會用到。</p>
 </div>
 
 <!-- ============================================================ -->
 <h2 id="recap-ros"><small><span lang="en">Recap</span><span lang="zh-Hant">複習</span></small><span lang="en">ROS 2 C++ you will read today</span><span lang="zh-Hant">今天會讀到的 ROS 2 C++</span></h2>
 
-<p lang="en">Every example today is a small C++ node. This recap goes over the pieces they use, so the code in Part 1 reads easily. The full programs are in <code>os2_demo/src/ref/</code>, with a comment on every piece: read them, run them, copy from them.</p>
-<p lang="zh-Hant">今天的每個範例都是一個小小的 C++ node。這段複習帶過它們用到的零件，讓第 1 部分的程式碼好讀。完整的程式在 <code>os2_demo/src/ref/</code>，每個零件都有註解：可以讀、可以跑、可以直接拿去用。</p>
+<p lang="en">Every example today is a small C++ node. This recap goes over the pieces they use, so the code in Part 1 reads easily. The full programs are in <code>src/os2_demo/src/ref/</code>, with a comment on every piece: read them, run them, copy from them.</p>
+<p lang="zh-Hant">今天的每個範例都是一個小小的 C++ node。這段複習帶過它們用到的零件，讓第 1 部分的程式碼好讀。完整的程式在 <code>src/os2_demo/src/ref/</code>，每個零件都有註解：可以讀、可以跑、可以直接拿去用。</p>
 
 <h3><span lang="en">The parts of a node</span><span lang="zh-Hant">node 的組成</span></h3>
 <p lang="en">Here is a node that publishes a number on <code>/tick</code> every half second, and also subscribes to <code>/tick</code>, so it hears itself:</p>
@@ -559,8 +559,8 @@ rear_  = create_wall_timer(10ms, [this] { on_scan(rear_); }, scans_group_);</spa
 
 <!-- ============================================================ -->
 <h2 id="recap-srv"><small><span lang="en">Recap</span><span lang="zh-Hant">複習</span></small><span lang="en">Services and clients</span><span lang="zh-Hant">service 和 client</span></h2>
-<p lang="en">Part 5 ends with a deadlock that comes from a service call. This recap goes over services in C++. The full programs are <code>src/ref/add_server.cpp</code> and <code>src/ref/add_client.cpp</code>.</p>
-<p lang="zh-Hant">第 5 部分最後會有一個由 service 呼叫造成的 deadlock。這段複習帶過 C++ 的 service。完整的程式是 <code>src/ref/add_server.cpp</code> 和 <code>src/ref/add_client.cpp</code>。</p>
+<p lang="en">Part 5 ends with a deadlock that comes from a service call. This recap goes over services in C++. The full programs are <code>src/os2_demo/src/ref/add_server.cpp</code> and <code>src/os2_demo/src/ref/add_client.cpp</code>.</p>
+<p lang="zh-Hant">第 5 部分最後會有一個由 service 呼叫造成的 deadlock。這段複習帶過 C++ 的 service。完整的程式是 <code>src/os2_demo/src/ref/add_server.cpp</code> 和 <code>src/os2_demo/src/ref/add_client.cpp</code>。</p>
 
 <h3><span lang="en">A question and an answer</span><span lang="zh-Hant">一問一答</span></h3>
 <p lang="en">A topic is a broadcast: the publisher never hears back. A <b>service</b> is a question with an answer: a <b>client</b> sends a <b>request</b>, one <b>server</b> works on it and sends back a <b>response</b>. The type <code>example_interfaces/srv/AddTwoInts</code> has a request with two numbers <code>a</code> and <code>b</code>, and a response with their <code>sum</code>. The server:</p>
@@ -956,7 +956,7 @@ taskEXIT_CRITICAL();</pre>
 
 <h2 id="credits" data-map="no"><small><span lang="en">Attribution</span><span lang="zh-Hant">出處</span></small><span lang="en">Credits</span><span lang="zh-Hant">致謝</span></h2>
 <ul class="credits">
-  <li><span lang="en">The code is in <code>code/</code>: the ROS 2 package <code>os2_demo/</code> and the plain C / C++ programs in <code>c/</code> (build them with <code>make</code>). Every example was run in <code>dit-course</code> (ROS 2 Humble on <code>ros:humble-ros-base-jammy</code>, Fast DDS) on 2026-12-10, on one Linux laptop with 16 CPUs, and the outputs above are from those runs. <code>/proc/interrupts</code> and the thread count were read on the laptop itself. ROS log timestamps were cut; long outputs were shortened where marked. PIDs, thread IDs, addresses, timings and the wrong totals differ between runs.</span><span lang="zh-Hant">程式碼在 <code>code/</code>：ROS 2 package <code>os2_demo/</code>，以及 <code>c/</code> 裡的純 C / C++ 程式（用 <code>make</code> 建置）。每個範例都在 2026-12-10 於一台有 16 個 CPU 的 Linux 筆電上的 <code>dit-course</code>（<code>ros:humble-ros-base-jammy</code> 上的 ROS 2 Humble，Fast DDS）跑過，上面的輸出都來自那些執行結果。<code>/proc/interrupts</code> 和執行緒數量是在筆電本身讀的。ROS log 的時間戳記已刪除；過長的輸出在標示處有縮短。每次執行的 PID、執行緒 ID、位址、時間和錯誤的總數都不一樣。</span></li>
+  <li><span lang="en">The code is in <code>code/</code>: the ROS 2 package <code>src/os2_demo/</code> and the plain C / C++ programs in <code>c/</code> (build them with <code>make</code>). Every example was run in <code>dit-course</code> (ROS 2 Humble on <code>ros:humble-ros-base-jammy</code>, Fast DDS) on 2026-12-10, on one Linux laptop with 16 CPUs, and the outputs above are from those runs. <code>/proc/interrupts</code> and the thread count were read on the laptop itself. ROS log timestamps were cut; long outputs were shortened where marked. PIDs, thread IDs, addresses, timings and the wrong totals differ between runs.</span><span lang="zh-Hant">程式碼在 <code>code/</code>：ROS 2 package <code>os2_demo/</code>，以及 <code>c/</code> 裡的純 C / C++ 程式（用 <code>make</code> 建置）。每個範例都在 2026-12-10 於一台有 16 個 CPU 的 Linux 筆電上的 <code>dit-course</code>（<code>ros:humble-ros-base-jammy</code> 上的 ROS 2 Humble，Fast DDS）跑過，上面的輸出都來自那些執行結果。<code>/proc/interrupts</code> 和執行緒數量是在筆電本身讀的。ROS log 的時間戳記已刪除；過長的輸出在標示處有縮短。每次執行的 PID、執行緒 ID、位址、時間和錯誤的總數都不一樣。</span></li>
   <li><span lang="en">The three instructions of <code>counter++</code> are from <code>objdump -d -M intel</code> on <code>race</code>, built with <code>g++ -O0</code>.</span><span lang="zh-Hant"><code>counter++</code> 的三個指令來自對 <code>race</code>（用 <code>g++ -O0</code> 建置）做 <code>objdump -d -M intel</code>。</span></li>
 </ul>
 

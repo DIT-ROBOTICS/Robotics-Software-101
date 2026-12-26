@@ -68,8 +68,8 @@ docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 # inside the container:
 cd /code &amp;&amp; colcon build
 source install/setup.bash</pre>
-  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/decision-making/code"><code>decision-making/code/</code></a>, one ROS 2 package called <code>match_demo</code>. No robot needed: the match is simulated.</p>
-  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/decision-making/code"><code>decision-making/code/</code></a>，是一個叫 <code>match_demo</code> 的 ROS 2 package。不需要機器人：比賽是模擬的。</p>
+  <p lang="en">The code is in <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/decision-making/code"><code>decision-making/code/</code></a>: a ROS 2 workspace with one package, <code>src/match_demo</code>. No robot needed: the match is simulated.</p>
+  <p lang="zh-Hant">程式碼在 <a href="https://github.com/DIT-ROBOTICS/Robotics-Software-101/tree/gh-pages/decision-making/code"><code>decision-making/code/</code></a>：一個 ROS 2 workspace，裡面有一個 package <code>src/match_demo</code>。不需要機器人：比賽是模擬的。</p>
 </div>
 
 <!-- ============================================================ -->
@@ -285,7 +285,7 @@ source install/setup.bash</pre>
   <ol>
     <li><span lang="en"><code>ros2 run match_demo toy_match</code>, and read the whole log. The simulation has no randomness, so you get the same log as above. How many crates does the robot deliver? At the end the program prints two scores: what the robot counted, and what really is in our zone. They don't agree; Part 4 shows why.</span><span lang="zh-Hant"><code>ros2 run match_demo toy_match</code>，把整個 log 讀完。模擬裡沒有任何隨機的東西，所以你會得到跟上面一樣的 log。機器人送回了幾個箱子？程式最後會印出兩個分數：機器人自己算的，以及真正在我方區域裡的。它們對不起來；第 4 部分會說明為什麼。</span></li>
     <li><span lang="en"><code>ros2 run match_demo toy_match --speed 3</code> plays the match at 3 times real speed, about 33 s. Watching it shows how long each task really takes, and how much of the match is spent driving.</span><span lang="zh-Hant"><code>ros2 run match_demo toy_match --speed 3</code> 用 3 倍速播放，大約 33 秒。看著它跑，就知道每個任務實際要花多久，以及比賽有多少時間花在開車上。</span></li>
-    <li><span lang="en">Open <code>match_demo/trees/match.xml</code> and <code>tasks.xml</code>. Find the Take and Put subtrees, and match each line of the task table above to one line of XML. Part 3 reads them properly.</span><span lang="zh-Hant">打開 <code>match_demo/trees/match.xml</code> 和 <code>tasks.xml</code>。找到 Take 和 Put 這兩個 subtree，把上面任務表的每一步對到 XML 裡的一行。第 3 部分會好好讀它們。</span></li>
+    <li><span lang="en">Open <code>src/match_demo/trees/match.xml</code> and <code>tasks.xml</code>. Find the Take and Put subtrees, and match each line of the task table above to one line of XML. Part 3 reads them properly.</span><span lang="zh-Hant">打開 <code>src/match_demo/trees/match.xml</code> 和 <code>tasks.xml</code>。找到 Take 和 Put 這兩個 subtree，把上面任務表的每一步對到 XML 裡的一行。第 3 部分會好好讀它們。</span></li>
   </ol>
 </div>
 
@@ -361,8 +361,8 @@ source install/setup.bash</pre>
 ...
 <span class="hl" data-note="An executor of its own, spun by a thread of its own: the callback now runs whatever the main thread is doing." data-note-zh="自己的 executor，由自己的執行緒來 spin：不管主執行緒在做什麼，callback 都會跑。">      exec_.add_callback_group(group_, node-&gt;get_node_base_interface());
       thread_ = std::thread([this] { while (running_) exec_.spin_once(20ms); });</span></pre>
-<p class="notes-hint" lang="en">The whole program is <code>code/match_demo/src/receiver_demo.cpp</code>.</p>
-<p class="notes-hint" lang="zh-Hant">完整的程式在 <code>code/match_demo/src/receiver_demo.cpp</code>。</p>
+<p class="notes-hint" lang="en">The whole program is <code>code/src/match_demo/src/receiver_demo.cpp</code>.</p>
+<p class="notes-hint" lang="zh-Hant">完整的程式在 <code>code/src/match_demo/src/receiver_demo.cpp</code>。</p>
 <pre class="term"><span class="ok"># ros2 run match_demo receiver_demo frozen</span>
 mode: frozen, queue depth 10
 before the start: rival x = 2.42 m
@@ -1123,7 +1123,7 @@ before the start: rival x = 2.42 m
   <ol>
     <li><span lang="en"><code>ros2 run match_demo toy_match --status 0 7</code>. Follow crate A from <code>0.0</code> to <code>6.8 s</code>. Why are there no status lines between <code>0.0</code> and <code>2.6 s</code> even though the tree ticks 10 times a second?</span><span lang="zh-Hant"><code>ros2 run match_demo toy_match --status 0 7</code>。從 <code>0.0</code> 追到 <code>6.8 s</code> 看完箱子 A。樹每秒 tick 10 次，為什麼 <code>0.0</code> 到 <code>2.6 s</code> 之間沒有任何狀態行？</span></li>
     <li><span lang="en"><code>ros2 run match_demo toy_match match_clock.xml</code>, then <code>ros2 run match_demo toy_match match_clock.xml --status 89.9 94</code>. Find the exact tick where <code>ScriptCondition</code> flips and <code>GoTo</code> is halted.</span><span lang="zh-Hant">跑 <code>ros2 run match_demo toy_match match_clock.xml</code>，再跑 <code>ros2 run match_demo toy_match match_clock.xml --status 89.9 94</code>。找出 <code>ScriptCondition</code> 翻轉、<code>GoTo</code> 被 halt 的那一次 tick。</span></li>
-    <li><span lang="en">In <code>match_demo/trees/match_clock.xml</code>, change <code>ReactiveFallback</code> to <code>Fallback</code> and run it again. What happens at 90 s? Change it back when done.</span><span lang="zh-Hant">在 <code>match_demo/trees/match_clock.xml</code> 裡把 <code>ReactiveFallback</code> 改成 <code>Fallback</code> 再跑一次。90 秒時發生了什麼事？試完記得改回來。</span></li>
+    <li><span lang="en">In <code>src/match_demo/trees/match_clock.xml</code>, change <code>ReactiveFallback</code> to <code>Fallback</code> and run it again. What happens at 90 s? Change it back when done.</span><span lang="zh-Hant">在 <code>src/match_demo/trees/match_clock.xml</code> 裡把 <code>ReactiveFallback</code> 改成 <code>Fallback</code> 再跑一次。90 秒時發生了什麼事？試完記得改回來。</span></li>
     <li><span lang="en">Change <code>90</code> to <code>85</code> in <code>match_clock.xml</code> and run it. Crate G is already in the gripper on its way home: does it still land in our zone, and why does the robot's own score drop from 95 to 80? Change it back to <code>90</code>.</span><span lang="zh-Hant">把 <code>match_clock.xml</code> 裡的 <code>90</code> 改成 <code>85</code> 再跑一次。那時箱子 G 已經夾在爪子上、正在開回來的路上：它最後有放進我方區域嗎？為什麼機器人自己算的分數從 95 掉成 80？試完改回 <code>90</code>。</span></li>
   </ol>
 </div>
@@ -1433,8 +1433,8 @@ before the start: rival x = 2.42 m
   <ol>
     <li><span lang="en">Run <code>ros2 run match_demo toy_match match_checked.xml</code>. Compare crate B (<code>11.3</code> to <code>14.4 s</code>), crate C's arrival time, and the two final scores against <code>match.xml</code>.</span><span lang="zh-Hant">執行 <code>ros2 run match_demo toy_match match_checked.xml</code>。把箱子 B（<code>11.3</code> 到 <code>14.4 s</code>）、箱子 C 的抵達時間和最後兩個分數，跟 <code>match.xml</code> 比較。</span></li>
     <li><span lang="en">Run <code>ros2 run match_demo toy_match match_checked.xml --no-rival</code>. When crate B is still there, how many attempts does <code>TakeChecked</code> use, and what are the two final scores?</span><span lang="zh-Hant">執行 <code>ros2 run match_demo toy_match match_checked.xml --no-rival</code>。箱子 B 還在場上時，<code>TakeChecked</code> 試了幾次？最後兩個分數各是多少？</span></li>
-    <li><span lang="en">In <code>match_demo/trees/match_checked.xml</code>, remove the <code>&lt;Fallback&gt;</code> wrapper and <code>&lt;Gripper cmd="open"/&gt;</code>, and run it again (no rebuild needed). When does the mission stop, and what score does the robot end with? Change it back.</span><span lang="zh-Hant">在 <code>match_demo/trees/match_checked.xml</code> 裡拿掉 <code>&lt;Fallback&gt;</code> 和 <code>&lt;Gripper cmd="open"/&gt;</code>，再跑一次（不用重新建置）。任務在什麼時候停下來？最後拿了幾分？試完改回來。</span></li>
-    <li><span lang="en">In <code>match_demo/trees/tasks.xml</code>, change <code>num_attempts="2"</code> in <code>TakeChecked</code> to <code>num_attempts="1"</code> (no retry) and run <code>match_checked.xml</code>. How much time does that save, and what happens to crate H at <code>90.0 s</code>? Change it back to <code>2</code>.</span><span lang="zh-Hant">在 <code>match_demo/trees/tasks.xml</code> 的 <code>TakeChecked</code> 裡，把 <code>num_attempts="2"</code> 改成 <code>num_attempts="1"</code>（不重試），再跑一次 <code>match_checked.xml</code>。這樣省了多少時間？<code>90.0 s</code> 時箱子 H 發生了什麼事？試完改回 <code>2</code>。</span></li>
+    <li><span lang="en">In <code>src/match_demo/trees/match_checked.xml</code>, remove the <code>&lt;Fallback&gt;</code> wrapper and <code>&lt;Gripper cmd="open"/&gt;</code>, and run it again (no rebuild needed). When does the mission stop, and what score does the robot end with? Change it back.</span><span lang="zh-Hant">在 <code>src/match_demo/trees/match_checked.xml</code> 裡拿掉 <code>&lt;Fallback&gt;</code> 和 <code>&lt;Gripper cmd="open"/&gt;</code>，再跑一次（不用重新建置）。任務在什麼時候停下來？最後拿了幾分？試完改回來。</span></li>
+    <li><span lang="en">In <code>src/match_demo/trees/tasks.xml</code>, change <code>num_attempts="2"</code> in <code>TakeChecked</code> to <code>num_attempts="1"</code> (no retry) and run <code>match_checked.xml</code>. How much time does that save, and what happens to crate H at <code>90.0 s</code>? Change it back to <code>2</code>.</span><span lang="zh-Hant">在 <code>src/match_demo/trees/tasks.xml</code> 的 <code>TakeChecked</code> 裡，把 <code>num_attempts="2"</code> 改成 <code>num_attempts="1"</code>（不重試），再跑一次 <code>match_checked.xml</code>。這樣省了多少時間？<code>90.0 s</code> 時箱子 H 發生了什麼事？試完改回 <code>2</code>。</span></li>
   </ol>
 </div>
 
@@ -1713,8 +1713,8 @@ before the start: rival x = 2.42 m
     w_-&gt;log("nav", "goal " + goal_ + " cancelled");
   }
 };</pre>
-  <p class="notes-hint" lang="en">Excerpt from <code>code/match_demo/src/nodes.hpp</code>. On a real ROS 2 robot, <code>behaviortree_ros2</code>'s <code>RosActionNode</code> wraps <code>rclcpp_action</code> in the same shape: <code>setGoal()</code>, <code>onFeedback()</code>, <code>onResultReceived()</code>, and automatic cancel on halt.</p>
-  <p class="notes-hint" lang="zh-Hant">節錄自 <code>code/match_demo/src/nodes.hpp</code>。在真正的 ROS 2 機器人上，<code>behaviortree_ros2</code> 的 <code>RosActionNode</code> 用一樣的架構包住 <code>rclcpp_action</code>：<code>setGoal()</code>、<code>onFeedback()</code>、<code>onResultReceived()</code>，而且被 halt 時會自動送出 cancel。</p>
+  <p class="notes-hint" lang="en">Excerpt from <code>code/src/match_demo/src/nodes.hpp</code>. On a real ROS 2 robot, <code>behaviortree_ros2</code>'s <code>RosActionNode</code> wraps <code>rclcpp_action</code> in the same shape: <code>setGoal()</code>, <code>onFeedback()</code>, <code>onResultReceived()</code>, and automatic cancel on halt.</p>
+  <p class="notes-hint" lang="zh-Hant">節錄自 <code>code/src/match_demo/src/nodes.hpp</code>。在真正的 ROS 2 機器人上，<code>behaviortree_ros2</code> 的 <code>RosActionNode</code> 用一樣的架構包住 <code>rclcpp_action</code>：<code>setGoal()</code>、<code>onFeedback()</code>、<code>onResultReceived()</code>，而且被 halt 時會自動送出 cancel。</p>
   <p class="muted" lang="en"><b>TODO:</b> Also add the ~10-line <code>RosActionNode</code> example alongside or in place of the toy <code>GoTo</code> wrapper.</p>
   <p class="muted" lang="zh-Hant"><b>待補：</b>補上約 10 行的 <code>RosActionNode</code> 範例，與玩具 <code>GoTo</code> 對照或取代之。</p>
 </details>

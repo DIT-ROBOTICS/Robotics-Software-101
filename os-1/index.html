@@ -69,8 +69,8 @@
 docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 # more terminals (T2, T3, ...), each in a new window:
 docker exec -it dit bash</pre>
-  <p lang="en"><code>-v</code> puts the folder you are in (<code>$PWD</code>) inside the container at <code>/code</code>, so a file you edit on your laptop changes inside the container too.</p>
-  <p lang="zh-Hant"><code>-v</code> 會把你所在的資料夾（<code>$PWD</code>）放進容器的 <code>/code</code>，所以你在筆電上改檔案，容器裡也跟著改。</p>
+  <p lang="en"><code>-v</code> puts the folder you are in (<code>$PWD</code>) inside the container at <code>/code</code>, so a file you edit on your laptop changes inside the container too. This course's code is plain Python and C: nothing to build with <code>colcon</code>.</p>
+  <p lang="zh-Hant"><code>-v</code> 會把你所在的資料夾（<code>$PWD</code>）放進容器的 <code>/code</code>，所以你在筆電上改檔案，容器裡也跟著改。這堂課的程式都是一般的 Python 和 C：不需要用 <code>colcon</code> 建置。</p>
 </div>
 
 <!-- ============================================================ -->

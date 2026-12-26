@@ -42,7 +42,7 @@ questions and the generic decision-layer shape (stated as known), then introduce
 - Wording on the page is general ("the decision layer" / 「決策層」), not tied to how the club's own Main is built.
 - `--speed 3` plays the match at 3x real time (about 33 s), good on the projector. Without
   `--speed` it runs instantly. `--no-rival` keeps the rival at home.
-- The tree XML is read from `code/match_demo/trees/` on each run, so edits need no rebuild.
+- The tree XML is read from `code/src/match_demo/trees/` on each run, so edits need no rebuild.
 - Part 3, Try it step 3 (changing `ReactiveFallback` to `Fallback` in `match_clock.xml`): `KeepRunningUntilFailure` stays `RUNNING` for the whole match, so plain `Fallback` never re-checks `match_time >= 90`; the robot chases crate H until 100 s just like `match.xml`.
 - Part 3, Try it step 4 (changing `90` to `85`): at 85.0 s the robot is already carrying crate G home. `Put` is halted, `GoHome` takes over, delivers crate G into our zone (85 real points), and stops without calling `AddScore` (so the robot's own score stays 80). Also a good reminder of why `GoTo::onHalted()` cancels only its own `goal_id_`: `GoHome` starts its new goal before `Put`'s `GoTo` is halted.
 - Part 4, Try it step 2 (`toy_match match_checked.xml --no-rival`): crate B is still on the field, so `TakeChecked` succeeds on attempt 1 (`12.3 s`), delivers A–G (`84.7 s`), cancels H at `90.0 s`, parks at `95.8 s`, and ends with 95 counted and 95 real.

@@ -234,6 +234,14 @@ docker run -it --rm --name dit -v "$PWD":/code dit-course bash
 docker exec -it dit bash</pre>
 <p lang="en">Inside the container, the course's code is at <code>/code</code>. Each worksheet repeats the command at the top, with anything that course adds.</p>
 <p lang="zh-Hant">在容器裡，這堂課的程式碼在 <code>/code</code>。每份學習單一開始也會再寫一次這個指令，以及那堂課多加的東西。</p>
+<p lang="en">A course's <code>code/</code> folder is one of two kinds:</p>
+<p lang="zh-Hant">每堂課的 <code>code/</code> 資料夾是下面兩種之一：</p>
+<ul>
+  <li lang="en"><b>Python only</b> (OS‑1, 03, 04, 06, 07): plain scripts, nothing to build. Run them with <code>python3</code>, or a launch file by its path, <code>ros2 launch /code/robot.launch.py</code>.</li>
+  <li lang="zh-Hant"><b>只有 Python</b>（OS‑1、03、04、06、07）：單純的程式檔，不用建置。用 <code>python3</code> 跑，launch 檔就用路徑跑，例如 <code>ros2 launch /code/robot.launch.py</code>。</li>
+  <li lang="en"><b>C++</b> (OS‑2, 05): a normal ROS 2 workspace, with each package in <code>src/</code>. Build it once with <code>cd /code &amp;&amp; colcon build</code>, then <code>source install/setup.bash</code> in every terminal and use <code>ros2 run</code>.</li>
+  <li lang="zh-Hant"><b>C++</b>（OS‑2、05）：一般的 ROS 2 workspace，每個 package 放在 <code>src/</code> 裡。用 <code>cd /code &amp;&amp; colcon build</code> 建置一次，之後每個終端機都先 <code>source install/setup.bash</code>，再用 <code>ros2 run</code>。</li>
+</ul>
 
 <footer class="ws-foot"><span lang="en">DIT Robotics · Robotics Software 101</span><span lang="zh-Hant">DIT Robotics · 軟體加深加廣</span></footer>
 </div>

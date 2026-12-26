@@ -120,7 +120,7 @@ serial reader), run first as written and then "made faster" with a multi-threade
 
 **Recaps:** a short "Recap" section (unnumbered, skippable) sits just before the Part that needs
 it: ROS 2 C++ basics plus executors and callback groups before Part 1; services and clients before
-Part 5's deadlock. Each has a full, commented reference program in `os2_demo/src/ref/`. The
+Part 5's deadlock. Each has a full, commented reference program in `src/os2_demo/src/ref/`. The
 presenter decides per room whether to teach a recap or pass over it quickly.
 
 **Core:** six Parts. No computer-architecture Part: OS‑1 Part 2 already gives the picture

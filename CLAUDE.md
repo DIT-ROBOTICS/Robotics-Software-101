@@ -14,8 +14,10 @@ Course materials for the DIT robotics club. Read `README.md` (format and teachin
   the main text. Write the Chinese like the basic ROS 2 tutorial (`../ros2-basics/`, its own repo) does: Taiwanese usage, full-width
   punctuation, ROS terms in English. See "Languages" in README.md.
 - **No times on any page.** The timetable goes in the course's `SESSION.md`, for the presenter.
-- The model is the NTHU OS26 worksheets (os26.sys-nthu.tw), adapted to a club: one 4-hour live
-  session per course, a core of about 3.5 hours, and "Go deeper" material for later. See README.md.
+- The model is the NTHU OS26 worksheets (os26.sys-nthu.tw), adapted to a club: one two-hour live
+  session per course (19:00–21:00), a core of about 1 h 45, and "Go deeper" material for later.
+  The existing SESSION.md timetables run about twice too long (OS-1: planned 3 h 25, ran 1 h 45).
+  See README.md.
 - In a walkthrough, mark each section's kind (`before`, `bug`, `fix`, `recap`) so the move from the
   bug to the fix is impossible to miss. The first section is "before the bug shows up", never
   "it works": the bug is already in the code.

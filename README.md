@@ -29,7 +29,7 @@ future), with 執行緒 for thread and 死結 for deadlock. Real output and code
 
 ## What a course is
 
-A course is **one session of about 4 hours**, taught live, with **one worksheet**: a web page that
+A course is **one two-hour session** (19:00–21:00), taught live, with **one worksheet**: a web page that
 the presenter shows on the projector while members follow on their laptops, and that members
 keep as a reference afterwards.
 
@@ -40,15 +40,17 @@ worksheets differ in what they aim for:
 | | A university worksheet | Our worksheet |
 |---|---|---|
 | Goal | master a topic, then pass a quiz on it | leave with the right picture of a topic, in one sitting |
-| Time | a week of self-study per worksheet | 4 hours, live, with breaks and questions |
+| Time | a week of self-study per worksheet | 2 hours, live, with questions |
 | Readers | students who chose the subject | club members with mixed backgrounds, many new to the topic |
 | Depth | everything that is examined | the core idea in the session; the deep parts kept for later |
 | End check | the self-check is the quiz scope | "take home": what you could explain to a teammate |
 
 So every worksheet has **two layers**:
 
-- **Core.** The numbered Parts that the session covers. Together they fill about 3.5 hours, which
-  leaves the rest of the 4 for the hands-on, breaks and questions. A member who only reads the
+- **Core.** The numbered Parts that the session covers. Together they fill about 1 h 45 of the
+  two hours, which leaves the rest for questions. (The existing `SESSION.md` timetables were
+  estimated about twice too long: OS‑1's planned 3 h 25 ran 1 h 45 in the room. Read their totals
+  as about half.) A member who only reads the
   core leaves with a correct mental model, and with no gaps they don't know about.
   **Times never appear on the page.** The timetable is for the presenter, in the course's
   `SESSION.md` (see `_template/SESSION.md`).
@@ -60,7 +62,7 @@ So every worksheet has **two layers**:
 
 ## How a worksheet teaches
 
-These are the habits that make the OS course work, adapted to a 4-hour session. Keep all of
+These are the habits that make the OS course work, adapted to a two-hour session. Keep all of
 them.
 
 1. **Start with something surprising that members can see.** Not a definition: a node that
